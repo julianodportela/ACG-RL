@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "acg-rl"
+version = "0.1.0"
+description = "Adaptive curriculum generation for verifiable LLM reasoning"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "ruff>=0.11,<1"]
+model = ["torch>=2.6,<3", "transformers>=4.51,<5", "accelerate>=1.6,<2"]
+train = ["acg-rl[model]", "trl>=0.18,<0.19", "peft>=0.15,<0.16", "datasets>=3,<4"]
+
+[project.scripts]
+acg = "acg_rl.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/acg_rl"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

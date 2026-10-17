@@ -1,0 +1,150 @@
+# ACG-RL
+
+**Learning What to Learn: Adaptive Curriculum Generation for LLM RL.**
+Semester research project by Juliano Dantas Portela, Yagiz Devre, Can Erol, and Eric Yoon.
+
+We study whether choosing **joint combinations of task properties** improves learning
+under a fixed compute budget. The initial environment is uniquely solvable Mastermind,
+with an exact verifier and Qwen3-1.7B as the proposed solver.
+
+## Start developing
+
+Python 3.11+; the generator, evaluator controls, and selectors need no model downloads.
+Run these commands from the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+ruff check .
+ruff format --check .
+pytest -q
+
+acg prepare --config configs/default.json --out data/pilot-v1
+acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend oracle --output runs/oracle.json
+acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend invalid --output runs/invalid.json
+```
+
+The oracle solves constraints independently; it should score 100%. The deliberately
+invalid control should score 0%. Neither measures language-model performance.
+Dataset and report commands refuse to overwrite existing artifacts.
+
+## First experiment: measure the untrained solver
+
+The TA's first question is a prerequisite: are these puzzles hard enough for the base
+model? On a GPU machine (or a slow CPU for a tiny pilot):
+
+```bash
+python -m pip install -e '.[model]'
+acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend hf \
+  --model Qwen/Qwen3-1.7B --revision MODEL_COMMIT_HASH \
+  --output runs/qwen-base-hard-dev.json
+```
+
+Replace `MODEL_COMMIT_HASH` with the model's actual Hugging Face commit. Omit
+`--revision` for initial exploration; the resolved commit is recorded when available.
+Model downloads need Hugging Face network access, which is not currently configured in
+this cloud environment. Alternatively, use `--model /path/to/local/model`.
+
+Read `by_config`, the 95% accuracy interval, and format validity before drawing
+conclusions. The default is a **small plumbing pilot**, with only eight examples per
+configuration. Increase `samples_per_config` for calibration. If the model saturates,
+increase code length/alphabet size or reduce clue budgets and regenerate a new version.
+Change one factor at a time and inspect generation failure rates. Exact enumeration
+currently caps the space at 20,000 codes.
+
+Generation is greedy and uses Qwen's chat template with `enable_thinking=False` and
+256 maximum new tokens. This is one explicit baseline protocol, not a claim that it
+is the strongest Qwen setup. Compare a reasoning-enabled protocol separately if needed,
+then freeze the chosen decoding settings across methods. Answers must contain exactly
+one `<answer>0 1 2</answer>` block with the correct number of symbols.
+
+## Learning value and evaluation splits
+
+The TA identified reward hacking: rewarding training-batch accuracy would teach the
+selector to request easy examples. Here its proposed signal is:
+
+```text
+learning value = hard-dev accuracy AFTER a solver update
+               - hard-dev accuracy BEFORE that update
+```
+
+The evaluations use the same frozen puzzles and decoding settings. Negative gains
+remain negative. Reports also expose gain per 1,000 training tokens and a paired
+bootstrap interval. Use raw gain for equal-size training blocks; investigate normalized
+gain for unequal blocks after agreeing on token accounting.
+
+| Split | Purpose | Used to update selector? |
+| --- | --- | --- |
+| `train` | Solver GRPO rollouts/updates | Training accuracy is diagnostic only |
+| `hard_dev` | Paired feedback on longer-code training configurations | Yes |
+| `test_id` | Final evaluation on fresh puzzles from training configurations | No |
+| `test_ood` | Final evaluation on reserved joint configurations | No |
+
+`hard_dev` is **provisionally hard by length**; base-model calibration must confirm
+that it provides a useful signal. Its parameter configurations overlap training, but
+its puzzle IDs do not. Entire reserved joint configurations occur only in `test_ood`.
+The manifest records configuration keys and SHA-256 file hashes. Puzzle hashes ignore
+clue order and generation knobs, preventing identical constraint sets crossing splits.
+These are generated-data splits, not guarantees against model pretraining contamination
+or all logically equivalent reformulations.
+
+```bash
+acg learning-value --before runs/before.json --after runs/after.json \
+  --training-tokens 10000 --output runs/selector-signal.json
+```
+
+Both reports must come from `hard_dev`; final-test and training reports are rejected.
+The selector eventually sees many hard-dev evaluations, so it can overfit that set.
+Keep final tests out of the iteration loop. See [the experiment protocol](docs/experiments.md).
+
+## Training starter and implementation boundaries
+
+```bash
+python -m pip install -e '.[train]'
+python scripts/train_grpo.py --data data/pilot-v1/train.jsonl \
+  --model Qwen/Qwen3-1.7B --revision MODEL_COMMIT_HASH \
+  --out checkpoints/uniform-pilot --steps 20
+```
+
+This optional **single-GPU static uniform-data** starter uses LoRA and TRL GRPO,
+four completions per prompt, and exact-answer reward. A GPU run and package/API
+validation are still required; CPU CI does not install or test the model/training stack.
+The adapter is saved under `checkpoints/uniform-pilot/adapter`. With the training extras
+installed, evaluate it via `acg evaluate --backend hf --model /path/to/adapter ...`.
+The default config is a pilot; memory requirements need to be profiled on your hardware.
+
+Implemented CPU pieces: deterministic generation, exact verifier, split manifests,
+evaluation CLI, paired learning-value checks, and four selector prototypes:
+
+- **Uniform:** fixed equal probability over legal training configurations.
+- **Scalar:** fixed weights proportional to log secret-code search-space size.
+- **Independent:** additive per-dimension EWMA values; no interaction terms.
+- **Joint:** EWMA value per complete configuration.
+
+Adaptive selectors use softmax with an exploration floor. They are initial bandit
+baselines, not a completed learned curriculum experiment. The adaptive GRPO controller,
+checkpoint resume, equal-token budget enforcement, and analysis plots remain development
+milestones. A selector update should follow a training block from one chosen configuration;
+reward attribution for mixed batches requires a separate design.
+
+## Repository map
+
+```text
+configs/default.json       Pilot grid and OOD combinations
+src/acg_rl/tasks.py        Generator, exhaustive solver, prompt, verifier
+src/acg_rl/data.py         Frozen disjoint datasets and manifests
+src/acg_rl/evaluation.py   Model adapter, metrics, paired development gain
+src/acg_rl/selectors.py    Four curriculum selector prototypes
+src/acg_rl/cli.py          prepare / evaluate / learning-value
+scripts/train_grpo.py     Optional static LoRA + GRPO starter
+tests/                    CPU correctness and leakage checks
+docs/                     Experiment protocol and development milestones
+.github/workflows/ci.yml  Python 3.11/3.12 lint, formatting, and tests
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the shared workflow and
+[the roadmap](docs/roadmap.md) for sensible first contributions. Generated data, model
+weights, checkpoints, and run outputs are gitignored. Share configs, manifests, and
+small reviewed summary artifacts rather than committing bulk outputs. Runtime dependency
+ranges live in `pyproject.toml`; `uv.lock` pins the resolved development environment.
