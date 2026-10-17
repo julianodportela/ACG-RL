@@ -9,13 +9,14 @@ export PIP_CACHE_DIR="$ACG_SCRATCH/cache/pip"
 export HF_HOME="$ACG_SCRATCH/cache/huggingface"
 export TORCH_HOME="$ACG_SCRATCH/cache/torch"
 export TRITON_CACHE_DIR="$ACG_SCRATCH/cache/triton"
+export CUDA_CACHE_PATH="$ACG_SCRATCH/cache/cuda"
 export XDG_CACHE_HOME="$ACG_SCRATCH/cache"
 export TMPDIR="$ACG_SCRATCH/tmp"
 export UV_CONCURRENT_DOWNLOADS=1
 export UV_CONCURRENT_INSTALLS=1
 export TOKENIZERS_PARALLELISM=false
 export ACG_MODEL_REVISION="${ACG_MODEL_REVISION:-70d244cc86ccca08cf5af4e1e306ecf908b1ad5e}"
-mkdir -p "$ACG_SCRATCH" "$TMPDIR"
+mkdir -p "$ACG_SCRATCH" "$TMPDIR" "$CUDA_CACHE_PATH"
 if [[ ! -x "$ACG_SCRATCH/bootstrap/bin/uv" ]]; then
     "${ACG_PYTHON:-/usr/bin/python3.11}" -m venv "$ACG_SCRATCH/bootstrap"
     "$ACG_SCRATCH/bootstrap/bin/python" -m pip install uv
