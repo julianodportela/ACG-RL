@@ -11,7 +11,7 @@ cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
 source scripts/bouchet_setup.sh
 export PYTHONUNBUFFERED=1
 nvidia-smi
-python -m pip freeze
+"$ACG_SCRATCH/bootstrap/bin/uv" pip freeze --python "$UV_PROJECT_ENVIRONMENT/bin/python"
 acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend hf \
     --model Qwen/Qwen3-1.7B --revision "$ACG_MODEL_REVISION" \
     --output "${1:-runs/qwen-base-hard-dev-${SLURM_JOB_ID}.json}"
