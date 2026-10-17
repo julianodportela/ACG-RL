@@ -62,8 +62,12 @@ Generate `data/pilot-v1` first with the prepare command above. The startup scrip
 weights, and temporary downloads under `/nfs/roberts/scratch/pi_ref4/$USER/acg-rl`
 (override with `ACG_SCRATCH`). Every startup restores missing dependencies and
 checks/downloads the pinned model snapshot, so scratch purging is recoverable.
-It requires network access to PyPI and Hugging Face when files are missing. Keep
-the dataset manifests and small result reports in the repository workspace.
+It also installs a managed Python 3.11.11 runtime with development headers under
+scratch, since PyTorch/Triton needs `Python.h` during inference. Set `ACG_PYTHON`
+to override it with another Python installation that includes its headers.
+It requires network access to PyPI, GitHub (for Python), and Hugging Face when files
+are missing. Keep the dataset manifests and small result reports in the repository
+workspace.
 
 Generation is greedy and uses Qwen's chat template with `enable_thinking=False` and
 256 maximum new tokens. This is one explicit baseline protocol, not a claim that it
