@@ -53,6 +53,18 @@ increase code length/alphabet size or reduce clue budgets and regenerate a new v
 Change one factor at a time and inspect generation failure rates. Exact enumeration
 currently caps the space at 20,000 codes.
 
+On Yale Bouchet, submit from the repository root with
+`sbatch --account=pi_ref4 scripts/validate_bouchet.sbatch`. The default requests one
+GPU in `gpu_devel`; if that partition's per-user allowance is occupied, use
+`sbatch --account=pi_ref4 --partition=gpu_h200 --gpus=h200:1 scripts/validate_bouchet.sbatch`.
+Generate `data/pilot-v1` first with the prepare command above. The startup script
+`scripts/bouchet_setup.sh` stores the Python environment, package caches, model
+weights, and temporary downloads under `/nfs/roberts/scratch/pi_ref4/$USER/acg-rl`
+(override with `ACG_SCRATCH`). Every startup restores missing dependencies and
+checks/downloads the pinned model snapshot, so scratch purging is recoverable.
+It requires network access to PyPI and Hugging Face when files are missing. Keep
+the dataset manifests and small result reports in the repository workspace.
+
 Generation is greedy and uses Qwen's chat template with `enable_thinking=False` and
 256 maximum new tokens. This is one explicit baseline protocol, not a claim that it
 is the strongest Qwen setup. Compare a reasoning-enabled protocol separately if needed,

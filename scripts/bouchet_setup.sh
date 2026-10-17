@@ -1,0 +1,36 @@
+#!/bin/bash
+# Source from the repository root before a run. Scratch may be purged at any time.
+set -euo pipefail
+export ACG_SCRATCH="${ACG_SCRATCH:-/nfs/roberts/scratch/pi_ref4/$USER/acg-rl}"
+export UV_PROJECT_ENVIRONMENT="$ACG_SCRATCH/venv"
+export UV_CACHE_DIR="$ACG_SCRATCH/cache/uv"
+export PIP_CACHE_DIR="$ACG_SCRATCH/cache/pip"
+export HF_HOME="$ACG_SCRATCH/cache/huggingface"
+export TORCH_HOME="$ACG_SCRATCH/cache/torch"
+export XDG_CACHE_HOME="$ACG_SCRATCH/cache"
+export TMPDIR="$ACG_SCRATCH/tmp"
+export UV_CONCURRENT_DOWNLOADS=1
+export UV_CONCURRENT_INSTALLS=1
+export TOKENIZERS_PARALLELISM=false
+export ACG_MODEL_REVISION="${ACG_MODEL_REVISION:-70d244cc86ccca08cf5af4e1e306ecf908b1ad5e}"
+mkdir -p "$ACG_SCRATCH" "$TMPDIR"
+if [[ ! -x "$ACG_SCRATCH/bootstrap/bin/uv" ]]; then
+    "${ACG_PYTHON:-/usr/bin/python3.11}" -m venv "$ACG_SCRATCH/bootstrap"
+    "$ACG_SCRATCH/bootstrap/bin/python" -m pip install uv
+fi
+"$ACG_SCRATCH/bootstrap/bin/uv" sync --locked --extra dev --extra model \
+    --python "${ACG_PYTHON:-/usr/bin/python3.11}"
+# snapshot_download verifies the pinned snapshot and fetches missing files on every
+# startup. Merely checking for a directory would miss a partially purged snapshot.
+"$UV_PROJECT_ENVIRONMENT/bin/python" - <<'PY'
+import os
+from huggingface_hub import snapshot_download
+
+print(snapshot_download(
+    "Qwen/Qwen3-1.7B",
+    revision=os.environ["ACG_MODEL_REVISION"],
+    allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja", "*.model"],
+    max_workers=2,
+))
+PY
+export PATH="$UV_PROJECT_ENVIRONMENT/bin:$PATH"
