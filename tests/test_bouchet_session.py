@@ -157,3 +157,23 @@ def test_worker_reuses_model_with_new_budget_and_recovers_from_request_error(wor
         json.loads((session.ROOT / "report-2.json").read_text())["metadata"]["max_new_tokens"]
         == 1024
     )
+
+
+def test_worker_stays_alive_after_requests_and_retains_initial_solver(workspace, monkeypatch):
+    monkeypatch.setenv("SLURM_JOB_ID", "123")
+    monkeypatch.setenv("SLURM_JOB_NAME", session.JOB_NAME)
+    remember()
+    for index in range(2):
+        session.write_json(session.STATE / "123" / f"request-{index}.json", {"state": "queued"})
+    solver = object()
+    with (
+        patch.object(session, "active_job", return_value="123"),
+        patch.object(session, "process_request", return_value=solver) as process,
+        patch.object(session.time, "sleep", side_effect=RuntimeError("End test")) as idle,
+    ):
+        with pytest.raises(RuntimeError, match="End test"):
+            session.serve(initial_solver=solver)
+    assert process.call_count == 2
+    assert all(call.args[1] is solver for call in process.call_args_list)
+    assert json.loads((session.STATE / "123/ready.json").read_text())["job_id"] == "123"
+    idle.assert_called_once_with(2)

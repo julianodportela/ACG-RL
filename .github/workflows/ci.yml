@@ -18,3 +18,8 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync pytest -q
+      - name: Check Bouchet shell scripts
+        run: |
+          for script in scripts/*.sh scripts/*.sbatch; do
+            bash -n "$script"
+          done
