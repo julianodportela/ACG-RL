@@ -2,6 +2,7 @@
 """Queue evaluations in one reusable Bouchet allocation, with a resident model."""
 
 import argparse
+import copy
 import fcntl
 import importlib.metadata
 import json
@@ -10,6 +11,7 @@ import platform
 import subprocess
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -61,12 +63,16 @@ def active_job():
     return discovered[0] if discovered else None
 
 
-def enqueue(data, output, max_new_tokens=2048, seed=42, partition=None, walltime="02:00:00"):
+def enqueue(
+    data, output, max_new_tokens=2048, seed=42, partition=None, walltime="02:00:00", workers=None
+):
     data, output = Path(data).resolve(), Path(output).resolve()
     if not data.is_file():
         raise FileNotFoundError(data)
     if max_new_tokens < 1:
         raise ValueError("max_new_tokens must be positive")
+    if workers is not None and workers not in range(1, 5):
+        raise ValueError("workers must be between one and four")
     with locked():
         if output.exists():
             raise FileExistsError(output)
@@ -92,6 +98,8 @@ def enqueue(data, output, max_new_tokens=2048, seed=42, partition=None, walltime
             write_json(STATE / "active.json", {"job_id": job_id, "job_name": JOB_NAME})
         queue = STATE / job_id
         queue.mkdir(parents=True, exist_ok=True)
+        if workers is not None:
+            write_json(queue / "settings.json", {"workers": workers})
         for path in queue.glob("request-*.json"):
             previous = json.loads(path.read_text())
             if previous["output"] == str(output) and previous["state"] in {"queued", "running"}:
@@ -131,10 +139,12 @@ def process_request(path, solver=None):
         resident_model_reused = solver is not None
         if solver is None:
             solver = HFSolver(MODEL, REVISION, request["max_new_tokens"], request["seed"])
+        else:
+            # Each call owns its decoding settings; model weights remain shared.
+            solver = copy.copy(solver)
         if solver.resolved_revision != REVISION or solver.model.device.type != "cuda":
             raise RuntimeError("Resident solver does not match the pinned GPU model")
         solver.max_new_tokens = request["max_new_tokens"]
-        torch.cuda.reset_peak_memory_stats()
         metadata = {
             "backend": "hf",
             "model": MODEL,
@@ -160,6 +170,7 @@ def process_request(path, solver=None):
         report = evaluate(Path(request["data"]), solver, metadata)
         report["metadata"]["elapsed_seconds"] = time.time() - request["started_at"]
         report["metadata"]["peak_gpu_memory_bytes"] = torch.cuda.max_memory_allocated()
+        report["metadata"]["gpu_memory_scope"] = "shared_session_high_water_mark"
         save_report(report, output)
         request.update(state="completed", accuracy=report["accuracy"], count=report["count"])
     except Exception as error:
@@ -168,6 +179,26 @@ def process_request(path, solver=None):
     write_json(path, request)
     print(json.dumps(request), flush=True)
     return solver
+
+
+def prepare_solver(solver, request):
+    from acg_rl.evaluation import HFSolver
+
+    if solver is None:
+        solver = HFSolver(MODEL, REVISION, request["max_new_tokens"], request["seed"])
+    # Up to four request threads share the allocated CPUs and read-only weights.
+    solver.torch.set_num_threads(1)
+    return solver
+
+
+def concurrency(queue):
+    try:
+        workers = json.loads((queue / "settings.json").read_text())["workers"]
+    except FileNotFoundError:
+        workers = 1
+    if type(workers) is not int or workers not in range(1, 5):
+        raise ValueError("Invalid session concurrency setting")
+    return min(workers, int(os.environ.get("SLURM_CPUS_PER_TASK", "4")))
 
 
 def serve(initial_solver=None):
@@ -194,12 +225,33 @@ def serve(initial_solver=None):
             flush=True,
         )
         solver = initial_solver
-        while True:
-            for path in sorted(queue.glob("request-*.json")):
-                request = json.loads(path.read_text())
-                if request["state"] == "queued":
-                    solver = process_request(path, solver)
-            time.sleep(2)
+        prepared = False
+        pending = {}
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            while True:
+                for future in list(pending):
+                    if future.done():
+                        future.result()
+                        del pending[future]
+                limit = concurrency(queue)
+                for path in sorted(queue.glob("request-*.json")):
+                    if len(pending) >= limit:
+                        break
+                    if path in pending.values():
+                        continue
+                    request = json.loads(path.read_text())
+                    if request["state"] == "queued":
+                        try:
+                            if not prepared:
+                                solver = prepare_solver(solver, request)
+                                prepared = True
+                        except Exception as error:
+                            request.update(state="failed", error=f"{type(error).__name__}: {error}")
+                            write_json(path, request)
+                            continue
+                        future = pool.submit(process_request, path, solver)
+                        pending[future] = path
+                time.sleep(2)
 
 
 def main():
@@ -211,6 +263,12 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--partition", help="Used only when a new allocation is necessary")
     parser.add_argument("--time", default="02:00:00", help="Wall time for a new allocation")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        choices=range(1, 5),
+        help="Concurrent evaluations; increase only after measuring throughput",
+    )
     args = parser.parse_args()
     if args.serve:
         serve()
@@ -218,7 +276,13 @@ def main():
         if args.output is None:
             parser.error("--output is required")
         request = enqueue(
-            args.data, args.output, args.max_new_tokens, args.seed, args.partition, args.time
+            args.data,
+            args.output,
+            args.max_new_tokens,
+            args.seed,
+            args.partition,
+            args.time,
+            args.workers,
         )
         print(f"Queued in GPU job {json.loads(request.read_text())['job_id']}")
         print(f"Status: {request}")

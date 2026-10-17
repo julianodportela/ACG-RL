@@ -58,7 +58,11 @@ On Yale Bouchet, submit from the repository root with
 This queues the evaluation in the existing GPU session, or submits one if its
 allocation has ended. The worker retains its allocation and loaded model between
 runs until the requested Slurm wall time expires; completing a run does not cancel
-the job. Concurrent submissions share one allocation and run sequentially. Request
+the job. Concurrent submissions share one allocation. They run sequentially by
+default; use `--workers N` (one to four) after measuring throughput on the allocated
+GPU. This updates the active session without replacing its job. Workers share the
+resident model with independent decoding settings; only greedy inference is supported.
+Concurrency is capped at the allocation's CPU count. Request
 status files record completion or errors, and reports refuse to overwrite existing
 files. The Bouchet launcher defaults to **2,048 new tokens**, greedy decoding, and
 thinking disabled. Use a new output path for each run; `--max-new-tokens`, `--seed`,

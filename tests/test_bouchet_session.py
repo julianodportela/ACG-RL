@@ -4,6 +4,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -158,8 +159,46 @@ def test_worker_reuses_model_with_new_budget_and_recovers_from_request_error(wor
         cached = None
         for path in requests:
             cached = session.process_request(path, cached)
+        barrier = threading.Barrier(2)
+
+        def concurrent_evaluate(data, cached, metadata):
+            barrier.wait(timeout=5)
+            assert cached.max_new_tokens == metadata["max_new_tokens"]
+            return {"accuracy": 0.5, "count": 2, "metadata": metadata}
+
+        for index, budget in enumerate((64, 128), start=3):
+            path = session.ROOT / f"request-{index}.json"
+            session.write_json(
+                path,
+                {
+                    "job_id": "123",
+                    "state": "queued",
+                    "data": str(workspace),
+                    "output": str(session.ROOT / f"report-{index}.json"),
+                    "seed": 42,
+                    "max_new_tokens": budget,
+                },
+            )
+        with patch("acg_rl.evaluation.evaluate", side_effect=concurrent_evaluate):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(
+                    pool.map(
+                        lambda index: session.process_request(
+                            session.ROOT / f"request-{index}.json", solver
+                        ),
+                        (3, 4),
+                    )
+                )
+        assert all(result.model is solver.model for result in results)
+        assert [
+            json.loads((session.ROOT / f"report-{i}.json").read_text())["metadata"][
+                "max_new_tokens"
+            ]
+            for i in (3, 4)
+        ] == [64, 128]
         load.assert_called_once()
-    assert cached is solver
+    assert cached.model is solver.model
+    assert solver.max_new_tokens == 2048
     assert [json.loads(p.read_text())["state"] for p in requests] == [
         "completed",
         "failed",
@@ -176,11 +215,13 @@ def test_worker_stays_alive_after_requests_and_retains_initial_solver(workspace,
     monkeypatch.setenv("SLURM_JOB_ID", "123")
     monkeypatch.setenv("SLURM_JOB_NAME", session.JOB_NAME)
     remember()
+    session.write_json(session.STATE / "123/settings.json", {"workers": 2})
     for index in range(2):
         session.write_json(session.STATE / "123" / f"request-{index}.json", {"state": "queued"})
     solver = object()
     with (
         patch.object(session, "active_job", return_value="123"),
+        patch.object(session, "prepare_solver", return_value=solver),
         patch.object(session, "process_request", return_value=solver) as process,
         patch.object(session.time, "sleep", side_effect=RuntimeError("End test")) as idle,
     ):
