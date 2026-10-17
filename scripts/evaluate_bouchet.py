@@ -45,6 +45,7 @@ def active_job():
     records = subprocess.check_output(
         ["squeue", "--me", "-h", "-o", "%i|%T|%j|%Z"],
         text=True,
+        timeout=15,
     )
     discovered = []
     for row in records.splitlines():
@@ -90,7 +91,11 @@ def enqueue(
             if partition:
                 command += [f"--partition={partition}"]
             command += [str(ROOT / "scripts/bouchet_session.sbatch")]
-            job_id = subprocess.check_output(command, text=True, cwd=ROOT).strip().split(";")[0]
+            job_id = (
+                subprocess.check_output(command, text=True, cwd=ROOT, timeout=30)
+                .strip()
+                .split(";")[0]
+            )
             if not job_id.isdecimal():
                 raise RuntimeError(
                     "Invalid job ID returned by sbatch; inspect squeue before retrying"
@@ -155,6 +160,7 @@ def process_request(path, solver=None):
             "enable_thinking": False,
             "do_sample": False,
             "job_id": request["job_id"],
+            "worker_pid": os.getpid(),
             "gpu": torch.cuda.get_device_name(),
             "hostname": platform.node(),
             "partition": os.environ.get("SLURM_JOB_PARTITION"),
