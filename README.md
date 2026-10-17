@@ -54,9 +54,20 @@ Change one factor at a time and inspect generation failure rates. Exact enumerat
 currently caps the space at 20,000 codes.
 
 On Yale Bouchet, submit from the repository root with
-`sbatch --account=pi_ref4 scripts/validate_bouchet.sbatch`. The default requests one
-GPU in `gpu_devel`; if that partition's per-user allowance is occupied, use
-`sbatch --account=pi_ref4 --partition=gpu_h200 --gpus=h200:1 scripts/validate_bouchet.sbatch`.
+`python3 scripts/evaluate_bouchet.py --output runs/qwen-base-hard-dev-2048.json`.
+This queues the evaluation in the existing GPU session, or submits one if its
+allocation has ended. The worker retains its allocation and loaded model between
+runs until the requested Slurm wall time expires; completing a run does not cancel
+the job. Concurrent submissions share one allocation and run sequentially. Request
+status files record completion or errors, and reports refuse to overwrite existing
+files. The Bouchet launcher defaults to **2,048 new tokens**, greedy decoding, and
+thinking disabled. Use a new output path for each run; `--max-new-tokens`, `--seed`,
+`--partition`, and `--time` are available. Partition and wall-time options apply only
+when submitting a new allocation. The default uses regular GPU partitions for two
+hours. `scancel JOB_ID` explicitly ends a session when you are finished with it.
+
+For a one-shot allocation that exits immediately after evaluation, the older
+`sbatch --account=pi_ref4 scripts/validate_bouchet.sbatch` remains available.
 Generate `data/pilot-v1` first with the prepare command above. The startup script
 `scripts/bouchet_setup.sh` stores the Python environment, package caches, model
 weights, and temporary downloads under `/nfs/roberts/scratch/pi_ref4/$USER/acg-rl`
@@ -69,8 +80,11 @@ It requires network access to PyPI, GitHub (for Python), and Hugging Face when f
 are missing. Keep the dataset manifests and small result reports in the repository
 workspace.
 
-Generation is greedy and uses Qwen's chat template with `enable_thinking=False` and
-256 maximum new tokens. This is one explicit baseline protocol, not a claim that it
+Generation is greedy and uses Qwen's chat template with `enable_thinking=False`.
+The generic CLI and one-shot script retain their original 256-token default; the
+reusable Bouchet launcher uses 2,048 because the initial pilot exhausted 256 tokens
+on every puzzle. Always record the chosen budget when comparing runs.
+This is one explicit baseline protocol, not a claim that it
 is the strongest Qwen setup. Compare a reasoning-enabled protocol separately if needed,
 then freeze the chosen decoding settings across methods. Answers must contain exactly
 one `<answer>0 1 2</answer>` block with the correct number of symbols.
