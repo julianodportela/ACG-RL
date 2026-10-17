@@ -65,7 +65,10 @@ GPU. This updates the active session without replacing its job. Workers share th
 resident model with independent decoding settings; only greedy inference is supported.
 Concurrency is capped at the allocation's CPU count. Request
 status files record completion or errors, and reports refuse to overwrite existing
-files. The Bouchet launcher defaults to **2,048 new tokens**, greedy decoding, and
+files. Add `--wait` to wait for the report; it tolerates brief cross-node filesystem
+publication delays without rerunning inference. Slurm's wall-time limit still applies;
+unfinished evaluations are not automatically replayed.
+The Bouchet launcher defaults to **2,048 new tokens**, greedy decoding, and
 thinking disabled. Use a new output path for each run; `--max-new-tokens`, `--seed`,
 `--partition`, and `--time` are available. Partition and wall-time options apply only
 when submitting a new allocation. The default uses regular GPU partitions for two

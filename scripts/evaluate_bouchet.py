@@ -20,6 +20,7 @@ STATE = ROOT / "runs/bouchet-session"
 JOB_NAME = "acg-qwen17-session"
 MODEL = "Qwen/Qwen3-1.7B"
 REVISION = "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+PUBLICATION_GRACE_SECONDS = 60
 
 
 def write_json(path, value):
@@ -187,6 +188,37 @@ def process_request(path, solver=None):
     return solver
 
 
+def wait_for_report(path, timeout=21600):
+    """Wait for completion and cross-node NFS publication without replaying work."""
+    deadline = time.monotonic() + timeout
+    completed_at = gone_at = None
+    checked_at = 0
+    while time.monotonic() < deadline:
+        request = json.loads(Path(path).read_text())
+        now = time.monotonic()
+        if request["state"] == "failed":
+            raise RuntimeError(request["error"])
+        if request["state"] == "completed":
+            completed_at = completed_at or now
+            try:
+                return json.loads(Path(request["output"]).read_text())
+            except (FileNotFoundError, json.JSONDecodeError):
+                if now - completed_at >= PUBLICATION_GRACE_SECONDS:
+                    raise RuntimeError(
+                        "Completed report remains unavailable after publication grace"
+                    ) from None
+        elif now - checked_at >= 15:
+            checked_at = now
+            if active_job() == request["job_id"]:
+                gone_at = None
+            else:
+                gone_at = gone_at or now
+                if now - gone_at >= PUBLICATION_GRACE_SECONDS:
+                    raise RuntimeError("Allocation ended before the evaluation completed")
+        time.sleep(1)
+    raise TimeoutError("Evaluation wait timed out; the allocation was not cancelled")
+
+
 def prepare_solver(solver, request):
     from acg_rl.evaluation import HFSolver
 
@@ -270,6 +302,9 @@ def main():
     parser.add_argument("--partition", help="Used only when a new allocation is necessary")
     parser.add_argument("--time", default="02:00:00", help="Wall time for a new allocation")
     parser.add_argument(
+        "--wait", action="store_true", help="Wait for the report, including publication delays"
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         choices=range(1, 5),
@@ -293,6 +328,11 @@ def main():
         print(f"Queued in GPU job {json.loads(request.read_text())['job_id']}")
         print(f"Status: {request}")
         print(f"Report: {args.output.resolve()}")
+        if args.wait:
+            report = wait_for_report(request)
+            print(
+                json.dumps({key: report[key] for key in ("count", "accuracy", "format_valid_rate")})
+            )
 
 
 if __name__ == "__main__":

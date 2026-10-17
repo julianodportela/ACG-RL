@@ -231,3 +231,19 @@ def test_worker_stays_alive_after_requests_and_retains_initial_solver(workspace,
     assert all(call.args[1] is solver for call in process.call_args_list)
     assert json.loads((session.STATE / "123/ready.json").read_text())["job_id"] == "123"
     idle.assert_called_once_with(2)
+
+
+def test_completed_status_waits_for_report_visibility_without_resubmission(workspace):
+    request = session.ROOT / "request.json"
+    output = session.ROOT / "report.json"
+    session.write_json(request, {"state": "completed", "output": str(output), "job_id": "123"})
+    report = {"count": 1, "accuracy": 0.0}
+    with (
+        patch.object(
+            session.time, "sleep", side_effect=lambda _: session.write_json(output, report)
+        ) as sleep,
+        patch.object(session.subprocess, "check_output") as slurm,
+    ):
+        assert session.wait_for_report(request, timeout=5) == report
+    sleep.assert_called_once_with(1)
+    slurm.assert_not_called()
