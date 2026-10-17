@@ -3,8 +3,10 @@
 
 import argparse
 import fcntl
+import importlib.metadata
 import json
 import os
+import platform
 import subprocess
 import time
 import uuid
@@ -37,20 +39,26 @@ def active_job():
     try:
         active = json.loads((STATE / "active.json").read_text())
     except FileNotFoundError:
-        return None
+        active = None
     records = subprocess.check_output(
         ["squeue", "--me", "-h", "-o", "%i|%T|%j|%Z"],
         text=True,
     )
+    discovered = []
     for row in records.splitlines():
         job_id, state, name, directory = row.split("|", 3)
-        if job_id != active["job_id"]:
+        ours = name == JOB_NAME and Path(directory).resolve() == ROOT
+        if ours and state in {"RUNNING", "PENDING", "CONFIGURING"}:
+            discovered.append(job_id)
+        if active is None or job_id != active["job_id"]:
             continue
         if name != active["job_name"] or Path(directory).resolve() != ROOT:
             raise RuntimeError("Recorded allocation does not belong to this evaluation session")
         if state in {"RUNNING", "PENDING", "CONFIGURING"}:
             return job_id
-    return None
+    if len(discovered) > 1:
+        raise RuntimeError("Multiple evaluation sessions exist; inspect squeue before submitting")
+    return discovered[0] if discovered else None
 
 
 def enqueue(data, output, max_new_tokens=2048, seed=42, partition=None, walltime="02:00:00"):
@@ -138,6 +146,14 @@ def process_request(path, solver=None):
             "do_sample": False,
             "job_id": request["job_id"],
             "gpu": torch.cuda.get_device_name(),
+            "hostname": platform.node(),
+            "partition": os.environ.get("SLURM_JOB_PARTITION"),
+            "python": platform.python_version(),
+            "cuda": torch.version.cuda,
+            "packages": {
+                name: importlib.metadata.version(name)
+                for name in ("torch", "transformers", "accelerate")
+            },
             "reusable_session": True,
             "resident_model_reused": resident_model_reused,
         }

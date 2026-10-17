@@ -71,6 +71,18 @@ def test_adopted_running_baseline_is_reused(workspace):
     assert all(call.args[0][0] == "squeue" for call in slurm.call_args_list)
 
 
+def test_missing_record_recovers_an_accepted_submission_without_duplicate(workspace):
+    with patch.object(
+        session.subprocess,
+        "check_output",
+        return_value=f"123|PENDING|{session.JOB_NAME}|{session.ROOT}\n",
+    ) as slurm:
+        request = session.enqueue(workspace, session.ROOT / "recovered.json")
+    assert json.loads(request.read_text())["job_id"] == "123"
+    assert slurm.call_count == 1
+    assert slurm.call_args.args[0][0] == "squeue"
+
+
 def test_expired_session_is_replaced_but_unknown_scheduler_errors_are_not(workspace):
     remember()
     with patch.object(session.subprocess, "check_output", side_effect=["", "124\n"]):
@@ -134,11 +146,12 @@ def test_worker_reuses_model_with_new_budget_and_recovers_from_request_error(wor
         return {"accuracy": 0.5, "count": 2, "metadata": metadata}
 
     fake_modules = {
-        "torch": SimpleNamespace(cuda=cuda),
+        "torch": SimpleNamespace(cuda=cuda, version=SimpleNamespace(cuda="test")),
         "transformers": SimpleNamespace(set_seed=Mock()),
     }
     with (
         patch.dict(sys.modules, fake_modules),
+        patch.object(session.importlib.metadata, "version", return_value="test"),
         patch("acg_rl.evaluation.HFSolver", return_value=solver) as load,
         patch("acg_rl.evaluation.evaluate", side_effect=evaluate),
     ):
