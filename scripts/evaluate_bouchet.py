@@ -71,7 +71,7 @@ def enqueue(
         raise FileNotFoundError(data)
     if max_new_tokens < 1:
         raise ValueError("max_new_tokens must be positive")
-    if workers is not None and workers not in range(1, 5):
+    if workers is not None and (type(workers) is not int or workers not in range(1, 5)):
         raise ValueError("workers must be between one and four")
     with locked():
         if output.exists():

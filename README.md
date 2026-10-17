@@ -38,13 +38,14 @@ model? On a GPU machine (or a slow CPU for a tiny pilot):
 python -m pip install -e '.[model]'
 acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend hf \
   --model Qwen/Qwen3-1.7B --revision MODEL_COMMIT_HASH \
+  --max-new-tokens 2048 \
   --output runs/qwen-base-hard-dev.json
 ```
 
 Replace `MODEL_COMMIT_HASH` with the model's actual Hugging Face commit. Omit
 `--revision` for initial exploration; the resolved commit is recorded when available.
-Model downloads need Hugging Face network access, which is not currently configured in
-this cloud environment. Alternatively, use `--model /path/to/local/model`.
+Model downloads need Hugging Face network access. The Bouchet startup described below
+restores the pinned snapshot automatically. Alternatively, use `--model /path/to/local/model`.
 
 Read `by_config`, the 95% accuracy interval, and format validity before drawing
 conclusions. The default is a **small plumbing pilot**, with only eight examples per
