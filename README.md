@@ -13,6 +13,10 @@ implementation requirements before training and curriculum comparisons.
 The [sampled-reward audit and 20-step pilot](docs/reward-audit-2026-10-18.md)
 record the next completed gates; the [audit protocol](docs/reward-audit-protocol.md)
 defines the sampler, completion budget, and conditional training decision.
+The current next-run instructions are in the
+[cluster handoff for selective-training experiments](docs/next-experiments-cluster-handoff.md).
+It specifies the controls, two-arm comparison, implementation prerequisites, fixed
+settings, stopping rules, and artifacts for the experimentation agent.
 
 ## Start developing
 

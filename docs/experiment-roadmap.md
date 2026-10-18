@@ -6,6 +6,8 @@ need additional implementation. Completed calibration and audit/pilot results ar
 [the calibration report](calibration-2026-10-18.md) and
 [the sampled-reward report](reward-audit-2026-10-18.md). The latter records the
 current decision; this document retains the longer experiment plan.
+For the immediate follow-up to the 20-step pilot, use the
+[selective-training cluster handoff](next-experiments-cluster-handoff.md).
 
 ## What we know and what we need to establish
 
