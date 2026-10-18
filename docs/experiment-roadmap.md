@@ -2,7 +2,10 @@
 
 This is the next-run plan following the [October 17 baseline](baseline-2026-10-17.md).
 It separates experiments runnable with the current repository from experiments that
-need additional implementation. No new cluster results are claimed here.
+need additional implementation. Completed calibration and audit/pilot results are in
+[the calibration report](calibration-2026-10-18.md) and
+[the sampled-reward report](reward-audit-2026-10-18.md). The latter records the
+current decision; this document retains the longer experiment plan.
 
 ## What we know and what we need to establish
 
@@ -29,15 +32,16 @@ require a generator change.
 | --- | --- | --- | --- |
 | A | Audit saved outputs and verifier alignment | Existing reports and Python API | Scores and prompt semantics are understood |
 | B | Shorter-code calibration, smoke then full | Config and commands below | Some configurations succeed without universal truncation |
-| C | Small decoding/prompt ablations if needed | Budget supported; prompt/thinking switches need implementation | A useful evaluation protocol is selected |
-| D | Sampled-rollout reward audit and static GRPO pilot | Training starter exists; rollout audit logging needs implementation | Mixed rewards and reproducible development improvement |
+| C | Small decoding/prompt ablations if needed | Budget and versioned formatting prompt supported; thinking switch remains | A useful evaluation protocol is selected |
+| D | Sampled-rollout reward audit and static GRPO pilot | Actual-sampler audit and 20-step GPU pilot completed; see results report | Mixed rewards and reproducible development improvement |
 | E | Freeze benchmark and validate learning-value sensitivity | Generator/evaluator supported; controller work remains | Development gain can distinguish useful updates |
 | F | Matched four-selector comparison | Adaptive controller and budget accounting need implementation | All methods pass the same integration checks |
 | G | Interaction ablations and optional transfer | Additional experiment implementation | Main comparison is complete |
 
-**For the next cluster session, run A and B first.** Return those results before
-spending compute on a full curriculum experiment. If B succeeds, the next iteration
-should implement the rollout audit and training diagnostics for D. If B fails, use C.
+**Current checkpoint:** A/B, the length-matched formatting ablation, and the
+conditional 20-step D pilot are complete. Mixed rewards passed the training gate.
+Follow the paired-development result and decision in the sampled-reward report
+before allocating more solver or curriculum runs. Stages E/F remain unvalidated.
 
 ## A. Inspect the existing 2,048-token run
 
@@ -160,14 +164,15 @@ not solver learning, and must never feed `learning-value`.
 | Ablation | Size | Question | Implementation |
 | --- | --- | --- | --- |
 | 2,048 versus 4,096 new tokens | Same 14 puzzles | Does extra budget produce correct finished answers? | Existing `--max-new-tokens` |
-| Fixed three-symbol example versus length-matched example | Same 14 puzzles | Is the formatting example causing wrong-length answers? | Add a versioned prompt option, metadata, and tests first |
+| Fixed three-symbol example versus length-matched example | Same 14 puzzles | Is the formatting example causing wrong-length answers? | Implemented as `--prompt-version length-matched-v1`; paired report available |
 | Existing prompt versus explicit answer-only wording | Same 14 puzzles | Is unnecessary verbosity preventing answers? | Add a versioned prompt option, metadata, and tests first |
 | Thinking disabled versus enabled | Same 14 puzzles at equal cap | Does the chosen reasoning mode help within budget? | Add an explicit evaluator option and metadata first |
 | Extra truthful clues after uniqueness | Small matched set from the same secrets | Are sparse clues the main difficulty? | Extend generator and uniqueness/leakage checks first |
 
 For the first row, reuse the smoke command with `--max-new-tokens 4096` and a fresh
 output filename. Inspect actual token consumption and GPU time as well as accuracy.
-There is no current `--thinking` or `--prompt-version` CLI flag; do not pass those.
+The generic evaluator supports `--prompt-version original` or
+`--prompt-version length-matched-v1`; there is no `--thinking` flag.
 If 4,096 tokens yields no useful improvement, stop extending the cap and investigate
 task/prompt changes. Do not repeatedly double the budget across the whole benchmark.
 
@@ -179,11 +184,11 @@ not a prerequisite. If the solver changes, restart its baseline calibration.
 
 ## D. Establish that solver training has a usable reward signal
 
-**Implementation required before the reward audit:** save per-prompt rollout groups
-from the actual training sampler, including completions, binary rewards, sampling
-settings, prompt IDs, and token counts. Greedy evaluation alone cannot predict the
-sampled-rollout distribution. The current static training script does not save these
-per-completion diagnostics or enforce a token budget.
+**Implemented and run:** the actual training sampler saves per-prompt groups,
+completions/token IDs, binary rewards, advantages, sampling settings, prompt IDs, and
+token counts. The completion cap is configurable and defaults to 2,048. Greedy
+evaluation alone cannot predict the sampled-rollout distribution. A global equal-token
+comparison budget remains unimplemented. See the sampled-reward report for outcomes.
 
 Start with 16 prompts spanning promising configurations and four sampled completions
 per prompt, matching the starter's `num_generations=4`. Expand to 32 prompts if the
@@ -209,18 +214,21 @@ source scripts/bouchet_setup.sh
 python scripts/train_grpo.py --data data/calibration-v1/train.jsonl \
   --model Qwen/Qwen3-1.7B \
   --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e \
-  --out checkpoints/calibration-uniform-s42 --steps 20 --seed 42
+  --out checkpoints/calibration-uniform-s42 --steps 20 --seed 42 \
+  --max-completion-length 2048
 ```
 
 Do not run this beside a resident evaluation model unless memory has been profiled;
 the launcher retains its model allocation. Training needs its own suitable allocation
-or an explicitly stopped evaluation session. The training stack still requires a real
-GPU smoke validation; this command is a pilot, not a validated training result.
+or an explicitly stopped evaluation session. The pinned training stack completed
+the reported H200 pilot; this command starts a new run and requires a fresh output
+directory.
 
 Evaluate the base and saved adapter on the same development file with identical
 decoding settings, using the generic evaluator inside an allocation. For the adapter,
-use `--model checkpoints/calibration-uniform-s42/adapter` and omit the base-model
-`--revision` argument. The reusable worker cannot load an adapter. Keep reports separate.
+use `--model checkpoints/calibration-uniform-s42/adapter` and explicitly pass the
+same pinned base-model `--revision` argument. The reusable worker cannot load an
+adapter. Keep reports separate.
 Use `acg learning-value` only after recording actual training-token cost; never
 substitute the number of optimizer steps for token count.
 
@@ -318,8 +326,9 @@ not model weights. Record the source commit and whether the tree was dirty.
 | Failure examples | IDs, prompts, stored answers, completions, parsed codes, violated clues |
 | Runtime record | Job ID, GPU, package versions, elapsed time, errors/OOMs |
 
-The immediate decision is whether to proceed to sampled-reward/training diagnostics
-or implement a protocol/task intervention. Leave the final-test reports absent.
+The immediate audit/pilot decision is recorded in the sampled-reward report.
+Reproducible solver learning and a sensitive development signal remain prerequisites
+for the main curriculum comparison. Leave the final-test reports absent.
 Outputs remain gitignored; put reviewed small summaries in `docs/` and keep the full
 reports in an agreed shared location. Follow the course's rules for assessed writing;
 this document is an engineering experiment plan.

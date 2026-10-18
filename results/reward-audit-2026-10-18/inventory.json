@@ -1,0 +1,271 @@
+{
+  "archive": {
+    "path": "results/reward-audit-2026-10-18/artifacts.tar.gz",
+    "bytes": 654108,
+    "sha256": "ab43d5c28cb1c56168bc528322fb897bb7fbbb88d3d5a39b721146f417d02bc0"
+  },
+  "files": [
+    {
+      "path": "data/calibration-v1/hard_dev-smoke14.jsonl",
+      "bytes": 11642,
+      "sha256": "188b1d7a978493145c19a2e1f5486acf0dff3dd478df91a525b033d2921bac13"
+    },
+    {
+      "path": "data/calibration-v1/hard_dev.jsonl",
+      "bytes": 46564,
+      "sha256": "88031b20fff72f86a5ef7958cbf2761c039c4ba8fac8f20d5b1c97d2cf3d79d3"
+    },
+    {
+      "path": "data/calibration-v1/manifest.json",
+      "bytes": 1917,
+      "sha256": "613fb87a2d77c508219111958dce87aba1daf351ddc19cbfc7f817bd48c26571"
+    },
+    {
+      "path": "data/calibration-v1/train.jsonl",
+      "bytes": 46005,
+      "sha256": "7880ce74988cbc49ba7bbda86d0973cd5a77a4a029730b33638be1eeac773878"
+    },
+    {
+      "path": "runs/reward-audit-20261018/ablation/length-matched-v1.json",
+      "bytes": 62345,
+      "sha256": "2779c2b0e93485208bd33265427fdc1c8183cfc37949843acb65f4096c06b068"
+    },
+    {
+      "path": "runs/reward-audit-20261018/ablation/original.json",
+      "bytes": 54229,
+      "sha256": "0f12d7d1fb0e7e1487fb87f2b405ab0a1723e99735a162ff107faab3864bc276"
+    },
+    {
+      "path": "runs/reward-audit-20261018/ablation-29986680.log",
+      "bytes": 1273,
+      "sha256": "b9b93d76e218d3f4db7615650270739f3e88d8d696e0629bf71669c93bfe1478"
+    },
+    {
+      "path": "runs/reward-audit-20261018/ablation-independent-check.json",
+      "bytes": 630,
+      "sha256": "a1859d1f3bb56a5c10be55066e061da1a16a4f2020dc6c328625a1a725113d4b"
+    },
+    {
+      "path": "runs/reward-audit-20261018/after/original.json",
+      "bytes": 269512,
+      "sha256": "3ce82cfda95e5ee1f6057a464601280d3459a1d14fb54d142d7c49a8596e5e0f"
+    },
+    {
+      "path": "runs/reward-audit-20261018/analyze.py",
+      "bytes": 7827,
+      "sha256": "6af7308babb1191a0481da77361c3356894174e1429021ca240fa9e0cee10e76"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit/rollouts.jsonl",
+      "bytes": 668554,
+      "sha256": "e4fd425fb8c312c1796ff3748a5463bd6986aec716478359147743d51a9136a4"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit/run_config.json",
+      "bytes": 11853,
+      "sha256": "5235d9dd708554d75681e8a68d4dce0a80d750016ed659308d6be070957268ad"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit/summary.json",
+      "bytes": 785,
+      "sha256": "a8478699f2ee43d0985ba8e43909a998ed1eea19cd62e346de317a1de33e4240"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-29986679.log",
+      "bytes": 1005,
+      "sha256": "7ddeeba48eb9c4e0e65d5f33f6120eecb356b3df54ec587ad91f1f10562f7753"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-29987135.log",
+      "bytes": 1623,
+      "sha256": "1b24e9be0ca2f56733c82c5530a4b7241abb3b7bf688022c88b7c87c430286f9"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-advantage-diagnostics.json",
+      "bytes": 313,
+      "sha256": "a7b43597e9ea8d402585d94d38d47a710d83b6a5c46cf9b7ef5e4d09a6b4cfc2"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-budget-prefix-check.json",
+      "bytes": 2025,
+      "sha256": "19061c4bcbccb52176bf769f36cfd92757ec7c1c66222c8f0049bbccbaa0f640"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-independent-check.json",
+      "bytes": 714,
+      "sha256": "4ed1a67ea3e249f372f407ea0bf473079b0aec2a3b9c38e48e12bba4c11885ac"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-input.jsonl",
+      "bytes": 11956,
+      "sha256": "2379a91d5b4cf775beed2016348c758ac465a48b435d755e40bcc9381520802e"
+    },
+    {
+      "path": "runs/reward-audit-20261018/audit-rejected-model-defaults/run_config.json",
+      "bytes": 9836,
+      "sha256": "7dbb7c1f6989a19233f7e1681597a78a77bf6942b0bb9bbb9703e96ec009e48e"
+    },
+    {
+      "path": "runs/reward-audit-20261018/before/original.json",
+      "bytes": 245352,
+      "sha256": "4ec17a0da7a5269a343cd270e5b1ce37fba72b2a797a967530c8644738fa01a4"
+    },
+    {
+      "path": "runs/reward-audit-20261018/chance-reference.json",
+      "bytes": 279,
+      "sha256": "eca8bc84b328ea4f9b6868af9b2cec0b9962e410686432c1dd3c9cb6a4ba64e6"
+    },
+    {
+      "path": "runs/reward-audit-20261018/check_token_decodes.py",
+      "bytes": 1044,
+      "sha256": "2b43fdf544a0ec1689c54ed22dd13277acc7f87ecd9337cf9cfd6249b3b81d02"
+    },
+    {
+      "path": "runs/reward-audit-20261018/checkpoint-check.json",
+      "bytes": 1205,
+      "sha256": "09f531052111700feeb45f0203420786e3b71500350b7c0854a3954356951586"
+    },
+    {
+      "path": "runs/reward-audit-20261018/final-independent-check.json",
+      "bytes": 540,
+      "sha256": "94927238bb1aa753bcfdccdc938d5ecc582a9560bf8fc753329cbb083632f5ee"
+    },
+    {
+      "path": "runs/reward-audit-20261018/final_checks.py",
+      "bytes": 2676,
+      "sha256": "36fa93fffa72c9d6da0900c1f035d98da89f9cb938c8895394ec261f58334b52"
+    },
+    {
+      "path": "runs/reward-audit-20261018/learning-value.json",
+      "bytes": 712,
+      "sha256": "e9188c6091e9945fa8dcc0dd79374dcf4ade99575c3d74ca1d7e0207d78f848e"
+    },
+    {
+      "path": "runs/reward-audit-20261018/package_artifacts.py",
+      "bytes": 1997,
+      "sha256": "93adc61e06b3c686d534aea80d35a9cb138bde7f8ca5667746633f7d325d8e86"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/adapter/README.md",
+      "bytes": 5089,
+      "sha256": "3e2dfdf49b082032f24e63f08592f5410be40cad35a5c1a42aa09e98b35426e0"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/adapter/adapter_config.json",
+      "bytes": 836,
+      "sha256": "fffd7daa3637c6f9dcd377521a045f95a351af604bcf7735e33c14805ef4dc50"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/adapter/chat_template.jinja",
+      "bytes": 4168,
+      "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/checkpoint-20/README.md",
+      "bytes": 5089,
+      "sha256": "3e2dfdf49b082032f24e63f08592f5410be40cad35a5c1a42aa09e98b35426e0"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/checkpoint-20/adapter_config.json",
+      "bytes": 836,
+      "sha256": "fffd7daa3637c6f9dcd377521a045f95a351af604bcf7735e33c14805ef4dc50"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/checkpoint-20/chat_template.jinja",
+      "bytes": 4168,
+      "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/checkpoint-20/trainer_state.json",
+      "bytes": 18824,
+      "sha256": "899cfffac9dfaee688851033ed47bb1b8644869ceebb7974b4b82832a226e8b7"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/rollouts.jsonl",
+      "bytes": 3383733,
+      "sha256": "e999074bf7269d86ae7e7d128e04f7eb7e0c1f8b974d952f5ce357a2e8f4753e"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/run_config.json",
+      "bytes": 14758,
+      "sha256": "b3628c1c464cc084ced8cbe5139d6e011e0067b15f4b4b837b33527692ddfd8c"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/trainer_state.json",
+      "bytes": 19069,
+      "sha256": "99a5d202d7145a8b422d451d216b18832d87de4b7564c5bbd5a58d27c876fbfc"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot/training_summary.json",
+      "bytes": 19722,
+      "sha256": "4cd8149a1368c76ef0604c6f1bed9d3d839c57efc1a974d69bc9129575a0faa9"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot-29987919.log",
+      "bytes": 7801,
+      "sha256": "d80009e63998f75ee5022602749a74e2e5442568814f9416ed1c8342e7538f94"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot-29988521.log",
+      "bytes": 20558,
+      "sha256": "229111ec7e2409f212cd08d93a5150353a18003d7564babd42b33fecb0b4701a"
+    },
+    {
+      "path": "runs/reward-audit-20261018/pilot-gpu-observation.csv",
+      "bytes": 134,
+      "sha256": "719c638d3feae1d050f659550f580f6e833cdc510170f77417a0623d1cd68155"
+    },
+    {
+      "path": "runs/reward-audit-20261018/protocol.json",
+      "bytes": 1542,
+      "sha256": "f6c1108185ab5dc5534de3934d2b2023917285c227c70b094caab196bdd33d5f"
+    },
+    {
+      "path": "runs/reward-audit-20261018/report.py",
+      "bytes": 11039,
+      "sha256": "ec57b3cdcfc227bd1482f0fe5e8bcf26e0233cb066e514a756ee16b9b678c56c"
+    },
+    {
+      "path": "runs/reward-audit-20261018/runtime-cost.json",
+      "bytes": 1456,
+      "sha256": "28968d5de08925d43f093823d13672b8797ead723a6d94732907ae05649030f1"
+    },
+    {
+      "path": "runs/reward-audit-20261018/slurm-accounting.psv",
+      "bytes": 2015,
+      "sha256": "b0c042c778c5ab52fd4d7db861008854b6ff9271b9fb7eb8221dea555781f301"
+    },
+    {
+      "path": "runs/reward-audit-20261018/summary.md",
+      "bytes": 8264,
+      "sha256": "b167a6d136919bd1242bb2e9914a4c8984d2d2420b8306f01868f9e2dc326377"
+    },
+    {
+      "path": "runs/reward-audit-20261018/token-decode-check.json",
+      "bytes": 230,
+      "sha256": "1383d8d40a53fa60eb7d85ba9a87cde5aa74dee1a897e1061c31ad7d8aacf328"
+    },
+    {
+      "path": "runs/reward-audit-20261018/tokenizer-identity-check.json",
+      "bytes": 212,
+      "sha256": "76fcf791e264e4183a07f0eba4e671c73885dd3bd64a56da076b9792820ae78d"
+    },
+    {
+      "path": "runs/reward-audit-20261018/training-independent-check.json",
+      "bytes": 280,
+      "sha256": "86db3bcd522cafc82c482afe75b686646004761e43881a1b4d7107d6d5fc3f21"
+    },
+    {
+      "path": "runs/reward-audit-20261018/validation.json",
+      "bytes": 914,
+      "sha256": "5b88e029b0ee311c72db532428c996d992ce5f9bfaec2cf76128d3f31e7e7933"
+    }
+  ],
+  "member_count": 51,
+  "all_members_independently_verified": true,
+  "exclusions": [
+    "Model weights and optimizer/RNG checkpoints",
+    "Duplicate tokenizer vocabulary/configuration files",
+    "Python bytecode"
+  ]
+}

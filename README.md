@@ -10,6 +10,9 @@ with an exact verifier and Qwen3-1.7B as the proposed solver.
 After the zero-accuracy baseline, follow the [experiment roadmap](docs/experiment-roadmap.md).
 It gives the next cluster runs, an easier calibration grid, decision points, and the
 implementation requirements before training and curriculum comparisons.
+The [sampled-reward audit and 20-step pilot](docs/reward-audit-2026-10-18.md)
+record the next completed gates; the [audit protocol](docs/reward-audit-protocol.md)
+defines the sampler, completion budget, and conditional training decision.
 
 ## Start developing
 
@@ -146,15 +149,23 @@ Keep final tests out of the iteration loop. See [the experiment protocol](docs/e
 python -m pip install -e '.[train]'
 python scripts/train_grpo.py --data data/pilot-v1/train.jsonl \
   --model Qwen/Qwen3-1.7B --revision MODEL_COMMIT_HASH \
-  --out checkpoints/uniform-pilot --steps 20
+  --out checkpoints/uniform-pilot --steps 20 --max-completion-length 2048
 ```
 
 This optional **single-GPU static uniform-data** starter uses LoRA and TRL GRPO,
-four completions per prompt, and exact-answer reward. A GPU run and package/API
-validation are still required; CPU CI does not install or test the model/training stack.
-The adapter is saved under `checkpoints/uniform-pilot/adapter`. With the training extras
-installed, evaluate it via `acg evaluate --backend hf --model /path/to/adapter ...`.
-The default config is a pilot; memory requirements need to be profiled on your hardware.
+four completions per prompt, and exact-answer reward. The default completion cap is
+2,048 tokens; `--max-completion-length` configures both training and the sampled audit.
+The shared actual TRL sampler records every completion, reward, advantage, and token
+count. See `scripts/audit_rollouts.py` and the [audit protocol](docs/reward-audit-protocol.md)
+before training. A 20-step H200 run validated the pinned GPU stack; CPU CI does not
+install or test model dependencies. Its peak allocated training memory was 11.35 GiB;
+profile your hardware separately.
+
+The adapter is saved under `checkpoints/uniform-pilot/adapter`. With training extras
+installed, use `acg evaluate --backend hf --model /path/to/adapter ...` and pass
+`--revision MODEL_COMMIT_HASH` with the same pinned base revision. Keep the
+dataset, GPU/backend, prompt version, decoding settings, and token cap matched for
+before/after comparisons.
 
 Implemented CPU pieces: deterministic generation, exact verifier, split manifests,
 evaluation CLI, paired learning-value checks, and four selector prototypes:
@@ -179,7 +190,9 @@ src/acg_rl/data.py         Frozen disjoint datasets and manifests
 src/acg_rl/evaluation.py   Model adapter, metrics, paired development gain
 src/acg_rl/selectors.py    Four curriculum selector prototypes
 src/acg_rl/cli.py          prepare / evaluate / learning-value
-scripts/train_grpo.py     Optional static LoRA + GRPO starter
+scripts/train_grpo.py     Audited static LoRA + GRPO pilot
+scripts/audit_rollouts.py Train-only sampled-reward audit
+scripts/prompt_ablation.py Paired versioned-prompt development comparison
 tests/                    CPU correctness and leakage checks
 docs/                     Experiment protocol and development milestones
 .github/workflows/ci.yml  Python 3.11/3.12 lint, formatting, and tests
