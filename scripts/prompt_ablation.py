@@ -40,6 +40,8 @@ def main():
     torch.set_num_threads(1)
     args.out.mkdir(parents=True)
     resident = HFSolver(args.model, args.revision, args.max_new_tokens, args.seed)
+    if args.revision and len(args.revision) == 40 and resident.resolved_revision != args.revision:
+        raise RuntimeError("Loaded base-model revision does not match the pinned commit")
     for version in args.prompt_versions:
         solver = copy.copy(resident)
         solver.prompt_version = version

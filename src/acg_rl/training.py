@@ -209,6 +209,7 @@ def build_trainer(args, tasks):
         reward_funcs=exact_reward,
         train_dataset=dataset,
         peft_config=LoraConfig(
+            revision=args.revision,
             r=16,
             lora_alpha=32,
             lora_dropout=0.0,

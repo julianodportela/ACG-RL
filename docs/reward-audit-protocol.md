@@ -50,6 +50,9 @@ split. Retain the original prompt for this pilot so prompt changes do not confou
 solver learning. Compare frozen development accuracy before/after at the same
 2,048-token greedy protocol, plus reward, advantage, loss, gradients, memory,
 and token use. No final-test model scoring is performed.
+The adapter configuration records the pinned base revision, and the pilot's
+adapter evaluator passes that revision explicitly and verifies the resolved hash.
+This avoids silently loading a newer base checkpoint through adapter auto-loading.
 
 ## Independent prompt-format comparison
 

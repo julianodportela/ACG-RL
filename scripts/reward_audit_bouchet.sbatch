@@ -43,6 +43,7 @@ PY
             --max-completion-length 2048 --steps 20 --seed 42
         python scripts/prompt_ablation.py --data data/calibration-v1/hard_dev.jsonl \
             --model "$acg_output/pilot/adapter" --max-new-tokens 2048 --seed 42 \
+            --revision "$ACG_MODEL_REVISION" \
             --prompt-versions original --out "$acg_output/after"
         ;;
     *) echo "Unknown mode" >&2; exit 2 ;;
