@@ -1,4 +1,4 @@
-.venv/
+.venv
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -9,7 +9,7 @@ build/
 data/
 runs/
 checkpoints/
-.cache/
+.cache
 .env
 .env.*
 !.env.example

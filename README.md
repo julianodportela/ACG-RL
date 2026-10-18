@@ -38,13 +38,14 @@ model? On a GPU machine (or a slow CPU for a tiny pilot):
 python -m pip install -e '.[model]'
 acg evaluate --data data/pilot-v1/hard_dev.jsonl --backend hf \
   --model Qwen/Qwen3-1.7B --revision MODEL_COMMIT_HASH \
+  --max-new-tokens 2048 \
   --output runs/qwen-base-hard-dev.json
 ```
 
 Replace `MODEL_COMMIT_HASH` with the model's actual Hugging Face commit. Omit
 `--revision` for initial exploration; the resolved commit is recorded when available.
-Model downloads need Hugging Face network access, which is not currently configured in
-this cloud environment. Alternatively, use `--model /path/to/local/model`.
+Model downloads need Hugging Face network access. The Bouchet startup described below
+restores the pinned snapshot automatically. Alternatively, use `--model /path/to/local/model`.
 
 Read `by_config`, the 95% accuracy interval, and format validity before drawing
 conclusions. The default is a **small plumbing pilot**, with only eight examples per
@@ -53,8 +54,45 @@ increase code length/alphabet size or reduce clue budgets and regenerate a new v
 Change one factor at a time and inspect generation failure rates. Exact enumeration
 currently caps the space at 20,000 codes.
 
-Generation is greedy and uses Qwen's chat template with `enable_thinking=False` and
-256 maximum new tokens. This is one explicit baseline protocol, not a claim that it
+On Yale Bouchet, submit from the repository root with
+`python3 scripts/evaluate_bouchet.py --output runs/qwen-base-hard-dev-2048.json`.
+This queues the evaluation in the existing GPU session, or submits one if its
+allocation has ended. The worker retains its allocation and loaded model between
+runs until the requested Slurm wall time expires; completing a run does not cancel
+the job. Concurrent submissions share one allocation. They run sequentially by
+default; use `--workers N` (one to four) after measuring throughput on the allocated
+GPU. This updates the active session without replacing its job. Workers share the
+resident model with independent decoding settings; only greedy inference is supported.
+Concurrency is capped at the allocation's CPU count. Request
+status files record completion or errors, and reports refuse to overwrite existing
+files. Add `--wait` to wait for the report; it tolerates brief cross-node filesystem
+publication delays without rerunning inference. Slurm's wall-time limit still applies;
+unfinished evaluations are not automatically replayed.
+The Bouchet launcher defaults to **2,048 new tokens**, greedy decoding, and
+thinking disabled. Use a new output path for each run; `--max-new-tokens`, `--seed`,
+`--partition`, and `--time` are available. Partition and wall-time options apply only
+when submitting a new allocation. The default uses regular GPU partitions for two
+hours. `scancel JOB_ID` explicitly ends a session when you are finished with it.
+
+For a one-shot allocation that exits immediately after evaluation, the older
+`sbatch --account=pi_ref4 scripts/validate_bouchet.sbatch` remains available.
+Generate `data/pilot-v1` first with the prepare command above. The startup script
+`scripts/bouchet_setup.sh` stores the Python environment, package caches, model
+weights, and temporary downloads under `/nfs/roberts/scratch/pi_ref4/$USER/acg-rl`
+(override with `ACG_SCRATCH`). Every startup restores missing dependencies and
+checks/downloads the pinned model snapshot, so scratch purging is recoverable.
+It also installs a managed Python 3.11.11 runtime with development headers under
+scratch, since PyTorch/Triton needs `Python.h` during inference. Set `ACG_PYTHON`
+to override it with another Python installation that includes its headers.
+It requires network access to PyPI, GitHub (for Python), and Hugging Face when files
+are missing. Keep the dataset manifests and small result reports in the repository
+workspace.
+
+Generation is greedy and uses Qwen's chat template with `enable_thinking=False`.
+The generic CLI and one-shot script retain their original 256-token default; the
+reusable Bouchet launcher uses 2,048 because the initial pilot exhausted 256 tokens
+on every puzzle. Always record the chosen budget when comparing runs.
+This is one explicit baseline protocol, not a claim that it
 is the strongest Qwen setup. Compare a reasoning-enabled protocol separately if needed,
 then freeze the chosen decoding settings across methods. Answers must contain exactly
 one `<answer>0 1 2</answer>` block with the correct number of symbols.
