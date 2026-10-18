@@ -1,5 +1,6 @@
 """Shared GRPO protocol and rollout accounting; heavy imports stay optional."""
 
+import copy
 import importlib.metadata
 import json
 import os
@@ -217,6 +218,18 @@ def build_trainer(args, tasks):
     )
     if trainer.accelerator.num_processes != 1:
         raise ValueError("This audited starter supports single-GPU runs only")
+    # Transformers 4.57 otherwise replaces global-default-valued TRL settings
+    # (temperature=1, top_p=1) with Qwen's model defaults (0.6, 0.95).
+    if trainer.generation_config.bos_token_id is None:
+        trainer.generation_config.bos_token_id = model.generation_config.bos_token_id
+    trainer.model.generation_config = copy.deepcopy(trainer.generation_config)
+    trainer.model.get_base_model().generation_config = copy.deepcopy(trainer.generation_config)
+    effective_generation, _ = trainer.model._prepare_generation_config(trainer.generation_config)
+    for key in ("temperature", "top_p", "top_k", "min_p", "repetition_penalty"):
+        if getattr(effective_generation, key) != settings[key]:
+            raise RuntimeError(f"Effective sampling configuration changed: {key}")
+    if effective_generation.max_new_tokens != settings["max_completion_length"]:
+        raise RuntimeError("Effective completion cap changed")
     metadata = dict(
         git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         git_dirty=bool(subprocess.check_output(["git", "status", "--porcelain"], text=True)),
@@ -231,6 +244,7 @@ def build_trainer(args, tasks):
         seed=args.seed,
         sampling=settings,
         generation_config=trainer.generation_config.to_dict(),
+        effective_generation_config=effective_generation.to_dict(),
         grpo_config=config.to_dict(),
         dropout_disabled=True,
         generation_checkpointing_temporarily_disabled=True,

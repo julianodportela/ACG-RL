@@ -26,6 +26,12 @@ generation to permit the KV cache, then restored for optimizer forwards. These
 changes are recorded in run metadata. The model, prompts, cap, and sampling
 settings remain identical between audit and pilot.
 
+The model's generation defaults are explicitly aligned with TRL's configuration,
+and the effective Transformers configuration is checked and recorded. This avoids
+Transformers 4.57 silently replacing temperature 1.0/top-p 1.0 with Qwen's saved
+defaults of 0.6/0.95. The initial live audit exposed this mismatch and was cancelled;
+its artifacts are retained separately and excluded from the audit decision.
+
 Record rendered prompts, task IDs/configurations, targets, every completion and
 its token IDs, exact reward, format validity, EOS presence, cap hits, and actual
 GRPO advantages. Token totals include invalid and incorrect generations and EOS,
