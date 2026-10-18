@@ -1,0 +1,172 @@
+{
+  "archive": "artifacts.tar.gz",
+  "archive_sha256": "d62a8d7b62602622832ed79904e955eabbaad877898987bef688d5235b27cc11",
+  "source_revision": "29ffd8983f78a873c2b93860a8d271e333f8fdcb",
+  "files": [
+    {
+      "path": "data/calibration-v1/hard_dev-smoke14.jsonl",
+      "bytes": 11642,
+      "sha256": "188b1d7a978493145c19a2e1f5486acf0dff3dd478df91a525b033d2921bac13"
+    },
+    {
+      "path": "data/calibration-v1/hard_dev.jsonl",
+      "bytes": 46564,
+      "sha256": "88031b20fff72f86a5ef7958cbf2761c039c4ba8fac8f20d5b1c97d2cf3d79d3"
+    },
+    {
+      "path": "data/calibration-v1/manifest.json",
+      "bytes": 1917,
+      "sha256": "613fb87a2d77c508219111958dce87aba1daf351ddc19cbfc7f817bd48c26571"
+    },
+    {
+      "path": "data/calibration-v1/test_id.jsonl",
+      "bytes": 45801,
+      "sha256": "3bd2a377345678bd20832163fac99d81445578e287caa4f15a144fd2130bb2b0"
+    },
+    {
+      "path": "data/calibration-v1/test_ood.jsonl",
+      "bytes": 7262,
+      "sha256": "f2fd41ea2234f6fdf2fc8547858a70fb82a1016bb2f17e296dad357d71f67845"
+    },
+    {
+      "path": "data/calibration-v1/train.jsonl",
+      "bytes": 46005,
+      "sha256": "7880ce74988cbc49ba7bbda86d0973cd5a77a4a029730b33638be1eeac773878"
+    },
+    {
+      "path": "runs/calibration-20261018/analyze.py",
+      "bytes": 9979,
+      "sha256": "a87e50acb7be74307f73e5fe1bc709995a8d4f8bb64e1cd38841e5df7b5da1cc"
+    },
+    {
+      "path": "runs/calibration-20261018/baseline-audit.json",
+      "bytes": 61028,
+      "sha256": "8d34f65cacab634154e994453f604585be1f8c5218a74039109427a25dc9f3f9"
+    },
+    {
+      "path": "runs/calibration-20261018/dataset-diagnostics.json",
+      "bytes": 1870,
+      "sha256": "0b4f008a50a07dc22e9bfd3574b8a6449926d4acb9527301bc01035ed6d49b67"
+    },
+    {
+      "path": "runs/calibration-20261018/decision.json",
+      "bytes": 148,
+      "sha256": "14e5e3fc73bf411e29b9faf2793cd92c13eeec10e286f37a8a2594eecd5c6c5e"
+    },
+    {
+      "path": "runs/calibration-20261018/determinism-check.json",
+      "bytes": 107,
+      "sha256": "148bb52197a3cfcc4b0fa2dd1b6fb0302c9d2f0cd1c066ea28bbfbca520c93dd"
+    },
+    {
+      "path": "runs/calibration-20261018/dev56-2048-completions.jsonl",
+      "bytes": 246221,
+      "sha256": "12d8ddd935ce206829938efa171412b5a3baf91045da75edc01048ff078fdcdd"
+    },
+    {
+      "path": "runs/calibration-20261018/dev56-2048-examples.json",
+      "bytes": 53933,
+      "sha256": "f7c0a6edd3350709b8799d06276823096ee2c1dd4bfa4174f4dcc157b0011adc"
+    },
+    {
+      "path": "runs/calibration-20261018/dev56-2048-summary.json",
+      "bytes": 3129,
+      "sha256": "666efb41259c7e1e17455b8d809d50b549dcbce934c8cd7acbd2bded1113bf70"
+    },
+    {
+      "path": "runs/calibration-20261018/dev56-2048.json",
+      "bytes": 258806,
+      "sha256": "96f46dfd798d6dbff8cbfda1f69473c670077bff8a33d8153ab6d8d51071272f"
+    },
+    {
+      "path": "runs/calibration-20261018/environment.json",
+      "bytes": 508,
+      "sha256": "937a8ca014abdeedb6d5a0018bcadf86277ac46d06cb29a5d9bf17df79ab77df"
+    },
+    {
+      "path": "runs/calibration-20261018/integrity-audit.json",
+      "bytes": 337,
+      "sha256": "0c1d0640a0bfabdf2f9785fa4e30f452de5ab3343f8e77b4a26a7a86801018c7"
+    },
+    {
+      "path": "runs/calibration-20261018/invalid.json",
+      "bytes": 19417,
+      "sha256": "5f70f5eb5284ff73cc5edfe2f23295ba22ca3b10814a145e69de751768da5cdf"
+    },
+    {
+      "path": "runs/calibration-20261018/job.sbatch",
+      "bytes": 437,
+      "sha256": "c5dee777b3710e474fa1f4b2379582bebcc320fde840085790803c588df9f989"
+    },
+    {
+      "path": "runs/calibration-20261018/manifest.json",
+      "bytes": 2035,
+      "sha256": "c246d64a60da90755f214c101bdce67b92117d70a45285d5657acaed4c5bd103"
+    },
+    {
+      "path": "runs/calibration-20261018/oracle.json",
+      "bytes": 20023,
+      "sha256": "5f88c48d29a502fbb70fd8f84ef4b8f288768b5fdc26e2ca470d0b1c74c7f495"
+    },
+    {
+      "path": "runs/calibration-20261018/provenance.json",
+      "bytes": 876,
+      "sha256": "9ad0b992ccf53daf1b1fefa93a3e0d27d3ef6a1cfe5e71050d5d4bf3e0298c41"
+    },
+    {
+      "path": "runs/calibration-20261018/run.py",
+      "bytes": 5745,
+      "sha256": "1e5765496faa0a9cc5f47eb4da8739c3d5829e4b6ae3e8d8a6e334613ba99354"
+    },
+    {
+      "path": "runs/calibration-20261018/runtime.json",
+      "bytes": 708,
+      "sha256": "637572d9c38c83b5d2e37304a156d86c19157b6c73b648b80c53c6034e073405"
+    },
+    {
+      "path": "runs/calibration-20261018/slurm-29981883.log",
+      "bytes": 964,
+      "sha256": "5e4d58553371a4509ea692fc5966eb34e06c22303e0de17ef759bb22d9288224"
+    },
+    {
+      "path": "runs/calibration-20261018/slurm-29982027.log",
+      "bytes": 4613,
+      "sha256": "f30b840a587b1f340d0cd4a26afbc515af1f56f4d0c8a74f2d70dd5dbaf3c276"
+    },
+    {
+      "path": "runs/calibration-20261018/smoke14-2048-completions.jsonl",
+      "bytes": 55467,
+      "sha256": "854d39785ce8182283276aa874913c891aa689f273f1a517df977397e87a6c8e"
+    },
+    {
+      "path": "runs/calibration-20261018/smoke14-2048-examples.json",
+      "bytes": 38641,
+      "sha256": "d17c61be12a38954db747fc21c170bed21fa7416580ba73ae8868b2fa5104175"
+    },
+    {
+      "path": "runs/calibration-20261018/smoke14-2048-summary.json",
+      "bytes": 2710,
+      "sha256": "ca877b316ba4a81acbb1413377b4a11fcfe806504101d621accdf6a7151f3639"
+    },
+    {
+      "path": "runs/calibration-20261018/smoke14-2048.json",
+      "bytes": 60274,
+      "sha256": "e0695a5e354c99788ed8022ad949a94bf77f4804f12de96b0803b955e81d6bc5"
+    },
+    {
+      "path": "runs/calibration-20261018/summary.json",
+      "bytes": 3286,
+      "sha256": "497acdcd1df4c7757787032128cffefb0a1dda50e3dc5e42a67579ca740573d9"
+    },
+    {
+      "path": "runs/calibration-20261018/summary.md",
+      "bytes": 5001,
+      "sha256": "78d982542b910b55ccafae9067c658a3a238185556946d4d5f74248e5ffa22be"
+    },
+    {
+      "path": "runs/calibration-20261018/throughput.json",
+      "bytes": 1569,
+      "sha256": "4abca4febf5c4c6e5c6b9fed9f81ae5787542c4a9a437cd49dba658f931f2c82"
+    }
+  ]
+}
