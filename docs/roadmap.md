@@ -1,5 +1,8 @@
 # Development milestones
 
+For the experiment sequence and runnable next cluster jobs after baseline calibration,
+see the [experiment roadmap](experiment-roadmap.md). This page tracks implementation work.
+
 These are suggested parallel work areas for the team; ownership can be assigned in issues.
 
 1. **Environment calibration:** run the untrained Qwen baseline, enlarge the pilot sample,

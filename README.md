@@ -7,6 +7,10 @@ We study whether choosing **joint combinations of task properties** improves lea
 under a fixed compute budget. The initial environment is uniquely solvable Mastermind,
 with an exact verifier and Qwen3-1.7B as the proposed solver.
 
+After the zero-accuracy baseline, follow the [experiment roadmap](docs/experiment-roadmap.md).
+It gives the next cluster runs, an easier calibration grid, decision points, and the
+implementation requirements before training and curriculum comparisons.
+
 ## Start developing
 
 Python 3.11+; the generator, evaluator controls, and selectors need no model downloads.

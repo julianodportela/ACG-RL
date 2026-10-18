@@ -1,0 +1,15 @@
+{
+  "seed": 1042,
+  "samples_per_config": 8,
+  "grid": {
+    "length": [2, 3],
+    "symbols": [3, 4],
+    "max_clues": [6],
+    "overlap": [0.0],
+    "repeats": [false, true]
+  },
+  "hard_min_length": 2,
+  "ood_holdout": [
+    {"length": 3, "symbols": 4, "max_clues": 6, "overlap": 0.0, "repeats": true}
+  ]
+}
