@@ -58,6 +58,7 @@ def main():
             "enable_thinking": False,
             "do_sample": False,
             "prompt_version": args.prompt_version,
+            "cudnn_sdp_enabled": getattr(solver, "cudnn_sdp_enabled", None),
         }
         report = evaluate(args.data, solver, metadata)
         save_report(report, args.output)

@@ -64,6 +64,7 @@ def main():
             hostname=platform.node(),
             python=platform.python_version(),
             cuda=torch.version.cuda,
+            cudnn_sdp_enabled=resident.cudnn_sdp_enabled,
             packages={
                 name: importlib.metadata.version(name)
                 for name in ("torch", "transformers", "accelerate")

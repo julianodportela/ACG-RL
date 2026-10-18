@@ -100,6 +100,7 @@ def build_trainer(args, tasks):
 
     if not torch.cuda.is_available():
         raise RuntimeError("GRPO and rollout audits require an allocated GPU")
+    torch.backends.cuda.enable_cudnn_sdp(False)
     settings = rollout_settings(args)
     set_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
@@ -248,6 +249,7 @@ def build_trainer(args, tasks):
         effective_generation_config=effective_generation.to_dict(),
         grpo_config=config.to_dict(),
         dropout_disabled=True,
+        cudnn_sdp_enabled=torch.backends.cuda.cudnn_sdp_enabled(),
         generation_checkpointing_temporarily_disabled=True,
         job_id=os.environ.get("SLURM_JOB_ID"),
         gpu=torch.cuda.get_device_name(),

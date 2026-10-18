@@ -93,3 +93,5 @@ def test_prompt_ablation_preserves_task_identity_and_changes_only_example(tmp_pa
     report = evaluate(path, oracle)
     with pytest.raises(ValueError, match="prompt_version"):
         learning_value(report, {**report, "metadata": {"prompt_version": "length-matched-v1"}}, 100)
+    with pytest.raises(ValueError, match="cudnn_sdp_enabled"):
+        learning_value(report, {**report, "metadata": {"cudnn_sdp_enabled": False}}, 100)

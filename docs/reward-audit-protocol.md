@@ -53,6 +53,11 @@ and token use. No final-test model scoring is performed.
 The adapter configuration records the pinned base revision, and the pilot's
 adapter evaluator passes that revision explicitly and verifies the resolved hash.
 This avoids silently loading a newer base checkpoint through adapter auto-loading.
+The first H200 pilot allocation failed in cuDNN SDPA during the initial evaluation,
+before training. The retry disables cuDNN SDPA for base evaluation, training, and
+adapter evaluation, retaining PyTorch's other SDPA implementations. Reports record
+this backend choice and paired learning-value checks reject mismatches. The earlier
+audit and independent ablation retain their original recorded execution protocol.
 
 ## Independent prompt-format comparison
 

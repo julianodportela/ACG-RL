@@ -51,6 +51,10 @@ class HFSolver:
 
         if max_new_tokens < 1:
             raise ValueError("max_new_tokens must be positive")
+        # cuDNN SDPA failed in concurrent H200 decoding with this pinned stack.
+        # Keep the backend identical for base and adapter evaluations.
+        torch.backends.cuda.enable_cudnn_sdp(False)
+        self.cudnn_sdp_enabled = torch.backends.cuda.cudnn_sdp_enabled()
         set_seed(seed)
         self.torch = torch
         self.max_new_tokens = max_new_tokens
@@ -156,7 +160,14 @@ def learning_value(before: dict, after: dict, training_tokens: int) -> dict:
     if before["dataset_sha256"] != after["dataset_sha256"]:
         raise ValueError("Paired evaluations must use exactly the same frozen dataset")
     # Checkpoints necessarily change across training; the decoding protocol must not.
-    for key in ("backend", "max_new_tokens", "seed", "enable_thinking", "do_sample"):
+    for key in (
+        "backend",
+        "max_new_tokens",
+        "seed",
+        "enable_thinking",
+        "do_sample",
+        "cudnn_sdp_enabled",
+    ):
         if before.get("metadata", {}).get(key) != after.get("metadata", {}).get(key):
             raise ValueError(f"Evaluation settings changed between measurements: {key}")
     if before.get("metadata", {}).get("prompt_version", "original") != after.get(
