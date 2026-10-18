@@ -38,7 +38,14 @@ def invalid_solver(task: Task) -> Completion:
 
 
 class HFSolver:
-    def __init__(self, model: str, revision: str | None, max_new_tokens: int, seed: int):
+    def __init__(
+        self,
+        model: str,
+        revision: str | None,
+        max_new_tokens: int,
+        seed: int,
+        prompt_version: str = "original",
+    ):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
@@ -47,6 +54,9 @@ class HFSolver:
         set_seed(seed)
         self.torch = torch
         self.max_new_tokens = max_new_tokens
+        if prompt_version not in {"original", "length-matched-v1"}:
+            raise ValueError(f"Unknown prompt version: {prompt_version}")
+        self.prompt_version = prompt_version
         self.tokenizer = AutoTokenizer.from_pretrained(model, revision=revision)
         self.model = AutoModelForCausalLM.from_pretrained(
             model, revision=revision, torch_dtype="auto", device_map="auto"
@@ -56,7 +66,7 @@ class HFSolver:
 
     def __call__(self, task: Task) -> Completion:
         prompt = self.tokenizer.apply_chat_template(
-            [{"role": "user", "content": task.prompt()}],
+            [{"role": "user", "content": task.prompt(self.prompt_version)}],
             tokenize=False,
             add_generation_prompt=True,
             enable_thinking=False,
@@ -149,6 +159,10 @@ def learning_value(before: dict, after: dict, training_tokens: int) -> dict:
     for key in ("backend", "max_new_tokens", "seed", "enable_thinking", "do_sample"):
         if before.get("metadata", {}).get(key) != after.get("metadata", {}).get(key):
             raise ValueError(f"Evaluation settings changed between measurements: {key}")
+    if before.get("metadata", {}).get("prompt_version", "original") != after.get(
+        "metadata", {}
+    ).get("prompt_version", "original"):
+        raise ValueError("Evaluation settings changed between measurements: prompt_version")
     if training_tokens <= 0:
         raise ValueError("training_tokens must be positive")
     left = {r["id"]: r["score"] for r in before["results"]}

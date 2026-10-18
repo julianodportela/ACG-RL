@@ -27,7 +27,11 @@ if [[ -z "${ACG_PYTHON:-}" ]]; then
     "$ACG_SCRATCH/bootstrap/bin/uv" python install --no-bin 3.11.11
     ACG_PYTHON="$("$ACG_SCRATCH/bootstrap/bin/uv" python find --managed-python 3.11.11)"
 fi
-"$ACG_SCRATCH/bootstrap/bin/uv" sync --locked --extra dev --extra model \
+acg_extras=(--extra dev --extra model)
+if [[ "${ACG_INSTALL_TRAIN:-0}" == "1" ]]; then
+    acg_extras+=(--extra train)
+fi
+"$ACG_SCRATCH/bootstrap/bin/uv" sync --locked "${acg_extras[@]}" \
     --python "$ACG_PYTHON"
 "$UV_PROJECT_ENVIRONMENT/bin/python" - <<'PY'
 import sysconfig

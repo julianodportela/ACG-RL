@@ -26,6 +26,9 @@ def main():
     baseline.add_argument("--revision", help="Pin a Hugging Face commit for reproducible runs")
     baseline.add_argument("--max-new-tokens", type=int, default=256)
     baseline.add_argument("--seed", type=int, default=42)
+    baseline.add_argument(
+        "--prompt-version", choices=["original", "length-matched-v1"], default="original"
+    )
     baseline.add_argument("--output", type=Path, required=True)
     signal = sub.add_parser("learning-value", help="Compare paired hard-dev reports")
     signal.add_argument("--before", type=Path, required=True)
@@ -40,7 +43,9 @@ def main():
         if args.output.exists():
             parser.error("Output exists; choose a new report path")
         if args.backend == "hf":
-            solver = HFSolver(args.model, args.revision, args.max_new_tokens, args.seed)
+            solver = HFSolver(
+                args.model, args.revision, args.max_new_tokens, args.seed, args.prompt_version
+            )
         else:
             solver = oracle if args.backend == "oracle" else invalid_solver
         metadata = {
@@ -52,6 +57,7 @@ def main():
             "max_new_tokens": args.max_new_tokens,
             "enable_thinking": False,
             "do_sample": False,
+            "prompt_version": args.prompt_version,
         }
         report = evaluate(args.data, solver, metadata)
         save_report(report, args.output)

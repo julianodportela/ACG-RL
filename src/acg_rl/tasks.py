@@ -77,7 +77,12 @@ class Task:
         }
         return hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).hexdigest()
 
-    def prompt(self) -> str:
+    def prompt(self, version: str = "original") -> str:
+        if version not in {"original", "length-matched-v1"}:
+            raise ValueError(f"Unknown prompt version: {version}")
+        example = "0 1 2"
+        if version == "length-matched-v1":
+            example = " ".join(str(i % self.config.symbols) for i in range(self.config.length))
         rows = "\n".join(
             f"{' '.join(map(str, c.guess))} -> exact={c.exact}, misplaced={c.misplaced}"
             for c in self.clues
@@ -89,7 +94,7 @@ class Task:
             "Each clue gives the number of symbols in the correct position (exact), and "
             "the number of additional matching symbols in wrong positions (misplaced). "
             "Each occurrence counts at most once.\n"
-            f"{rows}\nReturn the code as <answer>0 1 2</answer>, adjusted to the code length."
+            f"{rows}\nReturn the code as <answer>{example}</answer>, adjusted to the code length."
         )
 
     def to_dict(self) -> dict:
