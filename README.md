@@ -171,6 +171,27 @@ installed, use `acg evaluate --backend hf --model /path/to/adapter ...` and pass
 dataset, GPU/backend, prompt version, decoding settings, and token cap matched for
 before/after comparisons.
 
+For the bounded selective-training screen, the trainer now accepts
+`--target-completion-tokens 400000 --lr-scheduler-type constant --steps 40`.
+It charges complete generated groups, stops at the next optimizer boundary, saves
+the optimizer/RNG checkpoint, and reports overshoot and unused rollout tokens.
+The historical default remains a fixed-step run with a linear schedule. Automatic
+resumption of the cumulative accounting ledger is not implemented; use fresh runs.
+
+`scripts/run_comparison.py --out runs/selection-screen-s43` runs unchanged-base and
+disabled-adapter controls, a one-step budget smoke test, and the predeclared
+seven-versus-five comparison for seed 43. It restores checksummed training and
+development inputs from the archive and never evaluates final tests. It requires
+an allocated GPU and clean, committed code. Add `--smoke-only` to stop after the
+controls and training/checkpoint smoke check. Reports include full, retained-five,
+and excluded-two development gains; unmatched token costs are labeled explicitly.
+This single-seed screen is not the full multi-seed experiment or a curriculum result.
+
+Submit `scripts/compare_bouchet.sbatch` with your account and partition, a fresh
+`ACG_RUN_OUT`, and your own `ACG_SCRATCH` path. The job exits after its planned work
+and has a 5.5-hour wall-time ceiling. It stops on failed controls or training errors.
+Prepare the environment before allocating a GPU to avoid charging downloads to it.
+
 Implemented CPU pieces: deterministic generation, exact verifier, split manifests,
 evaluation CLI, paired learning-value checks, and four selector prototypes:
 

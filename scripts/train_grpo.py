@@ -38,13 +38,18 @@ def main():
 
     rows = [json.loads(line) for line in (args.out / "rollouts.jsonl").read_text().splitlines()]
     summary = summarize_rollouts(rows)
+    cost = trainer.token_budget.final_summary()
+    if summary["sampled_completion_tokens"] != cost["sampled_completion_tokens"]:
+        raise RuntimeError("Rollout journal and sampled token ledger disagree")
     summary.update(
-        optimizer_prompt_tokens=trainer.optimizer_prompt_tokens,
-        optimizer_completion_tokens=trainer.optimizer_completion_tokens,
+        **cost,
         elapsed_seconds=time.monotonic() - started,
         peak_gpu_memory_bytes=torch.cuda.max_memory_allocated(),
         log_history=trainer.state.log_history,
     )
+    summary["task_exposures"] = {
+        task.id: sum(r["task_id"] == task.id for r in rows) // 4 for task in tasks
+    }
     (args.out / "training_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 

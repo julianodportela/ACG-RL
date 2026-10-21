@@ -3,11 +3,14 @@
 import copy
 import importlib.metadata
 import json
+import math
 import os
 import platform
 import subprocess
 from collections import Counter
+from pathlib import Path
 
+from acg_rl.budget import TokenBudget, generated_tokens
 from acg_rl.data import digest
 from acg_rl.tasks import TaskConfig, parse_answer
 
@@ -20,9 +23,12 @@ def add_training_arguments(parser):
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--top-p", type=float, default=1.0)
     parser.add_argument("--top-k", type=int, default=0, help="Zero disables top-k filtering")
+    parser.add_argument("--target-completion-tokens", type=int)
+    parser.add_argument("--lr-scheduler-type", choices=["linear", "constant"], default="linear")
 
 
 def rollout_settings(args):
+    TokenBudget(args.target_completion_tokens)
     if args.max_completion_length < 1 or args.temperature <= 0:
         raise ValueError("Completion length and temperature must be positive")
     if not 0 < args.top_p <= 1 or args.top_k < 0:
@@ -95,7 +101,7 @@ def build_trainer(args, tasks):
     import torch
     from datasets import Dataset
     from peft import LoraConfig
-    from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+    from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, set_seed
     from trl import GRPOConfig, GRPOTrainer
 
     if not torch.cuda.is_available():
@@ -133,6 +139,9 @@ def build_trainer(args, tasks):
         generation_batch_size=16,
         max_prompt_length=1024,
         learning_rate=1e-5,
+        lr_scheduler_type=args.lr_scheduler_type,
+        warmup_steps=0,
+        warmup_ratio=0.0,
         beta=0.04,
         logging_steps=1,
         save_steps=args.steps,
@@ -141,13 +150,32 @@ def build_trainer(args, tasks):
         disable_dropout=True,
         remove_unused_columns=False,
         mask_truncated_completions=False,
+        num_iterations=1,
         **settings,
     )
+    budget = TokenBudget(args.target_completion_tokens)
+
+    class BudgetCallback(TrainerCallback):
+        def on_step_end(self, args, state, control, **kwargs):
+            record = budget.finish_step(state.global_step)
+            with (Path(args.output_dir) / "cost_journal.jsonl").open("a") as stream:
+                stream.write(json.dumps(record) + "\n")
+            if budget.reached:
+                control.should_training_stop = True
+                control.should_save = True
+            return control
+
+        def on_save(self, args, state, control, **kwargs):
+            path = Path(args.output_dir) / f"checkpoint-{state.global_step}" / "cost_state.json"
+            path.write_text(json.dumps(budget.snapshot(), indent=2) + "\n")
+
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            for key in ("loss", "grad_norm"):
+                if key in (logs or {}) and not math.isfinite(logs[key]):
+                    raise RuntimeError(f"Non-finite {key} at optimizer step {state.global_step}")
 
     class AuditedGRPOTrainer(GRPOTrainer):
         rollout_calls = 0
-        optimizer_prompt_tokens = 0
-        optimizer_completion_tokens = 0
 
         def _generate_and_score_completions(self, inputs):
             for start in range(0, len(inputs), 4):
@@ -165,12 +193,12 @@ def build_trainer(args, tasks):
                 if checkpointing:
                     self.model.gradient_checkpointing_enable()
             ids = result["completion_ids"].detach().cpu().tolist()
-            mask = result["completion_mask"].detach().cpu().tolist()
             lengths = result["prompt_mask"].sum(1).detach().cpu().tolist()
             advantages = result["advantages"].detach().cpu().tolist()
+            records = []
             with (args.out / "rollouts.jsonl").open("a") as stream:
                 for i, row in enumerate(inputs):
-                    tokens = [token for token, keep in zip(ids[i], mask[i], strict=True) if keep]
+                    tokens = generated_tokens(ids[i], tokenizer.eos_token_id)
                     text = tokenizer.decode(tokens, skip_special_tokens=True)
                     score = exact_reward([text], [row["answer"]], [row["task_config"]])[0]
                     record = dict(
@@ -194,14 +222,26 @@ def build_trainer(args, tasks):
                         token_limit_hit=len(tokens) == settings["max_completion_length"],
                         advantage=advantages[i],
                     )
-                    stream.write(json.dumps(record) + "\n")
+                    records.append(record)
+                sample_ids = budget.record_generation(records)
+                for sample_id, record in zip(sample_ids, records, strict=True):
+                    stream.write(json.dumps({**record, "rollout_id": sample_id}) + "\n")
+            result["acg_rollout_ids"] = torch.tensor(
+                sample_ids, device=result["completion_ids"].device
+            )
             self.rollout_calls += 1
             return result
 
         def _compute_loss(self, model, inputs):
-            self.optimizer_prompt_tokens += int(inputs["prompt_mask"].sum().item())
-            self.optimizer_completion_tokens += int(inputs["completion_mask"].sum().item())
-            return super()._compute_loss(model, inputs)
+            loss = super()._compute_loss(model, inputs)
+            if not torch.isfinite(loss).all():
+                raise RuntimeError("Non-finite GRPO loss")
+            budget.record_consumption(
+                inputs["acg_rollout_ids"].detach().cpu().tolist(),
+                int(inputs["prompt_mask"].sum().item()),
+                int(inputs["completion_mask"].sum().item()),
+            )
+            return loss
 
     trainer = AuditedGRPOTrainer(
         model=model,
@@ -209,6 +249,7 @@ def build_trainer(args, tasks):
         processing_class=tokenizer,
         reward_funcs=exact_reward,
         train_dataset=dataset,
+        callbacks=[BudgetCallback()],
         peft_config=LoraConfig(
             revision=args.revision,
             r=16,
@@ -218,6 +259,7 @@ def build_trainer(args, tasks):
             target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
         ),
     )
+    trainer.token_budget = budget
     if trainer.accelerator.num_processes != 1:
         raise ValueError("This audited starter supports single-GPU runs only")
     # Transformers 4.57 otherwise replaces global-default-valued TRL settings
@@ -238,6 +280,8 @@ def build_trainer(args, tasks):
         dataset_sha256=digest(args.data),
         task_ids=[task.id for task in tasks],
         selector="uniform-static",
+        target_completion_tokens=args.target_completion_tokens,
+        lr_scheduler_type=args.lr_scheduler_type,
         model=args.model,
         resolved_revision=getattr(model.config, "_commit_hash", None),
         prompt_version="original",
