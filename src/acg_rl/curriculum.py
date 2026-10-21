@@ -1,6 +1,7 @@
 """CPU-testable curriculum state machine; solver/optimizer ownership stays in the trainer."""
 
 import copy
+import hashlib
 import json
 import random
 from dataclasses import dataclass
@@ -82,6 +83,47 @@ class Benchmarks:
     def development_path(self):
         manifest = json.loads((self.directory / "manifest.json").read_text())
         return self.directory / manifest["artifacts"]["hard_dev"]["file"]
+
+    @property
+    def training_tasks(self):
+        path = self.directory / "manifest.json"
+        if digest(path) != self.manifest_sha256:
+            raise ValueError("Benchmark manifest changed after validation")
+        entry = json.loads(path.read_text())["artifacts"]["train"]
+        path = self.directory / entry["file"]
+        if digest(path) != entry["sha256"]:
+            raise ValueError("Training pool changed after validation")
+        return read_tasks(path)[1]
+
+
+class FixedTrainingPool:
+    """Explicit fixed-dataset variant: revisit train rows, never held-out puzzles.
+
+    Each config has an independent random stream. The nth visit to a config draws
+    the same tasks in both arms, regardless of visits to other configurations.
+    Draw distinct prompts within a generation batch; reuse across batches is allowed.
+    """
+
+    def __init__(self, benchmarks: Benchmarks, seed: int):
+        self.tasks = {c.key: [] for c in benchmarks.configs}
+        for task in benchmarks.training_tasks:
+            self.tasks[task.config.key].append(task)
+        if any(len(tasks) < 4 for tasks in self.tasks.values()):
+            raise ValueError("Every legal configuration needs at least four training puzzles")
+        self.rngs = {
+            key: random.Random(int(hashlib.sha256(f"{seed}:{key}".encode()).hexdigest(), 16))
+            for key in self.tasks
+        }
+
+    def batch(self, config, count):
+        if config.key not in self.tasks or type(count) is not int or count < 1:
+            raise ValueError("Select only legal training configurations and positive batch sizes")
+        if count > len(self.tasks[config.key]):
+            raise ValueError("Cannot duplicate a training puzzle within a generation batch")
+        return self.rngs[config.key].sample(self.tasks[config.key], count)
+
+    def state_dict(self):
+        return dict(mode="fixed-pool", rng_states={k: r.getstate() for k, r in self.rngs.items()})
 
 
 class FreshTaskStream:
@@ -220,6 +262,8 @@ class CurriculumController:
         token_target,
         protocol,
         event_sink=None,
+        data_mode="fresh",
+        tokens_per_block=None,
     ):
         if selector.strategy not in {"uniform", "independent", "joint"}:
             raise ValueError("Controller supports uniform, independent and joint strategies")
@@ -227,6 +271,19 @@ class CurriculumController:
             raise ValueError("Selector must cover exactly the legal training configurations")
         if any(type(n) is not int or n < 1 for n in (steps_per_block, max_steps, token_target)):
             raise ValueError("Block size, step limit and token target must be positive")
+        if data_mode not in {"fresh", "fixed-pool"}:
+            raise ValueError("Unknown curriculum data mode")
+        if data_mode == "fixed-pool" and not isinstance(stream, FixedTrainingPool):
+            raise ValueError("Fixed-pool mode requires a validated training pool")
+        if tokens_per_block is not None and (
+            type(tokens_per_block) is not int or tokens_per_block < 1
+        ):
+            raise ValueError("Block token interval must be a positive integer")
+        self.data_mode, self.tokens_per_block = data_mode, tokens_per_block
+        self.allowed_training_ids = (
+            {t.id for t in benchmarks.training_tasks} if data_mode == "fixed-pool" else set()
+        )
+        self.task_exposures = {}
         self.benchmarks, self.selector, self.stream = benchmarks, selector, stream
         self.steps_per_block, self.max_steps, self.token_target = (
             steps_per_block,
@@ -306,11 +363,16 @@ class CurriculumController:
             raise ValueError("Training source must supply the requested number of unique tasks")
         if any(t.config != self.active["config"] for t in tasks):
             raise ValueError("A training block cannot mix configurations")
-        if ids & (self.benchmarks.excluded_ids | self.training_ids):
+        if self.data_mode == "fixed-pool":
+            if not ids <= self.allowed_training_ids:
+                raise ValueError("Fixed-pool training accepts only frozen train IDs")
+        elif ids & (self.benchmarks.excluded_ids | self.training_ids):
             raise ValueError(
                 "Online training must exclude benchmark and previously used puzzle IDs"
             )
         self.training_ids.update(ids)
+        for task_id in ids:
+            self.task_exposures[task_id] = self.task_exposures.get(task_id, 0) + 1
         self.active["generated_ids"].extend(task.id for task in tasks)
         return tasks
 
@@ -339,7 +401,12 @@ class CurriculumController:
             self.cost["sampled_completion_tokens"] >= self.token_target
             or self.cost["optimizer_steps"] >= self.max_steps
         )
-        if steps < self.steps_per_block and not self.stopped:
+        boundary_reached = (
+            self.cost["sampled_completion_tokens"] >= (len(self.events) + 1) * self.tokens_per_block
+            if self.tokens_per_block is not None
+            else steps >= self.steps_per_block
+        )
+        if not boundary_reached and not self.stopped:
             return None
         delta = {key: self.cost[key] - self.active["before_cost"][key] for key in self.COST_KEYS}
         if delta["sampled_completions"] != 4 * len(self.active["generated_ids"]):
@@ -371,7 +438,12 @@ class CurriculumController:
             probabilities_after=self.selector.probabilities(),
             config_key_order=[c.key for c in self.selector.configs],
             training_task_ids=self.active["generated_ids"],
-            partial_block=steps < self.steps_per_block,
+            partial_block=not boundary_reached,
+            scheduled_token_boundary=(
+                (len(self.events) + 1) * self.tokens_per_block
+                if self.tokens_per_block is not None
+                else None
+            ),
             stopped=self.stopped,
         )
         self.events.append(event)
@@ -385,6 +457,9 @@ class CurriculumController:
     def summary(self):
         return dict(
             strategy=self.selector.strategy,
+            data_mode=self.data_mode,
+            tokens_per_block=self.tokens_per_block,
+            task_exposures=dict(self.task_exposures),
             target_completion_tokens=self.token_target,
             max_steps=self.max_steps,
             steps_per_block=self.steps_per_block,

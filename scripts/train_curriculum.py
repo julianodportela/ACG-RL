@@ -14,6 +14,7 @@ from acg_rl.comparison import MODEL_REVISION
 from acg_rl.curriculum import (
     Benchmarks,
     CurriculumController,
+    FixedTrainingPool,
     FreshTaskStream,
     TrainerContinuity,
     preflight_generation,
@@ -36,6 +37,12 @@ def main():
     parser.add_argument("--strategy", choices=["uniform", "independent", "joint"], required=True)
     parser.add_argument("--steps", type=int, default=6)
     parser.add_argument("--steps-per-block", type=int, default=2)
+    parser.add_argument(
+        "--tokens-per-block",
+        type=int,
+        help="Feedback at absolute sampled-token milestones; overrides step cadence",
+    )
+    parser.add_argument("--data-mode", choices=["fresh", "fixed-pool"], default="fresh")
     parser.add_argument("--generation-seed", type=int, default=1043)
     parser.add_argument("--selector-seed", type=int, default=43)
     add_training_arguments(parser)
@@ -53,15 +60,30 @@ def main():
         parser.error("Keep the pinned Qwen3-1.7B model and 2048-token completion cap")
     if min(args.steps, args.steps_per_block) < 1 or args.out.exists():
         parser.error("Use positive step counts and a fresh output directory")
+    if args.tokens_per_block is not None and args.tokens_per_block < 1:
+        parser.error("Use a positive feedback token interval")
     if subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
         parser.error("Commit the implementation before a GPU pilot")
     benchmarks = Benchmarks.load(args.benchmarks)
-    args.data = args.benchmarks / "train.jsonl"
-    _, placeholders = read_tasks(args.data)
+    manifest = json.loads((args.benchmarks / "manifest.json").read_text())
+    args.data = args.benchmarks / manifest["artifacts"]["train"]["file"]
+    placeholders = benchmarks.training_tasks
     if len(placeholders) < 4:
-        parser.error("Need four loader placeholders; actual training uses fresh generated tasks")
+        parser.error("Need four loader placeholders; the controller supplies actual training tasks")
     args.out.mkdir(parents=True)
-    preflight = preflight_generation(benchmarks, 4 * args.steps, args.generation_seed)
+    if args.data_mode == "fresh":
+        preflight = preflight_generation(benchmarks, 4 * args.steps, args.generation_seed)
+        stream = FreshTaskStream(benchmarks, args.generation_seed)
+    else:
+        stream = FixedTrainingPool(benchmarks, args.generation_seed)
+        preflight = dict(
+            passed=True,
+            data_mode="fixed-pool",
+            train_sha256=digest(args.data),
+            configurations={k: len(v) for k, v in stream.tasks.items()},
+            reuse_across_batches=True,
+            final_tests_scored=False,
+        )
     save_report(preflight, args.out / "data_preflight.json")
     if not preflight["passed"]:
         parser.error("Fresh-task preflight failed; inspect data_preflight.json before GPU work")
@@ -70,7 +92,6 @@ def main():
     from transformers import TrainerCallback
 
     selector = Selector(benchmarks.configs, args.strategy, seed=args.selector_seed)
-    stream = FreshTaskStream(benchmarks, args.generation_seed)
     holder = {}
     # Loader placeholders are replaced before every real GRPO generation call.
     # The dataset and trainer stay alive across every curriculum block.
@@ -140,6 +161,8 @@ def main():
         token_target=args.target_completion_tokens,
         protocol=protocol(),
         event_sink=write_event,
+        data_mode=args.data_mode,
+        tokens_per_block=args.tokens_per_block,
     )
     holder["controller"] = controller
 
@@ -227,6 +250,10 @@ def main():
     save_report(
         dict(
             strategy=args.strategy,
+            data_mode=args.data_mode,
+            tokens_per_block=args.tokens_per_block,
+            selector_initial_state=selector.state_dict(),
+            selector_implementation_sha256=digest(Path("src/acg_rl/selectors.py")),
             steps_per_block=args.steps_per_block,
             max_steps=args.steps,
             target_completion_tokens=args.target_completion_tokens,

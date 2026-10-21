@@ -327,3 +327,141 @@ def test_feasible_preflight_does_not_advance_training_rng_or_remove_arms(benchma
     assert report["passed"]
     assert len(report["configs"]) == len(benchmarks.configs)
     assert stream.state_dict() == before
+
+
+@pytest.fixture
+def calibration(tmp_path):
+    import hashlib
+    import tarfile
+    from pathlib import Path
+
+    archive = (
+        Path(__file__).resolve().parents[1] / "results/calibration-2026-10-18/artifacts.tar.gz"
+    )
+    inventory = json.loads(archive.with_name("inventory.json").read_text())
+    assert hashlib.sha256(archive.read_bytes()).hexdigest() == inventory["archive_sha256"]
+    hashes = {row["path"]: row["sha256"] for row in inventory["files"]}
+    with tarfile.open(archive) as stream:
+        for name in (
+            "manifest.json",
+            "train.jsonl",
+            "hard_dev.jsonl",
+            "test_id.jsonl",
+            "test_ood.jsonl",
+        ):
+            source = "data/calibration-v1/" + name
+            raw = stream.extractfile(source).read()
+            assert hashlib.sha256(raw).hexdigest() == hashes[source]
+            (tmp_path / name).write_bytes(raw)
+    return Benchmarks.load(tmp_path)
+
+
+def test_fixed_pool_revisits_train_but_never_heldout_puzzles(calibration):
+    from acg_rl.curriculum import FixedTrainingPool
+
+    pool = FixedTrainingPool(calibration, 1043)
+    train_ids = {t.id for t in calibration.training_tasks}
+    heldout = calibration.excluded_ids - train_ids
+    config = next(
+        c for c in calibration.configs if (c.length, c.symbols, c.repeats) == (3, 3, False)
+    )
+    seen = []
+    for _ in range(6):
+        batch = pool.batch(config, 4)
+        assert len({t.id for t in batch}) == 4
+        seen.extend(t.id for t in batch)
+    assert len(set(seen)) <= 8 < len(seen)
+    assert set(seen) <= train_ids and not set(seen) & heldout
+    forbidden = TaskConfig(**json.loads(next(iter(calibration.ood_keys))))
+    with pytest.raises(ValueError, match="legal"):
+        pool.batch(forbidden, 4)
+
+
+def test_pool_draws_for_a_config_do_not_depend_on_other_config_visits(calibration):
+    from acg_rl.curriculum import FixedTrainingPool
+
+    left, right = FixedTrainingPool(calibration, 1043), FixedTrainingPool(calibration, 1043)
+    a, b = calibration.configs[:2]
+    assert left.batch(a, 4) == right.batch(a, 4)
+    left.batch(b, 4)
+    left.batch(b, 4)
+    assert left.batch(a, 4) == right.batch(a, 4)
+
+
+@pytest.mark.parametrize("strategy", ["uniform", "joint"])
+def test_fixed_pool_controller_preserves_method_and_rejects_heldout_injection(
+    calibration, strategy
+):
+    from acg_rl.curriculum import FixedTrainingPool
+
+    backend = FixtureBackend(calibration, (1, 2, 1, 1))
+    selector = Selector(calibration.configs, strategy, seed=43)
+    controller = CurriculumController(
+        calibration,
+        selector,
+        FixedTrainingPool(calibration, 1043),
+        steps_per_block=1,
+        max_steps=3,
+        token_target=1000,
+        protocol=backend.protocol,
+        data_mode="fixed-pool",
+    )
+    controller.start(backend.checkpoint(), backend.evaluate)
+    budget = TokenBudget(1000)
+    for _ in range(3):
+        event = step(controller, backend, budget)
+        if event["block"] == 0 and strategy == "joint":
+            assert selector.values[event["config_key"]] == pytest.approx(0.2 / 56)
+    assert controller.summary()["data_mode"] == "fixed-pool"
+    assert sum(controller.summary()["task_exposures"].values()) == 12
+    assert backend.model.weight == 4.25
+    if strategy == "uniform":
+        assert not selector.values
+        assert all(e["probabilities_after"] == [1 / 7] * 7 for e in controller.events)
+    # Even if a faulty pool supplies a legal configuration, held-out IDs must fail.
+    _, dev = read_tasks(calibration.development_path)
+    controller.stopped = False
+    controller.active = dict(config=dev[0].config, generated_ids=[])
+    controller.stream.batch = lambda *_: [dev[0]]
+    with pytest.raises(ValueError, match="only frozen train IDs"):
+        controller.training_batch(1)
+
+
+def test_feedback_milestones_are_absolute_tokens_not_drifting_block_lengths(benchmarks):
+    controller, backend, budget = setup(benchmarks, max_steps=4, token_target=192)
+    controller.tokens_per_block = 64
+    controller.start(backend.checkpoint(), backend.evaluate)
+    assert step(controller, backend, budget) is None
+    for _ in range(3):
+        step(controller, backend, budget)
+    assert [e["scheduled_token_boundary"] for e in controller.events] == [64, 128, 192]
+    assert [e["cumulative_costs"]["sampled_completion_tokens"] for e in controller.events] == [
+        96,
+        144,
+        192,
+    ]
+    assert [e["costs"]["sampled_completion_tokens"] for e in controller.events] == [96, 48, 48]
+    assert controller.evaluation_count == 4
+    assert controller.summary()["stop_reason"] == "token_target"
+
+
+def test_prepared_comparison_changes_only_selector_and_output(calibration, tmp_path):
+    import runpy
+    from pathlib import Path
+
+    module = runpy.run_path(
+        str(Path(__file__).resolve().parents[1] / "scripts/prepare_joint_comparison.py")
+    )
+    plan = module["prepare"](calibration.directory, tmp_path / "runs")
+    assert plan["status"] == "prepared-not-submitted"
+    assert plan["feedback_token_milestones"] == [40000, 80000, 120000]
+    configs = []
+    for arm in plan["arms"]:
+        command = arm["command"][2:]
+        options = dict(zip(command[::2], command[1::2], strict=True))
+        assert options.pop("--strategy") == arm["strategy"]
+        options.pop("--out")
+        configs.append(options)
+    assert configs[0] == configs[1]
+    assert configs[0]["--data-mode"] == "fixed-pool"
+    assert not (tmp_path / "runs").exists()  # Preparation executes neither arm.

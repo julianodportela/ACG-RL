@@ -203,7 +203,19 @@ evaluation CLI, paired learning-value checks, and four selector prototypes:
 Adaptive selectors use softmax with an exploration floor. They are initial bandit
 baselines, not a completed learned curriculum experiment.
 
-The adaptive entrypoint `scripts/train_curriculum.py` connects configuration selection,
+The prepared [joint-versus-uniform protocol](docs/joint-vs-uniform-protocol.md) compares
+Juliano's original joint selector with a trained uniform baseline on the same fixed pool.
+`--data-mode fixed-pool` permits frozen training puzzles to recur across batches, while
+keeping development/test puzzles excluded. It retains all seven configurations. This is
+an explicit alternative to the original fresh-only protocol below, not a silent fallback.
+Generate a CPU-only plan (this never submits a job):
+
+```bash
+python scripts/prepare_joint_comparison.py --benchmarks data/calibration-v1 \
+  --runs-root runs/joint-vs-uniform-s43 --out runs/joint-vs-uniform-plan.json
+```
+
+The adaptive entrypoint `scripts/train_curriculum.py` in its default fresh mode connects configuration selection,
 fresh task generation, an isolated training block, paired frozen-development gain, and
 selector update. Uniform, independent, and joint strategies share this controller.
 It calls `trainer.train()` once, preserving the live solver, Adam state, scheduler, and
