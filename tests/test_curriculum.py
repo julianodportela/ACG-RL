@@ -1,0 +1,329 @@
+"""CPU fixtures exercise controller contracts; real GPU validation is separate."""
+
+import copy
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from acg_rl.budget import TokenBudget
+from acg_rl.curriculum import Benchmarks, CurriculumController, FreshTaskStream, TrainerContinuity
+from acg_rl.data import prepare, read_tasks
+from acg_rl.selectors import Selector
+from acg_rl.tasks import TaskConfig
+from acg_rl.training import online_training_examples
+
+
+@pytest.fixture
+def benchmarks(tmp_path):
+    config = dict(
+        seed=1043,
+        samples_per_config=1,
+        hard_min_length=2,
+        grid=dict(length=[2, 3], symbols=[4], max_clues=[6], overlap=[0.0], repeats=[True]),
+        ood_holdout=[dict(length=3, symbols=4, max_clues=6, overlap=0.0, repeats=True)],
+    )
+    # Add a second legal arm without reserving any of its features individually.
+    config["grid"]["repeats"] = [False, True]
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    prepare(path, tmp_path / "data")
+    return Benchmarks.load(tmp_path / "data")
+
+
+class FixtureBackend:
+    """A persistent scalar solver with momentum, plus predetermined dev scores.
+
+    Predetermined scores intentionally disagree with training rewards; this tests
+    feedback plumbing, not the learning ability of a language model.
+    """
+
+    def __init__(self, benchmarks, scores):
+        self.benchmarks, self.scores = benchmarks, scores
+        self.model = SimpleNamespace(weight=0.0)
+        self.optimizer = SimpleNamespace(state={})
+        self.lr_scheduler = object()
+        self.state = SimpleNamespace(global_step=0)
+        self.evaluations = []
+        self.protocol = {"fixture": True, "cap": 2048}
+        self.continuity = TrainerContinuity(self)
+
+    def checkpoint(self):
+        steps = self.continuity.verify(self)
+        return dict(
+            id=f"fixture:{self.state.global_step}:{self.model.weight}",
+            optimizer_step=self.state.global_step,
+            optimizer_state_step_values=steps,
+        )
+
+    def update(self):
+        old = self.optimizer.state.get("weight", {"step": 0, "momentum": 0.0})
+        momentum = 0.5 * old["momentum"] + 1.0
+        self.model.weight += momentum
+        self.state.global_step += 1
+        self.optimizer.state["weight"] = dict(step=self.state.global_step, momentum=momentum)
+
+    def evaluate(self, checkpoint):
+        index = len(self.evaluations)
+        self.evaluations.append(checkpoint)
+        correct = self.scores[index]
+        return dict(
+            split="hard_dev",
+            dataset_sha256=self.benchmarks.development_sha256,
+            metadata=dict(checkpoint_id=checkpoint["id"], controller_protocol=self.protocol),
+            input_tokens=100,
+            output_tokens=10000,
+            results=[
+                dict(id=task_id, score=int(i < correct))
+                for i, task_id in enumerate(sorted(self.benchmarks.development_ids))
+            ],
+        )
+
+
+def setup(
+    benchmarks,
+    strategy="joint",
+    steps_per_block=1,
+    max_steps=3,
+    token_target=100000,
+    scores=(1, 2, 1, 1),
+):
+    backend = FixtureBackend(benchmarks, scores)
+    controller = CurriculumController(
+        benchmarks,
+        Selector(benchmarks.configs, strategy, seed=43),
+        FreshTaskStream(benchmarks, seed=1043),
+        steps_per_block=steps_per_block,
+        max_steps=max_steps,
+        token_target=token_target,
+        protocol=backend.protocol,
+    )
+    return controller, backend, TokenBudget(token_target)
+
+
+def step(controller, backend, budget):
+    tasks = controller.training_batch(4)
+    rows = [
+        dict(task_id=t.id, input_tokens=2, output_tokens=3, reward=1)
+        for t in tasks
+        for _ in range(4)
+    ]
+    ids = budget.record_generation(rows)
+    budget.record_consumption(ids, 32, 48)
+    backend.update()
+    cost = budget.finish_step(backend.state.global_step)
+    return controller.optimizer_step(cost, backend.checkpoint, backend.evaluate)
+
+
+@pytest.mark.parametrize("strategy", ["uniform", "independent", "joint"])
+def test_three_blocks_continue_solver_and_optimizer_and_attribute_dev_gain(benchmarks, strategy):
+    controller, backend, budget = setup(benchmarks, strategy)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    for _ in range(3):
+        step(controller, backend, budget)
+    assert backend.model.weight == 4.25  # 1 + 1.5 + 1.75; resetting momentum gives 3.
+    assert backend.optimizer.state["weight"]["step"] == 3
+    assert len(backend.evaluations) == 4  # Prior post-report is the next pre-report.
+    events = controller.events
+    assert [e["learning_value"]["gain"] for e in events] == pytest.approx([1 / 3, -1 / 3, 0])
+    for previous, current in zip(events[:-1], events[1:], strict=True):
+        assert previous["after_checkpoint"] == current["before_checkpoint"]
+        assert previous["after_report"] == current["before_report"]
+    for event in events:
+        assert event["costs"]["sampled_completion_tokens"] == 48
+        assert event["costs"]["sampled_completions"] == 16
+        assert len(event["training_task_ids"]) == 4
+        assert not set(event["training_task_ids"]) & benchmarks.excluded_ids
+        assert event["config_key"] not in benchmarks.ood_keys
+        assert sum(event["probabilities_after"]) == pytest.approx(1)
+    assert controller.summary()["evaluation_output_tokens"] == 40000
+    assert controller.summary()["sampled_completion_tokens"] == 144
+    assert controller.summary()["stop_reason"] == "max_steps"
+    if strategy == "uniform":
+        assert all(e["probabilities_before"] == e["probabilities_after"] for e in events)
+    else:
+        assert events[0]["probabilities_before"] != events[0]["probabilities_after"]
+        assert events[1]["probabilities_before"] != events[1]["probabilities_after"]
+    with pytest.raises(RuntimeError, match="restart"):
+        controller.start(backend.checkpoint(), backend.evaluate)
+
+
+def test_all_zero_gains_are_valid_and_do_not_hide_training_cost(benchmarks):
+    controller, backend, budget = setup(benchmarks, scores=(0, 0, 0, 0))
+    controller.start(backend.checkpoint(), backend.evaluate)
+    for _ in range(3):
+        step(controller, backend, budget)
+    assert all(e["learning_value"]["gain"] == 0 for e in controller.events)
+    assert all(e["probabilities_before"] == e["probabilities_after"] for e in controller.events)
+    assert controller.summary()["sampled_completion_tokens"] == 144
+
+
+@pytest.mark.parametrize(
+    "target,max_steps,reason", [(60, 10, "token_target"), (1000, 2, "max_steps")]
+)
+def test_partial_block_stops_at_update_boundary_and_excludes_eval_cost(
+    benchmarks, target, max_steps, reason
+):
+    controller, backend, budget = setup(
+        benchmarks, steps_per_block=3, max_steps=max_steps, token_target=target, scores=(1, 1)
+    )
+    controller.start(backend.checkpoint(), backend.evaluate)
+    assert step(controller, backend, budget) is None
+    assert not controller.stopped  # Baseline's 10,000 output tokens never use training budget.
+    event = step(controller, backend, budget)
+    assert event["partial_block"] and controller.stopped
+    assert event["costs"]["sampled_completion_tokens"] == 96
+    assert controller.summary()["stop_reason"] == reason
+    assert controller.summary()["budget_overshoot_tokens"] == max(0, 96 - target)
+    with pytest.raises(RuntimeError, match="active"):
+        controller.training_batch(4)
+
+
+@pytest.mark.parametrize("changed", ["checkpoint", "dataset", "protocol", None])
+def test_cached_baseline_reused_only_with_full_identity(benchmarks, changed):
+    controller, backend, _ = setup(benchmarks)
+    initial = backend.checkpoint()
+    cached = backend.evaluate(initial)
+    backend.evaluations.clear()
+    if changed == "checkpoint":
+        cached["metadata"]["checkpoint_id"] = "stale"
+    elif changed == "dataset":
+        cached["dataset_sha256"] = "stale"
+    elif changed == "protocol":
+        cached["metadata"]["controller_protocol"] = {"cap": 256}
+    controller.start(initial, backend.evaluate, cached_report=cached)
+    assert controller.evaluation_count == int(changed is not None)
+
+
+@pytest.mark.parametrize("split", ["train", "test_id", "test_ood"])
+def test_never_accept_final_test_or_training_feedback(benchmarks, split):
+    controller, backend, _ = setup(benchmarks)
+    report = backend.evaluate(backend.checkpoint())
+    report["split"] = split
+    with pytest.raises(ValueError, match="mismatch"):
+        controller.start(backend.checkpoint(), lambda _: report)
+
+
+def test_reject_wrong_or_duplicate_development_ids(benchmarks):
+    controller, backend, _ = setup(benchmarks)
+    report = backend.evaluate(backend.checkpoint())
+    report["results"].append(report["results"][0])
+    with pytest.raises(ValueError, match="Duplicate"):
+        controller.validate_report(report, backend.checkpoint())
+    report["results"] = [dict(id="unseen", score=1)]
+    with pytest.raises(ValueError, match="exactly"):
+        controller.validate_report(report, backend.checkpoint())
+
+
+def test_fresh_generator_excludes_all_benchmarks_ood_and_previous_training(benchmarks):
+    stream = FreshTaskStream(benchmarks, 43)
+    ids = [t.id for c in benchmarks.configs for t in stream.batch(c, 4)]
+    assert len(set(ids)) == len(ids)
+    assert not set(ids) & benchmarks.excluded_ids
+    with pytest.raises(ValueError, match="legal"):
+        stream.batch(TaskConfig(**json.loads(next(iter(benchmarks.ood_keys)))), 1)
+
+
+def test_duplicate_source_and_exhausted_space_fail_instead_of_leaking(benchmarks, monkeypatch):
+    _, reserved = read_tasks(benchmarks.directory / "train.jsonl")
+    monkeypatch.setattr("acg_rl.curriculum.generate", lambda *_: reserved[0])
+    stream = FreshTaskStream(benchmarks, 43, max_attempts=2)
+    with pytest.raises(RuntimeError, match="exhausted"):
+        stream.batch(reserved[0].config, 1)
+    controller, backend, _ = setup(benchmarks)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    controller.active["config"] = reserved[0].config
+    controller.stream = SimpleNamespace(batch=lambda *_: [reserved[0]])
+    with pytest.raises(ValueError, match="exclude benchmark"):
+        controller.training_batch(1)
+
+
+def test_benchmark_checksums_are_mandatory(benchmarks):
+    path = benchmarks.directory / "test_id.jsonl"
+    path.write_text(path.read_text() + "\n")
+    with pytest.raises(ValueError, match="checksum"):
+        Benchmarks.load(benchmarks.directory)
+
+
+def test_optimizer_resets_and_unconsumed_rollouts_are_rejected(benchmarks):
+    controller, backend, budget = setup(benchmarks)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    step(controller, backend, budget)
+    with pytest.raises(ValueError, match="without resetting"):
+        controller.optimizer_step(budget.snapshot(), backend.checkpoint, backend.evaluate)
+    cost = budget.snapshot()
+    cost["optimizer_steps"] = 2
+    cost["sampled_completion_tokens"] += 1
+    with pytest.raises(ValueError, match="Consume every"):
+        controller.optimizer_step(cost, backend.checkpoint, backend.evaluate)
+    original = backend.optimizer
+    backend.optimizer = copy.deepcopy(original)
+    with pytest.raises(RuntimeError, match="replaced"):
+        backend.continuity.verify(backend)
+    backend.optimizer = original
+    backend.optimizer.state["weight"]["step"] = 0
+    with pytest.raises(RuntimeError, match="Adam state"):
+        backend.continuity.verify(backend)
+
+
+def test_provider_replaces_placeholders_preserving_four_sample_groups(benchmarks):
+    controller, backend, _ = setup(benchmarks)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    tokenizer = SimpleNamespace(apply_chat_template=lambda messages, **kw: messages[0]["content"])
+    inputs = [{"task_id": "placeholder"}] * 16
+    rows = online_training_examples(inputs, controller.training_batch, tokenizer)
+    assert len(rows) == 16
+    assert len({r["task_id"] for r in rows}) == 4
+    assert all(r["task_config"] == controller.active["config"].key for r in rows)
+    for offset in range(0, 16, 4):
+        assert len({r["task_id"] for r in rows[offset : offset + 4]}) == 1
+    assert not {r["task_id"] for r in rows} & benchmarks.excluded_ids
+    with pytest.raises(ValueError, match="four-sample"):
+        online_training_examples(inputs[:3], controller.training_batch, tokenizer)
+
+
+def test_current_frozen_calibration_exhausts_one_configuration(tmp_path):
+    import hashlib
+    import tarfile
+    from pathlib import Path
+
+    from acg_rl.curriculum import preflight_generation
+
+    archive = (
+        Path(__file__).resolve().parents[1] / "results/calibration-2026-10-18/artifacts.tar.gz"
+    )
+    inventory = json.loads(archive.with_name("inventory.json").read_text())
+    assert hashlib.sha256(archive.read_bytes()).hexdigest() == inventory["archive_sha256"]
+    hashes = {row["path"]: row["sha256"] for row in inventory["files"]}
+    with tarfile.open(archive) as stream:
+        for name in (
+            "manifest.json",
+            "train.jsonl",
+            "hard_dev.jsonl",
+            "test_id.jsonl",
+            "test_ood.jsonl",
+        ):
+            source = "data/calibration-v1/" + name
+            raw = stream.extractfile(source).read()
+            assert hashlib.sha256(raw).hexdigest() == hashes[source]
+            (tmp_path / name).write_bytes(raw)
+    report = preflight_generation(Benchmarks.load(tmp_path), 24, 1043)
+    assert not report["passed"]
+    failures = [row for row in report["configs"] if not row["passed"]]
+    assert len(failures) == 1
+    config = json.loads(failures[0]["config_key"])
+    assert (config["length"], config["symbols"], config["repeats"]) == (3, 3, False)
+    assert failures[0]["exact_generator_support"] == 24
+    assert failures[0]["exact_nonbenchmark_support"] == 0
+    assert report["final_tests_scored"] is False
+
+
+def test_feasible_preflight_does_not_advance_training_rng_or_remove_arms(benchmarks):
+    from acg_rl.curriculum import preflight_generation
+
+    stream = FreshTaskStream(benchmarks, 1043)
+    before = stream.state_dict()
+    report = preflight_generation(benchmarks, 8, 1043)
+    assert report["passed"]
+    assert len(report["configs"]) == len(benchmarks.configs)
+    assert stream.state_dict() == before

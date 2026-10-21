@@ -97,7 +97,34 @@ def summarize_rollouts(rows):
     )
 
 
-def build_trainer(args, tasks):
+def training_examples(tasks, tokenizer):
+    return [
+        dict(
+            prompt=tokenizer.apply_chat_template(
+                [{"role": "user", "content": task.prompt()}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            ),
+            answer=list(task.answer),
+            task_config=task.config.key,
+            task_id=task.id,
+        )
+        for task in tasks
+    ]
+
+
+def online_training_examples(inputs, task_source, tokenizer):
+    """Replace loader placeholders only when TRL requests a new generation batch."""
+    if not inputs or len(inputs) % 4:
+        raise ValueError("Online generation requires complete four-sample groups")
+    fresh = task_source(len(inputs) // 4)
+    if len(fresh) * 4 != len(inputs):
+        raise ValueError("Online task source returned the wrong batch size")
+    return [row for row in training_examples(fresh, tokenizer) for _ in range(4)]
+
+
+def build_trainer(args, tasks, task_source=None):
     import torch
     from datasets import Dataset
     from peft import LoraConfig
@@ -110,22 +137,7 @@ def build_trainer(args, tasks):
     settings = rollout_settings(args)
     set_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    dataset = Dataset.from_list(
-        [
-            dict(
-                prompt=tokenizer.apply_chat_template(
-                    [{"role": "user", "content": task.prompt()}],
-                    tokenize=False,
-                    add_generation_prompt=True,
-                    enable_thinking=False,
-                ),
-                answer=list(task.answer),
-                task_config=task.config.key,
-                task_id=task.id,
-            )
-            for task in tasks
-        ]
-    )
+    dataset = Dataset.from_list(training_examples(tasks, tokenizer))
     model = AutoModelForCausalLM.from_pretrained(
         args.model, revision=args.revision, torch_dtype="auto"
     )
@@ -178,6 +190,8 @@ def build_trainer(args, tasks):
         rollout_calls = 0
 
         def _generate_and_score_completions(self, inputs):
+            if task_source is not None:
+                inputs = online_training_examples(inputs, task_source, tokenizer)
             for start in range(0, len(inputs), 4):
                 group = inputs[start : start + 4]
                 if len(group) != 4 or len({row["task_id"] for row in group}) != 1:
@@ -278,8 +292,9 @@ def build_trainer(args, tasks):
         git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         git_dirty=bool(subprocess.check_output(["git", "status", "--porcelain"], text=True)),
         dataset_sha256=digest(args.data),
-        task_ids=[task.id for task in tasks],
-        selector="uniform-static",
+        task_ids=[task.id for task in tasks] if task_source is None else [],
+        online_task_source=task_source is not None,
+        selector="uniform-static" if task_source is None else "adaptive-controller",
         target_completion_tokens=args.target_completion_tokens,
         lr_scheduler_type=args.lr_scheduler_type,
         model=args.model,

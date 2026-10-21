@@ -1,0 +1,261 @@
+"""One persistent GRPO trainer, with configuration decisions at optimizer boundaries."""
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import os
+import random
+import subprocess
+import time
+from pathlib import Path
+
+from acg_rl.comparison import MODEL_REVISION
+from acg_rl.curriculum import (
+    Benchmarks,
+    CurriculumController,
+    FreshTaskStream,
+    TrainerContinuity,
+    preflight_generation,
+)
+from acg_rl.data import digest, read_tasks
+from acg_rl.evaluation import HFSolver, evaluate, save_report
+from acg_rl.selectors import Selector
+from acg_rl.training import (
+    add_training_arguments,
+    build_trainer,
+    rollout_settings,
+    summarize_rollouts,
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmarks", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--strategy", choices=["uniform", "independent", "joint"], required=True)
+    parser.add_argument("--steps", type=int, default=6)
+    parser.add_argument("--steps-per-block", type=int, default=2)
+    parser.add_argument("--generation-seed", type=int, default=1043)
+    parser.add_argument("--selector-seed", type=int, default=43)
+    add_training_arguments(parser)
+    parser.set_defaults(
+        revision=MODEL_REVISION,
+        lr_scheduler_type="constant",
+        target_completion_tokens=100000,
+        seed=43,
+    )
+    args = parser.parse_args()
+    rollout_settings(args)
+    if args.lr_scheduler_type != "constant" or args.revision != MODEL_REVISION:
+        parser.error("This controller pilot uses the pinned base and a constant learning rate")
+    if args.model != "Qwen/Qwen3-1.7B" or args.max_completion_length != 2048:
+        parser.error("Keep the pinned Qwen3-1.7B model and 2048-token completion cap")
+    if min(args.steps, args.steps_per_block) < 1 or args.out.exists():
+        parser.error("Use positive step counts and a fresh output directory")
+    if subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
+        parser.error("Commit the implementation before a GPU pilot")
+    benchmarks = Benchmarks.load(args.benchmarks)
+    args.data = args.benchmarks / "train.jsonl"
+    _, placeholders = read_tasks(args.data)
+    if len(placeholders) < 4:
+        parser.error("Need four loader placeholders; actual training uses fresh generated tasks")
+    args.out.mkdir(parents=True)
+    preflight = preflight_generation(benchmarks, 4 * args.steps, args.generation_seed)
+    save_report(preflight, args.out / "data_preflight.json")
+    if not preflight["passed"]:
+        parser.error("Fresh-task preflight failed; inspect data_preflight.json before GPU work")
+    import numpy as np
+    import torch
+    from transformers import TrainerCallback
+
+    selector = Selector(benchmarks.configs, args.strategy, seed=args.selector_seed)
+    stream = FreshTaskStream(benchmarks, args.generation_seed)
+    holder = {}
+    # Loader placeholders are replaced before every real GRPO generation call.
+    # The dataset and trainer stay alive across every curriculum block.
+    trainer, tokenizer = build_trainer(
+        args, placeholders[:4], task_source=lambda count: holder["controller"].training_batch(count)
+    )
+    if getattr(trainer.model.config, "_commit_hash", None) != args.revision:
+        raise RuntimeError("Loaded solver base revision mismatch")
+    _, development_tasks = read_tasks(benchmarks.development_path)
+    prompt_ids = [
+        tokenizer.apply_chat_template(
+            [{"role": "user", "content": task.prompt()}],
+            tokenize=True,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
+        for task in development_tasks
+    ]
+    prompt_hash = hashlib.sha256(json.dumps(prompt_ids).encode()).hexdigest()
+
+    def protocol():
+        model = trainer.accelerator.unwrap_model(trainer.model)
+        return dict(
+            base_revision=args.revision,
+            dataset_sha256=benchmarks.development_sha256,
+            prompt_version="original",
+            prompt_tokenization_sha256=prompt_hash,
+            do_sample=False,
+            enable_thinking=False,
+            max_new_tokens=args.max_completion_length,
+            workers=1,
+            dtype=str(next(model.parameters()).dtype),
+            gpu=torch.cuda.get_device_name(),
+            cuda=torch.version.cuda,
+            attention_implementation=model.config._attn_implementation,
+            cudnn_sdp_enabled=torch.backends.cuda.cudnn_sdp_enabled(),
+            flash_sdp_enabled=torch.backends.cuda.flash_sdp_enabled(),
+            mem_efficient_sdp_enabled=torch.backends.cuda.mem_efficient_sdp_enabled(),
+            math_sdp_enabled=torch.backends.cuda.math_sdp_enabled(),
+            allow_tf32=torch.backends.cuda.matmul.allow_tf32,
+            packages={
+                name: importlib.metadata.version(name)
+                for name in ("torch", "transformers", "peft", "trl", "accelerate")
+            },
+        )
+
+    def write_event(event):
+        save_report(event, args.out / "blocks" / f"block-{event['block']:04d}.json")
+        print(
+            json.dumps(
+                {
+                    "block": event["block"],
+                    "config": event["config_key"],
+                    "gain": event["learning_value"]["gain"],
+                    "sampled_tokens": event["costs"]["sampled_completion_tokens"],
+                }
+            ),
+            flush=True,
+        )
+
+    controller = CurriculumController(
+        benchmarks,
+        selector,
+        stream,
+        steps_per_block=args.steps_per_block,
+        max_steps=args.steps,
+        token_target=args.target_completion_tokens,
+        protocol=protocol(),
+        event_sink=write_event,
+    )
+    holder["controller"] = controller
+
+    def checkpoint():
+        step = trainer.state.global_step
+        path = args.out / "adapters" / f"step-{step:06d}"
+        path.mkdir(parents=True, exist_ok=False)
+        trainer.save_model(str(path))
+        tokenizer.save_pretrained(str(path))
+        weight_hash = digest(path / "adapter_model.safetensors")
+        state_steps = holder["continuity"].verify(trainer)
+        return dict(
+            id=f"{args.revision}:{step}:{weight_hash}",
+            optimizer_step=step,
+            adapter_path=str(path.resolve()),
+            adapter_sha256=weight_hash,
+            optimizer_state_step_values=state_steps,
+        )
+
+    def evaluate_current(identity):
+        model = trainer.accelerator.unwrap_model(trainer.model)
+        was_training, checkpointing = model.training, model.is_gradient_checkpointing
+        python_rng, numpy_rng = random.getstate(), np.random.get_state()
+        solver = HFSolver.__new__(HFSolver)
+        solver.model, solver.tokenizer, solver.torch = model, tokenizer, torch
+        solver.max_new_tokens, solver.prompt_version = args.max_completion_length, "original"
+        started = time.monotonic()
+        try:
+            model.eval()
+            if checkpointing:
+                model.gradient_checkpointing_disable()
+            with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+                report = evaluate(
+                    benchmarks.development_path,
+                    solver,
+                    dict(
+                        backend="hf",
+                        seed=42,
+                        do_sample=False,
+                        enable_thinking=False,
+                        max_new_tokens=args.max_completion_length,
+                        prompt_version="original",
+                        cudnn_sdp_enabled=torch.backends.cuda.cudnn_sdp_enabled(),
+                        checkpoint_id=identity["id"],
+                        checkpoint=identity,
+                        controller_protocol=protocol(),
+                        job_id=os.environ.get("SLURM_JOB_ID"),
+                    ),
+                )
+        finally:
+            random.setstate(python_rng)
+            np.random.set_state(numpy_rng)
+            if checkpointing:
+                model.gradient_checkpointing_enable()
+            model.train(was_training)
+        report["metadata"]["elapsed_seconds"] = time.monotonic() - started
+        save_report(
+            report, args.out / "evaluations" / f"step-{identity['optimizer_step']:06d}.json"
+        )
+        return report
+
+    class CurriculumCallback(TrainerCallback):
+        def on_train_begin(self, args, state, control, **kwargs):
+            holder["continuity"] = TrainerContinuity(trainer)
+            controller.start(checkpoint(), evaluate_current)
+
+        def on_step_end(self, args, state, control, **kwargs):
+            holder["continuity"].verify(trainer)
+            event = controller.optimizer_step(
+                trainer.token_budget.snapshot(), checkpoint, evaluate_current
+            )
+            if event is not None:
+                control.should_save = True
+            if controller.stopped:
+                control.should_training_stop = True
+            return control
+
+        def on_save(self, args, state, control, **kwargs):
+            path = (
+                Path(args.output_dir) / f"checkpoint-{state.global_step}" / "curriculum_state.json"
+            )
+            path.write_text(json.dumps(controller.summary(), indent=2) + "\n")
+
+    trainer.add_callback(CurriculumCallback())
+    save_report(
+        dict(
+            strategy=args.strategy,
+            steps_per_block=args.steps_per_block,
+            max_steps=args.steps,
+            target_completion_tokens=args.target_completion_tokens,
+            selector_seed=args.selector_seed,
+            generation_seed=args.generation_seed,
+            manifest_sha256=benchmarks.manifest_sha256,
+            protocol=controller.protocol,
+            resume_supported=False,
+        ),
+        args.out / "curriculum_config.json",
+    )
+    status, failure = "failed", None
+    try:
+        trainer.train()  # Exactly one call: Adam moments and scheduler never reset at a block.
+        trainer.save_state()
+        if not controller.stopped or controller.active is not None:
+            raise RuntimeError("Trainer stopped before completing the controller protocol")
+        status = "completed"
+    except BaseException as exc:
+        failure = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        save_report(
+            {**controller.summary(), "status": status, "failure": failure},
+            args.out / "curriculum_summary.json",
+        )
+    rows = [json.loads(line) for line in (args.out / "rollouts.jsonl").read_text().splitlines()]
+    save_report(summarize_rollouts(rows), args.out / "rollout_summary.json")
+
+
+if __name__ == "__main__":
+    main()

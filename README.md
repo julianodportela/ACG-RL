@@ -201,10 +201,57 @@ evaluation CLI, paired learning-value checks, and four selector prototypes:
 - **Joint:** EWMA value per complete configuration.
 
 Adaptive selectors use softmax with an exploration floor. They are initial bandit
-baselines, not a completed learned curriculum experiment. The adaptive GRPO controller,
-checkpoint resume, equal-token budget enforcement, and analysis plots remain development
-milestones. A selector update should follow a training block from one chosen configuration;
-reward attribution for mixed batches requires a separate design.
+baselines, not a completed learned curriculum experiment.
+
+The adaptive entrypoint `scripts/train_curriculum.py` connects configuration selection,
+fresh task generation, an isolated training block, paired frozen-development gain, and
+selector update. Uniform, independent, and joint strategies share this controller.
+It calls `trainer.train()` once, preserving the live solver, Adam state, scheduler, and
+training RNG across blocks. The four-completion groups are replaced with fresh tasks
+only when TRL generates a new rollout batch. All benchmark puzzle IDs and reserved OOD
+configurations are excluded from online training. Final tests are read only to validate
+their manifests and exclude their puzzle IDs; they are never scored or used as feedback.
+
+Run `scripts/check_curriculum_data.py --benchmarks data/calibration-v1 --steps 6
+--out runs/data-preflight.json` on CPU before requesting a GPU. **The present calibration
+manifest fails this preflight:** length 3 / symbols 3 / no repeats has exactly 24 canonical
+puzzles reachable by this generator; all 24 already occur in its frozen train/dev/test
+files. No fresh puzzle remains under the all-frozen-ID exclusion rule. The controller
+preserves that rule and fails before loading a model. Other tiny configurations can also
+exhaust after longer training. Selecting a new training grid or a different policy on
+reusing existing training puzzles is an explicit protocol decision, not an automatic fix.
+This does not affect the static comparison, which intentionally uses frozen training rows.
+
+For a future allocated-GPU operational pilot with a feasible, frozen benchmark manifest,
+after committing the code:
+
+```bash
+python scripts/train_curriculum.py --benchmarks data/FEASIBLE-FROZEN-BENCHMARK \
+  --out runs/curriculum-joint-s43 --strategy joint --seed 43 \
+  --selector-seed 43 --generation-seed 1043 --steps-per-block 2 --steps 6 \
+  --target-completion-tokens 100000
+```
+
+Supply all four checksum-verified splits and the original manifest in `--benchmarks`.
+Use the same frozen data, seeds, block size, token target, step ceiling, and execution
+settings when later comparing strategies. The token target is a soft boundary: the
+current optimizer update finishes, and its full generated cost is charged. Evaluation
+tokens are recorded separately and do not consume the training-token budget. Record
+allocated GPU time as well; equal training tokens do not imply equal total compute.
+
+Each block records its chosen configuration, before/after checkpoint hashes and complete
+development reports, negative or zero gain, selection probabilities, task IDs, and costs.
+The prior post-report becomes the next pre-report only when checkpoint, dataset and
+evaluation protocol match. Actual training still receives only exact puzzle rewards;
+selector feedback receives paired development accuracy change. The update is associated
+with that block, not a causal estimate of superiority over unchosen configurations.
+
+CPU fixtures cover continuation, attribution, zero/negative gains, stopping, and leakage.
+This controller has **not yet passed a real GPU smoke run**. Multi-block GPU validation,
+automatic restart from saved optimizer/controller/RNG state, matched strategy experiments,
+and analysis plots remain milestones. Existing checkpoints preserve artifacts, but the
+entrypoint rejects resumption and requires a fresh output directory. Do not interpret a
+successful operational pilot as evidence that an adaptive curriculum improves learning.
 
 ## Repository map
 
@@ -214,8 +261,10 @@ src/acg_rl/tasks.py        Generator, exhaustive solver, prompt, verifier
 src/acg_rl/data.py         Frozen disjoint datasets and manifests
 src/acg_rl/evaluation.py   Model adapter, metrics, paired development gain
 src/acg_rl/selectors.py    Four curriculum selector prototypes
+src/acg_rl/curriculum.py   Controller, fresh-task exclusions, continuity checks
 src/acg_rl/cli.py          prepare / evaluate / learning-value
 scripts/train_grpo.py     Audited static LoRA + GRPO pilot
+scripts/train_curriculum.py Persistent-solver adaptive block runner
 scripts/audit_rollouts.py Train-only sampled-reward audit
 scripts/prompt_ablation.py Paired versioned-prompt development comparison
 tests/                    CPU correctness and leakage checks
