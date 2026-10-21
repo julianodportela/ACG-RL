@@ -20,6 +20,7 @@ def main():
     p.add_argument("--benchmarks", type=Path, default=Path("data/calibration-v1"))
     p.add_argument("--smoke-benchmarks", type=Path, default=Path("data/curriculum-smoke14"))
     p.add_argument("--seconds", type=int, default=28000)
+    p.add_argument("--validation-only", action="store_true")
     args = p.parse_args()
     require(bool(os.environ.get("SLURM_JOB_ID")), "Run only within a GPU allocation")
     require(
@@ -33,7 +34,7 @@ def main():
         job_id=os.environ["SLURM_JOB_ID"],
         stages=[],
         source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-        allocated_gpu_seconds_ceiling=28800,
+        allocated_gpu_seconds_ceiling=3600 if args.validation_only else 28800,
         execution_seconds_limit=args.seconds,
         final_tests_scored=False,
     )
@@ -88,6 +89,9 @@ def main():
         validate("validation", args.smoke_benchmarks, 2, False)
         manifest["gpu_validation_passed"] = True
         save()
+        if args.validation_only:
+            manifest["status"] = "validation_completed"
+            return
         plan = prepare(args.benchmarks, args.out)
         save_report(plan, args.out / "comparison_plan.json")
         first_seconds = None
