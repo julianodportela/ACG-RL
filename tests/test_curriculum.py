@@ -465,3 +465,26 @@ def test_prepared_comparison_changes_only_selector_and_output(calibration, tmp_p
     assert configs[0] == configs[1]
     assert configs[0]["--data-mode"] == "fixed-pool"
     assert not (tmp_path / "runs").exists()  # Preparation executes neither arm.
+
+
+def test_smoke_subset_is_balanced_and_does_not_change_training(calibration, tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    from acg_rl.data import digest
+
+    path = Path(__file__).resolve().parents[1] / "scripts/prepare_curriculum_smoke.py"
+    spec = importlib.util.spec_from_file_location("prepare_smoke", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    target = tmp_path / "smoke"
+    module.prepare(calibration.directory, target)
+    smoke = Benchmarks.load(target)
+    assert len(smoke.development_ids) == 14
+    assert smoke.development_ids < calibration.development_ids
+    assert digest(target / "train.jsonl") == digest(calibration.directory / "train.jsonl")
+    _, tasks = read_tasks(smoke.development_path)
+    assert all(sum(t.config == c for t in tasks) == 2 for c in smoke.configs)
+    assert not {t.id for t in smoke.training_tasks} & calibration.development_ids
+    with pytest.raises(FileExistsError):
+        module.prepare(calibration.directory, target)

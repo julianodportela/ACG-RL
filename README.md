@@ -289,3 +289,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the shared workflow and
 weights, checkpoints, and run outputs are gitignored. Share configs, manifests, and
 small reviewed summary artifacts rather than committing bulk outputs. Runtime dependency
 ranges live in `pyproject.toml`; `uv.lock` pins the resolved development environment.
+
+The authorized GPU pilot is orchestrated by `scripts/run_joint_comparison.py` and
+`scripts/joint_comparison_bouchet.sbatch`. Prepare the validation-only manifest with
+`python scripts/prepare_curriculum_smoke.py --source data/calibration-v1 --out data/curriculum-smoke14`
+on CPU first. The runner requires a successful two-block GPU audit before starting
+uniform and joint arms on the full development set. It saves stage logs, checkpoint
+reports, independent audits and a comparison summary, and stops on any failure.

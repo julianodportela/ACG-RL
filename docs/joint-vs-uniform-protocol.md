@@ -98,3 +98,33 @@ interactions also needs independent/scalar controls: joint versus uniform alone
 does not isolate that mechanism. The present grid varies length, symbol count and
 repeats; clue count and overlap are fixed. Real dataset selection remains a later
 application, after the Mastermind mechanism is demonstrated.
+
+## Execution authorization, 21 October 2026
+
+The user authorized GPU validation followed by the paired comparison and clarified
+that the priority is preliminary checkpoint results within the next couple of hours,
+not a four-GPU-hour limit. The communicated new-round ceiling is eight allocated
+single-GPU hours including failures; estimated work is six to seven GPU-hours on an
+RTX A5000. Queue waiting adds to elapsed time. This supersedes the preparation-only
+status above for this run, but does not change the comparison's scientific settings.
+
+`scripts/run_joint_comparison.py` first runs two joint-selector updates using the
+same training pool and a deterministic validation-only development subset: the two
+smallest canonical puzzle IDs per configuration (14 total). This reduced subset is
+used ONLY for GPU integration validation, never for the accepted comparison. It
+runs baseline and two feedback evaluations, preserves the same solver and optimizer,
+and saves the completed blocks. The validation stops at two steps regardless of
+its nominal 100,000-token target; its evidence is excluded from the comparison.
+
+The audit independently recomputes training/development rewards, token counts,
+selector samples/updates, training pool draws, checkpoint hashes, and optimizer
+step continuity. It requires changed adapter weights and saved optimizer/RNG state.
+An audit failure prevents either comparison arm from starting.
+
+The accepted uniform and joint arms retain the complete 56-puzzle feedback set,
+120,000 sampled completion-token target, absolute 40,000-token feedback milestones,
+and 12-step maximum. A fresh model and optimizer are loaded for each arm. Both
+arms must pass their audits and have identical baseline outputs. The process stops
+on failure, timeout, or insufficient remaining time to run the second arm. Partial
+checkpoints and logs are retained; they are not silently resumed or counted as a
+completed comparison. No final tests or additional seeds are scored.
