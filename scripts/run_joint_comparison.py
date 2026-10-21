@@ -21,6 +21,9 @@ def main():
     p.add_argument("--smoke-benchmarks", type=Path, default=Path("data/curriculum-smoke14"))
     p.add_argument("--seconds", type=int, default=28000)
     p.add_argument("--validation-only", action="store_true")
+    p.add_argument(
+        "--validated-run", type=Path, help="Reuse an independently audited GPU validation"
+    )
     args = p.parse_args()
     require(bool(os.environ.get("SLURM_JOB_ID")), "Run only within a GPU allocation")
     require(
@@ -65,28 +68,53 @@ def main():
         print(f"Audit passed: {name}", flush=True)
 
     try:
-        stage(
-            "validation",
-            [
-                sys.executable,
+        if args.validated_run:
+            require(
+                not args.validation_only, "Cannot combine validation-only and reused validation"
+            )
+            report = audit(args.validated_run, args.smoke_benchmarks, 2, False)
+            old_commit = report["source_commit"]
+            # Reusing validation is allowed only if all training/feedback code is identical.
+            for path in (
                 "scripts/train_curriculum.py",
-                "--benchmarks",
-                str(args.smoke_benchmarks),
-                "--out",
-                str(args.out / "validation"),
-                "--strategy",
-                "joint",
-                "--data-mode",
-                "fixed-pool",
-                "--steps",
-                "2",
-                "--steps-per-block",
-                "1",
-                "--target-completion-tokens",
-                "100000",
-            ],
-        )
-        validate("validation", args.smoke_benchmarks, 2, False)
+                "src/acg_rl/curriculum.py",
+                "src/acg_rl/training.py",
+                "src/acg_rl/evaluation.py",
+                "src/acg_rl/selectors.py",
+                "src/acg_rl/tasks.py",
+                "src/acg_rl/data.py",
+                "src/acg_rl/budget.py",
+                "pyproject.toml",
+                "uv.lock",
+            ):
+                previous = subprocess.check_output(["git", "show", f"{old_commit}:{path}"])
+                require(previous == Path(path).read_bytes(), f"Validation code changed: {path}")
+            manifest["reused_validation"] = dict(
+                path=str(args.validated_run.resolve()), audit=report
+            )
+        else:
+            stage(
+                "validation",
+                [
+                    sys.executable,
+                    "scripts/train_curriculum.py",
+                    "--benchmarks",
+                    str(args.smoke_benchmarks),
+                    "--out",
+                    str(args.out / "validation"),
+                    "--strategy",
+                    "joint",
+                    "--data-mode",
+                    "fixed-pool",
+                    "--steps",
+                    "2",
+                    "--steps-per-block",
+                    "1",
+                    "--target-completion-tokens",
+                    "100000",
+                ],
+            )
+            validate("validation", args.smoke_benchmarks, 2, False)
         manifest["gpu_validation_passed"] = True
         save()
         if args.validation_only:
