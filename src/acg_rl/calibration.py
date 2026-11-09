@@ -12,6 +12,35 @@ from acg_rl.tasks import parse_answer, reward
 CONDITIONS = ("clues", "no_clues")
 
 
+def make_probe_sampler(trainer, tokenizer, out, prompt_version="original"):
+    """Use the existing audited GRPO generation path and return its journal records."""
+
+    def sampler(batch, condition):
+        inputs = []
+        for task in batch:
+            prompt = tokenizer.apply_chat_template(
+                [{"role": "user", "content": probe_prompt(task, condition, prompt_version)}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+            row = dict(
+                prompt=prompt,
+                answer=list(task.answer),
+                task_config=task.config.key,
+                task_id=task.id,
+            )
+            inputs.extend([row] * 4)
+        journal = out / "rollouts.jsonl"
+        offset = journal.stat().st_size if journal.exists() else 0
+        trainer._generate_and_score_completions(inputs)
+        with journal.open() as stream:
+            stream.seek(offset)
+            return [json.loads(line) for line in stream]
+
+    return sampler
+
+
 def partition_tasks(tasks, prompts_per_stage=4, seed=1042):
     """Reserve confirmation puzzles before any scores; never pad with duplicates."""
     if type(prompts_per_stage) is not int or prompts_per_stage < 4 or prompts_per_stage % 4:

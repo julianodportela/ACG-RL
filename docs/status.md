@@ -1,8 +1,9 @@
 # Project status and evidence
 
 Updated **November 9, 2026**. Implementation baseline: the integrated experiment code merged
-to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. This update adds a calibration runner;
-its CPU checks are complete, and its GPU path still needs validation on the cluster.
+to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
+completed and its archived outputs were checked. The new focused follow-up has CPU tests
+and still needs cluster validation.
 
 ## Assessment
 
@@ -26,10 +27,10 @@ unestablished. The project is at the diagnosis and controlled-replication stage.
 | Independent/scalar selectors | `selectors.py` | Independent is accepted by the controller; scalar is a fixed proxy outside that entrypoint |
 
 Paths in this table are under `src/acg_rl/` or `scripts/`.
-The merged implementation snapshot had 89 passing CPU tests. The new calibration screen
-adds 13 tests, for **102 passing tests** covering planning, grouping, controls, selection and
-stopping. Its GPU orchestration has not yet been validated on the cluster. See
-[the command guide](calibration.md).
+The integrated implementation and initial screen have 102 passing CPU tests; the focused
+follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
+structural equivalence, limits and the cluster environment fix. The current full suite has
+**114 passing CPU tests**. See [the focused command guide](calibration-focused.md).
 CPU and mocked tests do not rerun GPU training.
 
 ## Experiment history
@@ -42,6 +43,7 @@ CPU and mocked tests do not rerun GPU training.
 | Static uniform GRPO pilot, October 18 | Matched development score changed 3/56 to 4/56 after 20 updates | [Pilot record](reward-audit-2026-10-18.md) |
 | Adaptive GPU validation, job 30192453 | Two blocks recorded with continuing optimizer state; dev remained 0/14 | [Validation record](joint-gpu-validation-30192453.md) |
 | Joint/uniform pilot, job 30195775 | Joint 6/56 versus uniform 4/56, from 5/56 each; inconclusive | [Completed record](joint-uniform-results-30195775.md) |
+| Initial calibration, job 32713133 | Selected region: 7/16 screening, 2/16 reserved; mixed groups in 4/8 total prompts | Uploaded run archive independently checked; [follow-up rationale](calibration-focused.md) |
 
 Baseline scores from different hardware/execution setups are not interchangeable. In particular,
 the static pilot's 3/56 starting score differs from the later adaptive pilot's 5/56 starting score.
@@ -90,6 +92,13 @@ See the completed record for exact protocol, uncertainty calculations and report
 A committed narrative is evidence of what was recorded, not a substitute for the raw artifacts.
 The records' statements about job completion or released allocations describe those runs;
 they are not a live scheduler check.
+
+The user supplied the raw archive for calibration job 32713133 separately. Review verified
+all 256 completions, exact scores, grouped advantages, token totals, input partitions and
+ranking/confirmation metrics. That archive remains outside Git; its recorded source commit
+is `361364f`, with an unidentified dirty-checkout flag. The selected region's pooled 9/32
+accuracy is descriptive after selection, not an independent test estimate or a demonstrated
+near-50% region. Formatting was valid in 30/32 selected-region completions.
 
 ## Next priorities
 

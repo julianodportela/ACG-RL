@@ -11,6 +11,7 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
 | [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
 | [Calibration command](calibration.md) | Train-only sampled screen, no-clue controls and reserved confirmation |
+| [Focused calibration follow-up](calibration-focused.md) | Current run: repeat the selected region on old and fresh puzzles |
 | [Running the project](running.md) | Setup, controls, data preparation and entrypoint distinctions |
 | [Contributing](../CONTRIBUTING.md) | Development and documentation conventions |
 

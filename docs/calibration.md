@@ -1,5 +1,10 @@
 # Find a starting configuration for GRPO
 
+**Initial screen, completed as job 32713133.** The reviewed result was 43.75% screening
+accuracy versus 12.5% reserved-puzzle accuracy in the selected region. Use the
+[focused follow-up](calibration-focused.md) for the current next run. This page retains the
+original screen's command and protocol for reproduction.
+
 The immediate experiment compares **task configurations**, using the actual shared GRPO
 generation/scoring method with no optimizer updates. Its objective is a region near 50%
 sampled correctness with frequent within-prompt mixed rewards. It does not run an ACG
@@ -26,7 +31,9 @@ python scripts/calibrate_solver.py --out runs/calibration-s42
 ```
 
 The source and inputs are recorded. Commit changes before the run so provenance is reviewable.
-This implementation has CPU tests; its new orchestration still needs real GPU validation.
+This command has now completed on the cluster, and all 256 saved records were independently
+checked during review. The run recorded a dirty checkout without identifying changed files,
+so exact source equivalence to its recorded commit remains a provenance limitation.
 
 ## What the command compares
 

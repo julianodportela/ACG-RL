@@ -1,6 +1,8 @@
 #!/bin/bash
 # Source from the repository root before a run. Scratch may be purged at any time.
 set -euo pipefail
+# Inherited notebook/module paths can shadow the managed environment's packages.
+unset PYTHONPATH
 export ACG_SCRATCH="${ACG_SCRATCH:-/nfs/roberts/scratch/pi_ref4/$USER/acg-rl}"
 export UV_PROJECT_ENVIRONMENT="$ACG_SCRATCH/venv"
 export UV_CACHE_DIR="$ACG_SCRATCH/cache/uv"

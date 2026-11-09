@@ -11,8 +11,11 @@ correctness across repeated completions of representative puzzles in a configura
 This is a practical target, not a requirement to hit exactly 50% on a small sample.
 
 The [calibration command](calibration.md) implements the initial train-only screen,
-no-clue control and reserved confirmation using the shared GRPO sampler. Its planning,
-analysis and orchestration have CPU tests; the new command still needs real GPU validation.
+no-clue control and reserved confirmation using the shared GRPO sampler. Job 32713133
+completed and its archived outputs were independently checked: the selected region scored
+43.75% on screening but 12.5% on reserved puzzles. The current next step is
+[focused calibration](calibration-focused.md), with more responses on all eight existing
+puzzles and 16 fresh puzzles in that region. Its new orchestration still needs GPU validation.
 
 Start with easier task configurations. Screen code length, alphabet size and repetition,
 and inspect realized clue information. Calibrate prompt/decoding/completion-budget choices

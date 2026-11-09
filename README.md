@@ -27,8 +27,8 @@ is **joint ACG + GRPO versus uniform configuration selection + GRPO**.
 ## Current status
 
 Status reviewed **November 9, 2026**. The integrated experiment implementation was merged
-to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. This update adds
-the calibration command for the next step; that command still needs cluster validation.
+to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
+screen has now completed; its focused follow-up still needs cluster validation.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -38,7 +38,7 @@ the calibration command for the next step; that command still needs cluster vali
   multiple training seeds, and independent evidence that joint selection improves generalization.
 - Automatic recovery of an interrupted adaptive run is not implemented.
 
-The latest committed experiment record reports:
+The latest adaptive-comparison record reports:
 
 | Measurement | Uniform GRPO | Joint ACG + GRPO |
 | --- | ---: | ---: |
@@ -55,6 +55,11 @@ an equal-cost advantage or independent held-out generalization.
 See [project status and evidence](docs/status.md) for verification limits and experiment history,
 and the [completed pilot record](docs/joint-uniform-results-30195775.md) for details.
 
+The subsequent calibration (job 32713133) found 43.75% screening accuracy in the length-2,
+three-symbol, repeats-allowed region, but only 12.5% on reserved puzzles. Mixed rewards
+exist, yet stable near-50% performance has not been established. The current next job is
+[focused calibration on replay and fresh puzzles](docs/calibration-focused.md).
+
 ## Start here
 
 | Document | Purpose |
@@ -62,7 +67,8 @@ and the [completed pilot record](docs/joint-uniform-results-30195775.md) for det
 | [Project status](docs/status.md) | What exists, what has been recorded, and what remains unproven |
 | [Method and experiment design](docs/experiments.md) | Selector, solver, data splits, baselines, and comparison rules |
 | [Roadmap](docs/roadmap.md) | Immediate diagnostics and later research milestones |
-| [Calibration command](docs/calibration.md) | Cluster screen for useful mixed-reward task configurations |
+| [Focused calibration](docs/calibration-focused.md) | Current follow-up with more samples and fresh puzzles |
+| [Initial calibration](docs/calibration.md) | Original seven-configuration screen and interpretation |
 | [Running the project](docs/running.md) | Local setup, CPU checks, datasets, and GPU entrypoints |
 | [Documentation index](docs/README.md) | Current guides and historical experiment records |
 | [Contributing](CONTRIBUTING.md) | Development workflow and evidence standards |

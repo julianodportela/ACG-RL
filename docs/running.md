@@ -4,10 +4,10 @@ This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-For the current first milestone, use [the calibration command](calibration.md):
-`sbatch --account=pi_ref4 --partition=gpu scripts/calibrate_bouchet.sbatch`.
-It screens configurations using the real training sampler without weight updates, compares
-no-clue controls, and checks the selected candidate on reserved training puzzles.
+For the current first milestone, use [focused calibration](calibration-focused.md):
+`sbatch --account=pi_ref4 --partition=gpu scripts/calibrate_focused_bouchet.sbatch`.
+It repeats the selected region on existing and fresh puzzles without weight updates and
+reports clue-pattern diagnostics. The [initial screen](calibration.md) remains reproducible.
 
 ## Local CPU setup
 
@@ -137,6 +137,7 @@ which has not yet been implemented as a dedicated runner.
 
 `scripts/bouchet_setup.sh` restores the locked environment and pinned model in purgeable
 scratch. Set your own `ACG_SCRATCH`; set `ACG_INSTALL_TRAIN=1` for training extras.
+It clears inherited `PYTHONPATH` before setup, incorporating the fix needed on the cluster.
 The script uses a managed Python 3.11.11 with development headers unless `ACG_PYTHON`
 is supplied. It needs package/model network access when caches are missing.
 
