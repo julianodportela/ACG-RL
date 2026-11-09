@@ -25,6 +25,13 @@ def test_training_budget_is_shared_and_configurable():
     assert rollout_settings(args)["temperature"] == 0.7
     with pytest.raises(ValueError):
         rollout_settings(parser.parse_args(["--max-completion-length", "0"]))
+    args = parser.parse_args(
+        ["--target-completion-tokens", "400000", "--lr-scheduler-type", "constant"]
+    )
+    assert args.target_completion_tokens == 400000
+    assert args.lr_scheduler_type == "constant"
+    with pytest.raises(ValueError):
+        rollout_settings(parser.parse_args(["--target-completion-tokens", "0"]))
 
 
 def test_audit_selects_only_train_puzzles_from_requested_configs():
