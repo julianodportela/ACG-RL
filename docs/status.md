@@ -1,0 +1,100 @@
+# Project status and evidence
+
+Updated **November 9, 2026**. Implementation baseline: the integrated experiment code merged
+to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. This update adds a calibration runner;
+its CPU checks are complete, and its GPU path still needs validation on the cluster.
+
+## Assessment
+
+An operational adaptive joint-configuration selection prototype exists. The committed
+experiment records describe GPU validation and a completed uniform/joint pilot. Reliable
+solver learning, a matched-cost advantage for ACG, and independent generalization remain
+unestablished. The project is at the diagnosis and controlled-replication stage.
+
+## Implemented capabilities
+
+| Capability | Evidence in the repository | Limitation |
+| --- | --- | --- |
+| Mastermind generator and exact verifier | `tasks.py` and task tests | Uniqueness does not imply model learnability; clue ceiling is not realized clue count |
+| Frozen train/dev/ID/OOD splits | `data.py`, configs, manifests in result bundles | Canonical IDs do not eliminate every structural symmetry |
+| LoRA/GRPO solver and rollout journal | `training.py`, `train_grpo.py` | Nonzero updates are not proof of useful learning |
+| Integrated adaptive loop | `curriculum.py`, `train_curriculum.py` | Development-gain feedback is coarse and adaptively reused |
+| Persistent optimizer across blocks | `TrainerContinuity` and one persistent trainer | Saved state does not provide automatic interrupted-run resume |
+| Sampled-token target and cost ledger | `budget.py` and optimizer-boundary stopping | Whole-update overshoot can leave arms cost-unmatched |
+| Current-checkpoint evaluation | Live-model evaluation in the controller; `evaluate_checkpoint.py` | Older `evaluate_bouchet.py` is a base-only session launcher |
+| Uniform/joint orchestration and audits | `run_joint_comparison.py`, `audit_curriculum_run.py` | Newer raw run artifacts are not in the committed bundles |
+| Independent/scalar selectors | `selectors.py` | Independent is accepted by the controller; scalar is a fixed proxy outside that entrypoint |
+
+Paths in this table are under `src/acg_rl/` or `scripts/`.
+The merged implementation snapshot had 89 passing CPU tests. The new calibration screen
+adds 13 tests, for **102 passing tests** covering planning, grouping, controls, selection and
+stopping. Its GPU orchestration has not yet been validated on the cluster. See
+[the command guide](calibration.md).
+CPU and mocked tests do not rerun GPU training.
+
+## Experiment history
+
+| Stage | Recorded outcome | Evidence |
+| --- | --- | --- |
+| Original baseline, October 17 | Qwen3-1.7B scored 0/112 at both 256 and 2,048 tokens | [Baseline record](baseline-2026-10-17.md) |
+| Easier calibration, October 18 | 5/56 correct in that execution setup; chance-level performance not ruled out | [Calibration record](calibration-2026-10-18.md), [raw bundle](../results/calibration-2026-10-18/README.md) |
+| Sampled-reward audit, October 18 | 8/16 mixed groups, 12/64 correct completions | [Audit record](reward-audit-2026-10-18.md), [raw bundle](../results/reward-audit-2026-10-18/README.md) |
+| Static uniform GRPO pilot, October 18 | Matched development score changed 3/56 to 4/56 after 20 updates | [Pilot record](reward-audit-2026-10-18.md) |
+| Adaptive GPU validation, job 30192453 | Two blocks recorded with continuing optimizer state; dev remained 0/14 | [Validation record](joint-gpu-validation-30192453.md) |
+| Joint/uniform pilot, job 30195775 | Joint 6/56 versus uniform 4/56, from 5/56 each; inconclusive | [Completed record](joint-uniform-results-30195775.md) |
+
+Baseline scores from different hardware/execution setups are not interchangeable. In particular,
+the static pilot's 3/56 starting score differs from the later adaptive pilot's 5/56 starting score.
+Do not splice these into a single learning curve or treat repeated greedy scores as independent trials.
+
+The static seven-versus-five training-mixture screen has implementation and historical
+planning references. This documentation does not infer its final outcome from an old job
+reference or treat it as a completed adaptive-curriculum result.
+
+## Latest recorded adaptive pilot
+
+| Measurement | Uniform | Joint |
+| --- | ---: | ---: |
+| Starting development score | 5/56 | 5/56 |
+| Final development score | 4/56 | 6/56 |
+| Actual sampled training completion tokens | 132,142 | 122,223 |
+| Optimizer updates | 8 | 7 |
+| Completed curriculum blocks | 3 | 3 |
+| Development evaluations, including baseline | 4 | 4 |
+
+The recorded joint-minus-uniform difference is **+3.57 percentage points**, with a paired
+empirical-bootstrap 95% interval of **[-3.57, +10.71] points**. Actual training costs differ
+by **7.51%**, above the predeclared 5% tolerance. This is not a successful equal-cost comparison.
+
+The first two selected configurations were the same in both arms; only the third differed.
+First-checkpoint outputs had already diverged before adaptive selection changed the selected
+configuration. The record does not isolate that variability. One seed, three blocks and
+adaptively reused development scores cannot establish reliable superiority, independent
+generalization, or the benefit of joint modeling over independent/scalar methods.
+See the completed record for exact protocol, uncertainty calculations and reported runtime.
+
+## Evidence available and still missing
+
+- **Source-verified:** the integrated controller, selector update, checkpoint evaluation,
+  optimizer-continuity checks, budget implementation and CPU tests are present in main.
+- **Archived raw evidence:** the two October 18 result bundles contain datasets, reports,
+  completions, provenance and integrity inventories. Their checksums, static-pilot scores and
+  advantages were independently recomputed during the repository review.
+- **Newer recorded results:** the adaptive validation and joint/uniform outcomes are committed
+  as Markdown records. The raw newer journals, saved evaluation reports, audit outputs and
+  model/optimizer binaries are not included in the committed result bundles. This cleanup
+  did not retrieve them or repeat those GPU runs.
+- **Still to establish:** repeated-seed solver improvement, closely matched realized costs,
+  an independent/scalar comparison, and final held-out model evaluation.
+
+A committed narrative is evidence of what was recorded, not a substitute for the raw artifacts.
+The records' statements about job completion or released allocations describe those runs;
+they are not a live scheduler check.
+
+## Next priorities
+
+Follow [the roadmap](roadmap.md): first find a task/generation configuration near 50% sampled
+correctness with frequent within-prompt mixed rewards, then establish ordinary GRPO learning.
+Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
+Consolidating the newer run evidence supports this work. The [method guide](experiments.md)
+defines the intended claims and the controls they require.

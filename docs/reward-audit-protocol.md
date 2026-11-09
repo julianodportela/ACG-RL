@@ -1,5 +1,7 @@
 # Sampled reward audit and separate prompt-format ablation
 
+> **Historical protocol for the October 18 reward audit and static GRPO pilot.** The accompanying [result record](reward-audit-2026-10-18.md) documents that experiment. Keep its frozen settings separate from the later [adaptive pilot protocol](joint-vs-uniform-protocol.md). Current capabilities and next work are in [status](status.md) and [roadmap](roadmap.md).
+
 The 5/56 greedy calibration score is not evidence of above-chance reasoning:
 uniform guesses over each puzzle's legal codes average about 5.35/56 on this grid.
 Correct answers may also accompany faulty reasoning. The immediate question is

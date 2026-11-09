@@ -1,5 +1,7 @@
 # Bouchet calibration artifacts, 18 October 2026
 
+> **Scope:** this checksummed bundle covers the October 18 calibration session. It does not contain the later adaptive joint-versus-uniform run artifacts. See [project status](../../docs/status.md) and [the documentation index](../../docs/README.md) for the full experiment history.
+
 See [the results summary](../../docs/calibration-2026-10-18.md) for the protocol,
 configuration breakdown, uncertainty, concurrency measurements, and next step.
 

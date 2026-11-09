@@ -1,5 +1,7 @@
 # Sampled reward audit and uniform GRPO pilot — 18 October 2026
 
+> **Historical reward-audit and static-pilot record.** The decision below describes the October 18 evidence. The integrated adaptive controller and a later comparison were subsequently recorded; see [current status](status.md) and [completed adaptive results](joint-uniform-results-30195775.md). Preserve the original measurements and source revisions below.
+
 The audit and training share a configurable completion budget (default 2,048), the actual TRL GRPO generation/scoring method, and explicit sampling settings. This session keeps the original training prompt and measures the formatting intervention separately. No curriculum comparison or final-test model scoring was run.
 
 ## Reward audit

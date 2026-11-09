@@ -1,5 +1,7 @@
 # Bouchet calibration — 18 October 2026
 
+> **Historical calibration record.** The next-step decisions below describe this stage, before the reward audit and adaptive pilot. This run's 5/56 score is not interchangeable with other hardware/protocol baselines. See [current status](status.md) and [roadmap](roadmap.md).
+
 The complete session artifacts are preserved in the
 [results archive](../results/calibration-2026-10-18/README.md), with a SHA-256
 inventory covering datasets, reports, raw completions, logs, and run scripts.

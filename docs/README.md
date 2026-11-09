@@ -1,0 +1,53 @@
+# Documentation index
+
+Start with the [project README](../README.md). Current guides were reviewed November 9, 2026,
+against the integrated implementation (baseline `3fe73ba`) and this update's calibration runner.
+
+## Current project guides
+
+| Document | Role |
+| --- | --- |
+| [Status and evidence](status.md) | Implemented capabilities, experiment history, evidence availability and limits |
+| [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
+| [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
+| [Calibration command](calibration.md) | Train-only sampled screen, no-clue controls and reserved confirmation |
+| [Running the project](running.md) | Setup, controls, data preparation and entrypoint distinctions |
+| [Contributing](../CONTRIBUTING.md) | Development and documentation conventions |
+
+## Completed adaptive pilot records
+
+| Document | Role |
+| --- | --- |
+| [Joint/uniform protocol](joint-vs-uniform-protocol.md) | Settings and acceptance rules for the completed historical pilot |
+| [GPU validation, job 30192453](joint-gpu-validation-30192453.md) | Recorded two-block integration validation |
+| [Completed results, job 30195775](joint-uniform-results-30195775.md) | Final recorded pair, costs, uncertainty and limitations |
+| [Uniform first checkpoint](joint-uniform-first-checkpoint-30195775.md) | Superseded interim observation |
+| [Joint first checkpoint](joint-first-checkpoint-30195775.md) | Superseded interim observation |
+
+These newer records describe completed runs. Their raw run bundle is not committed alongside
+the two older result archives. See [evidence availability](status.md#evidence-available-and-still-missing).
+
+## Earlier experiment records and raw bundles
+
+| Document | Role |
+| --- | --- |
+| [October 17 baseline](baseline-2026-10-17.md) | Original harder-grid evaluation |
+| [October 18 calibration](calibration-2026-10-18.md) | Easier-grid calibration and saved-output audit |
+| [October 18 reward audit/static pilot](reward-audit-2026-10-18.md) | Sampled reward signal and short static GRPO training |
+| [Calibration bundle](../results/calibration-2026-10-18/README.md) | Checksummed raw calibration artifacts |
+| [Reward-audit bundle](../results/reward-audit-2026-10-18/README.md) | Checksummed raw audit/static-pilot artifacts |
+
+Historical scores use different checkpoints or execution settings. Read each record's
+provenance before pairing reports.
+
+## Historical plans
+
+- [Post-baseline experiment roadmap](experiment-roadmap.md): earlier branching diagnostic plan.
+- [Selective-training cluster handoff](next-experiments-cluster-handoff.md): earlier static
+  full-space/active-five plan, not the joint/uniform experiment.
+- [Reward-audit protocol](reward-audit-protocol.md): protocol for the October 18 audit/static pilot.
+
+Historical plans and partial records are preserved to explain prior decisions. They do not
+override the current status, roadmap, or the frozen protocol of an already completed run.
+When a completed-run record contains proposed next work, use the current roadmap to see
+whether that proposal remains outstanding.

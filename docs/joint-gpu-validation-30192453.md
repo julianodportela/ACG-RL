@@ -1,5 +1,7 @@
 # GPU validation of the Mastermind joint selector
 
+> **Completed validation record; follow-on status superseded.** The comparison described below as submitted has since been recorded as completed in [job 30195775 results](joint-uniform-results-30195775.md). The raw newer run bundle is not committed with the older archives. See [current status and evidence limits](status.md).
+
 Job 30192453 completed successfully on an RTX A5000 with 2,044 allocated GPU seconds (34m04s). Training source: `2819966f2f10faf8dff28a10ef5febc0a3765192`.
 
 Two optimizer/feedback blocks used the fixed, balanced 14-puzzle development subset. An independent CPU re-audit verified all 32 training rewards and 42 development rewards, 33,639 sampled and consumed completion tokens, changed adapter weights, Adam step continuation from 1 to 2, fixed-pool sampling, and selector updates. No final tests were scored. Three allocator OOM warnings occurred during the first training step; the process recovered, both updates had nonzero gradient norms, and the job exited successfully.

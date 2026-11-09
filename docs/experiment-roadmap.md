@@ -1,5 +1,7 @@
 # Experiment roadmap after the zero-accuracy baseline
 
+> **Historical plan, retained for provenance.** This was the post-baseline plan after October 17, before the integrated controller and token-budget support existed. Its proposed commands, missing-feature lists and next-run statements describe that stage. Use [current status](status.md), [the current roadmap](roadmap.md) and [the running guide](running.md) for today's project. The later adaptive pilot is recorded in [completed results](joint-uniform-results-30195775.md).
+
 This is the next-run plan following the [October 17 baseline](baseline-2026-10-17.md).
 It separates experiments runnable with the current repository from experiments that
 need additional implementation. Completed calibration and audit/pilot results are in

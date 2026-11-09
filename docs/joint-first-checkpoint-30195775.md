@@ -1,5 +1,7 @@
 # First evaluated joint-selector checkpoint — job 30195775
 
+> **Superseded interim checkpoint record.** Both arms now have a [completed result record](joint-uniform-results-30195775.md). Statements about pending evaluations and unfinished work below describe this checkpoint only. The early difference preceded adaptive changes to configuration selection.
+
 This is an incomplete, one-seed development result, not evidence that adaptive selection outperforms uniform sampling.
 
 At optimizer step 3, the joint arm had consumed 50,342 sampled completion tokens and scored 6/56 (10.71%), compared with its baseline of 5/56 (8.93%). Five puzzles changed from incorrect to correct and four changed from correct to incorrect. The gain was +1.79 percentage points; the paired-puzzle bootstrap 95% interval was [-8.93, +12.50] percentage points. This interval does not measure training-seed uncertainty.

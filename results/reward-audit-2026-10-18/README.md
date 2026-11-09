@@ -1,5 +1,7 @@
 # Sampled-reward audit and GRPO pilot artifacts, 18 October 2026
 
+> **Scope:** this checksummed bundle covers the October 18 sampled-reward audit, prompt ablation and static uniform GRPO pilot. It does not contain the later adaptive comparison. See [project status](../../docs/status.md) and [the completed adaptive record](../../docs/joint-uniform-results-30195775.md).
+
 See [the results and decision](../../docs/reward-audit-2026-10-18.md) and
 [the frozen protocol](../../docs/reward-audit-protocol.md).
 

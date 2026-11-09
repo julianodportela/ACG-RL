@@ -1,24 +1,102 @@
-# Development milestones
+# Project roadmap
 
-For the experiment sequence and runnable next cluster jobs after baseline calibration,
-see the [experiment roadmap](experiment-roadmap.md). This page tracks implementation work.
+Updated November 9, 2026. [Status](status.md) records what exists and the evidence behind it.
+This page lists the next work; it does not record newly completed experiments.
 
-These are suggested parallel work areas for the team; ownership can be assigned in issues.
+## 1. Find a useful starting difficulty: roughly 50% sampled success
 
-1. **Environment calibration:** run the untrained Qwen baseline, enlarge the pilot sample,
-   inspect realized difficulty/overlap/clue distributions, and freeze benchmark manifests.
-   Success: useful accuracy variation and verified headroom on hard-dev.
-2. **Solver training:** run the optional single-GPU GRPO pilot, validate reward alignment,
-   check nonzero advantages, profile memory, and evaluate a saved adapter.
-   Success: reproducible before/after hard-dev reports and a resumable checkpoint.
-3. **Adaptive controller:** connect `Selector.sample`, online generation with benchmark-ID
-   exclusions, a single-configuration GRPO block, paired hard-dev gain, and `Selector.update`.
-   Add selector/RNG restore, checkpoint provenance, event logs, and token-budget enforcement.
-   Success: interrupted runs resume consistently and never access final-test feedback.
-4. **Comparison and analysis:** run all four strategies under matched budgets and seeds;
-   plot accuracy versus tokens, selection weights, and OOD results. Add measured-difficulty
-   and interaction ablations if time permits.
-   Success: a reproducible comparison with uncertainty and total evaluation overhead.
+First calibrate the task and generation protocol so the solver succeeds often enough to
+provide a learning signal while still making mistakes. Aim for approximately 50% exact
+correctness across repeated completions of representative puzzles in a configuration.
+This is a practical target, not a requirement to hit exactly 50% on a small sample.
 
-Keep core work small enough for review. Add extensions to new task families only after
-the baseline, training, and adaptive-feedback loop pass these milestones.
+The [calibration command](calibration.md) implements the initial train-only screen,
+no-clue control and reserved confirmation using the shared GRPO sampler. Its planning,
+analysis and orchestration have CPU tests; the new command still needs real GPU validation.
+
+Start with easier task configurations. Screen code length, alphabet size and repetition,
+and inspect realized clue information. Calibrate prompt/decoding/completion-budget choices
+separately rather than changing everything at once. Preserve exact scoring, record all
+attempted settings, and keep existing final-test data out of calibration.
+
+Measure with the actual GRPO sampler and four completions per prompt, not only greedy
+evaluation. Inspect per-prompt reward groups: 50% aggregate accuracy can hide a mixture
+of always-correct and always-wrong puzzles, neither of which supplies a correctness
+preference within its group. Under independent samples with success probability 0.5,
+four completions have mixed rewards with probability 87.5%; measure the actual mixed
+frequency because real puzzles and outputs need not follow that simplifying assumption.
+
+Separate reasoning mistakes, formatting errors and truncation. Report uncertainty, mixed
+groups per generated token, and comparisons with clue-blind/random legal-code baselines.
+Shrinking the code space until guessing reaches 50% would not establish clue use.
+Avoid duplicate or symmetry-equivalent puzzles masquerading as independent evidence.
+
+**Done when:** a documented configuration and frozen generation setup give roughly half
+correct responses with frequent within-prompt mixed rewards on separate calibration
+puzzles, without being dominated by guessing, invalid formatting or truncation.
+
+## 2. Show that ordinary GRPO learns in that region
+
+Use static/uniform training on the calibrated region before introducing adaptive selection.
+First check that a bounded run can improve training performance, then measure improvement
+on separate development puzzles under the same frozen evaluation protocol. Keep both
+sampled training diagnostics and development accuracy; they measure different things.
+
+**Done when:** solver improvement is reproducible beyond the just-trained examples.
+If it fails, diagnose the solver update and reward signal in this controlled setting
+before expanding the curriculum experiment.
+
+## 3. Validate block feedback and execution consistency
+
+Check whether development accuracy can detect the progress from the intended block size
+without remaining at the floor or saturating. The existing 56 binary scores change in
+1.79-point steps, so a calibrated replacement or revised feedback interval may be needed.
+Keep feedback evaluation cost affordable and separate from training cost.
+
+Use unchanged-checkpoint controls and identical-block replay to distinguish learning from
+execution variability. The recorded pilot diverged before adaptive selection changed its
+chosen configurations. Match initial weights, tasks, seeds, software and hardware; compare
+token IDs, rewards, optimizer state, adapter hashes and outputs. Document determinism limits.
+
+**Done when:** block feedback can distinguish useful updates from execution noise and
+the observed variability is understood well enough to support a curriculum comparison.
+
+## 4. Build up difficulty and test adaptive allocation
+
+Expand from the working region to a range of configurations, retaining a meaningful learning
+frontier as the solver improves. Freeze that experiment's task space and evaluation before
+comparing joint and uniform selection; do not hand-adjust one arm's difficulty after results.
+Use more feedback opportunities, tightly matched actual training tokens, repeated seeds,
+and separate evaluation data. Report exposures, completion behavior, overshoot and total cost.
+
+**Done when:** a controlled comparison supports a reproducible conclusion about adaptive
+allocation as task difficulty increases, including a flat or negative result.
+
+## 5. Test whether joint interactions explain any advantage
+
+Compare joint selection with independent-attribute adaptation and a meaningful scalar
+baseline at matched cost. The fixed scalar search-space proxy already exists; an adaptive
+scalar baseline still needs a defined interface and implementation. Measure realized task
+factors and structural novelty before claiming nonlinear interactions or generalization.
+
+**Done when:** the experiment can distinguish joint modeling from simpler adaptive allocation.
+
+## Supporting work alongside calibration
+
+Index the newer run artifacts and independently reproduce their saved scores, selector
+updates and costs. Keep external checkpoint locations and hashes with the result records.
+This evidence housekeeping remains necessary, but it should not displace finding a viable
+starting task/protocol or be mistaken for evidence that the solver learns.
+
+## Later work
+
+Automatic resume must restore the model, optimizer, scheduler, selector, task-source RNG,
+cost ledger and report/checkpoint lineage together. Saved checkpoints alone do not provide it.
+Other task families, cross-task transfer and existing-dataset selection are conditional
+extensions after the Mastermind results justify further study.
+
+## Historical plans
+
+The [post-baseline roadmap](experiment-roadmap.md) and
+[selective-training cluster handoff](next-experiments-cluster-handoff.md) are retained for
+provenance. Their old deadlines, budgets and missing-feature lists are not the current roadmap.

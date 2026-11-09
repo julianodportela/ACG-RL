@@ -1,5 +1,7 @@
 # Cluster handoff: test whether selective training improves held-out learning
 
+> **Historical handoff for a static full-space versus active-five screen.** This is a different experiment from joint-versus-uniform adaptive selection. Its missing-feature lists, dates, run matrix and budget describe the handoff when written; they are not current implementation status or a standing execution plan. See [current status](status.md), [roadmap](roadmap.md) and [running](running.md).
+
 This handoff starts from the [sampled-reward audit and GRPO pilot](reward-audit-2026-10-18.md)
 archived in commit `37dd4cf`. It updates the immediate priorities in the
 [longer roadmap](experiment-roadmap.md). Implement and validate the small missing
