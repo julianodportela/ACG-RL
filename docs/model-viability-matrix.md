@@ -1,7 +1,8 @@
 # Qwen3-1.7B viability test matrix
 
 Prepared November 9, 2026, following focused calibration job 32720828.
-**Status: inference runner implemented and CPU-tested; GPU matrix not yet executed.**
+**Status: stage 1 completed and reviewed; stage 2 interrupted during A6.**
+The allocator diagnostic below is CPU-tested and still needs cluster validation.
 The [runner](../scripts/run_viability_matrix.py) uses the companion
 [JSON specification](../configs/viability-matrix-v1.json). Confirmation, RL and stronger-model
 comparisons remain separate follow-ups. Budgets below are proposals, not measured runtimes.
@@ -67,6 +68,64 @@ For stage 2, return both stage archives: its report includes stage-1 metrics, wh
 stage-1 raw outputs stay in the original directory. No optimizer or training command
 is called by either stage. Final-test inputs are restored solely to preserve dataset
 exclusions; they are never passed to model generation or scored here.
+
+## Memory diagnostic after job 32733036
+
+Job 32733036 completed A5, then recorded repeated CUDA allocation warnings during A6.
+A6 eventually completed one 16-response batch in about 840 seconds; one response reached
+8,192 tokens. Its peaks were 20.2 GB allocated and 47.0 GB reserved. These are separate
+maxima, not a simultaneous snapshot, so their gap does not prove fragmentation. No
+fatal Python OOM traceback or allocator snapshot was saved. A7 did not start.
+
+The next step is a bounded allocator diagnostic, **not another full-stage submission**:
+
+```bash
+sbatch --account=pi_ref4 --partition=gpu scripts/viability_memory_probe_bouchet.sbatch \
+  --reference runs/viability-32725929
+```
+
+The diagnostic sets `PYTORCH_ALLOC_CONF=backend:native,expandable_segments:True` before
+Torch is imported and removes the legacy alias to avoid conflicting inherited settings.
+[PyTorch 2.14 documents this experimental allocator option](https://docs.pytorch.org/docs/2.14/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf)
+as a way to reduce unusable memory slices when allocation sizes vary. This is a candidate
+remedy, not a confirmed root cause or a guarantee that the full stage will fit.
+
+The original model, LoRA initialization, L40S/package checks, prompt, seed, four-sample
+groups, 16-response generation batch, dtype, recipe and completion cap are retained.
+Only memory management and diagnostic instrumentation change. Existing source/matrix
+hash guards remain unchanged: the new diagnostic is a separate script, and the frozen
+Python runner and training sources are unmodified. The old reference remains valid.
+The first batch includes a known cap-hitting output in the interrupted run, making it
+a useful stress case without selecting by correctness or forcing longer completions.
+
+Preparation uses the existing stage-2 preflight. The child then executes A6 with the
+original sampler and a one-token **aggregate stop target**, checked after a whole batch.
+That target does not cap a response at one token: the 16 completions retain their full
+8,192-token allowance. The expected arm summary is therefore `incomplete` with
+`sampled_token_limit`; the separate diagnostic result distinguishes successful one-batch
+completion from a failure. Validation and unchanged-adapter checks run before success
+is reported. No A7, full-stage restart, training or automatic retry follows.
+
+The process timeout is 900 seconds, including model startup; the one-hour allocation
+provides separate headroom for environment setup. On timeout the child is terminated,
+partial diagnostics are retained and the job exits nonzero. Allocator snapshots record
+before/after allocated and reserved memory, inactive split bytes, allocation retries,
+OOM counters and available device memory. An interrupted batch may have no token
+journal; use Slurm accounting for total consumed time. This cannot locate the exact
+failing CUDA operation without a stack or a profiler trace.
+
+Outputs are `runs/viability-memory-JOBID/`, including `memory_probe_config.json`,
+`memory_probe_result.json`, `A6/allocator_snapshots.jsonl`, logs, prompts, responses and
+ordinary per-arm metadata. Return the diagnostic archive for review:
+
+```bash
+tar -czf viability-memory-JOBID.tar.gz -C runs viability-memory-JOBID
+```
+
+We will compare saved response IDs/text against the previous first batch and inspect
+runtime, warnings and memory counters. Completing one batch does not guarantee later
+batches or native thinking will fit. If pressure persists, changing batch size needs
+matched controls and an explicit protocol revision; it must not be a silent fallback.
 
 ## Question and current evidence
 

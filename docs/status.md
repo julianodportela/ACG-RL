@@ -31,7 +31,7 @@ Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**130 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+**136 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks and cross-stage consistency checks.
 See [the matrix guide](model-viability-matrix.md).
 CPU and mocked tests do not rerun GPU training.
