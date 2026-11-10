@@ -4,10 +4,13 @@ This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-For the current first milestone, use [focused calibration](calibration-focused.md):
-`sbatch --account=pi_ref4 --partition=gpu scripts/calibrate_focused_bouchet.sbatch`.
-It repeats the selected region on existing and fresh puzzles without weight updates and
-reports clue-pattern diagnostics. The [initial screen](calibration.md) remains reproducible.
+For the current first milestone, run stage 1 of the
+[model viability matrix](model-viability-matrix.md):
+`sbatch --account=pi_ref4 --partition=gpu scripts/viability_matrix_bouchet.sbatch --stage 1`.
+It compares prompts and sampling on the same fresh puzzles without weight updates.
+The guide explains the separately submitted thinking/output-budget stage and result packaging.
+The [focused follow-up](calibration-focused.md) and [initial screen](calibration.md) remain
+reproducible historical protocols.
 
 ## Local CPU setup
 

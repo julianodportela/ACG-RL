@@ -12,17 +12,34 @@ from acg_rl.tasks import parse_answer, reward
 CONDITIONS = ("clues", "no_clues")
 
 
-def make_probe_sampler(trainer, tokenizer, out, prompt_version="original"):
+def make_probe_sampler(
+    trainer,
+    tokenizer,
+    out,
+    prompt_version="original",
+    *,
+    prompt_builder=None,
+    enable_thinking=False,
+):
     """Use the existing audited GRPO generation path and return its journal records."""
 
     def sampler(batch, condition):
         inputs = []
         for task in batch:
             prompt = tokenizer.apply_chat_template(
-                [{"role": "user", "content": probe_prompt(task, condition, prompt_version)}],
+                [
+                    {
+                        "role": "user",
+                        "content": (
+                            prompt_builder(task, condition)
+                            if prompt_builder
+                            else probe_prompt(task, condition, prompt_version)
+                        ),
+                    }
+                ],
                 tokenize=False,
                 add_generation_prompt=True,
-                enable_thinking=False,
+                enable_thinking=enable_thinking,
             )
             row = dict(
                 prompt=prompt,

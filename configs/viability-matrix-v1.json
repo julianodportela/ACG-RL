@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "status": "inference_runner_implemented_gpu_validation_pending",
+  "execution_support": "scripts/run_viability_matrix.py executes one inference stage; scripts/viability_matrix_bouchet.sbatch submits it. Confirmation, RL and capacity-reference stages are separate follow-ups, not automatic jobs.",
+  "purpose": "Separate protocol limitations from practical model trainability before scaling ACG",
+  "model": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "data": {
+    "source_run": "32720828",
+    "screening_cohort": "the 16 fresh puzzles frozen in that run's plan.json",
+    "source_plan_path": "runs/calibration-focused-32720828/plan.json",
+    "configuration": {
+      "length": 2,
+      "symbols": 3,
+      "repeats": true,
+      "max_clues": 6,
+      "overlap": 0
+    },
+    "selection_uses_model_scores": false,
+    "final_tests_scored": false,
+    "confirmation": {
+      "count": 16,
+      "generation_seed": 4042,
+      "exclude": "All benchmark IDs, all original replay IDs, and the 16 screening IDs. Report structural equivalences; never pad with duplicates."
+    },
+    "source_plan_sha256": "a42c0b15fba7064adfcb3346a5e48290a51cf21267d94d4b2ff9f9cb96f0605f",
+    "screening_task_ids": [
+      "a77d2863da3a3037501ff665d4cf6ec6aa3220a1df7b92af6b4f5d687df65f1c",
+      "112bc98c86f6ba03091e17ac42ac4dc1984c37b6e5526ffd7e7b9b5801b8dad7",
+      "5ec9539e24f8cc21152f39ce735e9d57dbd91ab8854307494d582d116d7dfead",
+      "3c30f27da11517c0a275e5fdbe2c5e2702f8ae7fe74f93419101d07bdf2eb252",
+      "91384e6c82d82c3b8e0e94c5369dffe5c027d72970b70aadebbcd9e4eca2c4ad",
+      "8b02be07074e523e1dbc81624533cd4688c087ce1b6bb81b4cbd9f18e86b2a5b",
+      "d01eb114432731d4246d32c7f291af8097487e6b45d63dd29637c42b61066ae1",
+      "e75adbbf548af63db53020638a3c467a25226b8c6f7f3f91d7fc7e19b31e4849",
+      "dab20eefb501640beac33a0d139c46ba35ec9a7fb663026f6dacfa1db1fd7ec3",
+      "a6579aa3e25a8061fd3a97878f15fabf6d60da5897ca20511e6afa311d0f661d",
+      "ec025d5cf32b722c77011f079ae15a034ffc859609a77d76730ed0d560b9886c",
+      "1d099b6e46a4743fea684aee2c51e50ec43d4543ccf73b43d74dafb164ee9111",
+      "a591b7e33a8ad66bc53682c9fc8dd216d3cdc2f65f0bf57a357ca97afebf7cd5",
+      "03e25fc46baae15aa26539a0171a9257e3f27be2f0029bb523d307c00fb8103a",
+      "93c75c8d073cd3cb6cbd2ef11536ae24c416b111e64fce07cac51c19f3bcffd8",
+      "24e3aa4fa889a0b1027dabfc76ff9f04785e3ad9a649850bd358193a4e8283f9"
+    ]
+  },
+  "protocol": {
+    "samples_per_prompt": 4,
+    "conditions": [
+      "clues",
+      "no_clues"
+    ],
+    "sample_seed": 44,
+    "reset_seed_between_arms": true,
+    "same_gpu_and_packages_within_comparison": true,
+    "optimizer_updates": 0,
+    "score": "unchanged exact final-answer verifier; one numeric answer tag",
+    "thinking_output": "Record reasoning tokens and finish/think-close flags separately. Never relax final-answer parsing to improve a thinking arm."
+  },
+  "arms": [
+    {
+      "id": "A0",
+      "stage": 1,
+      "prompt": "original",
+      "enable_thinking": false,
+      "temperature": 1,
+      "top_p": 1,
+      "top_k": 0,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": null,
+      "change": "Matched current-protocol baseline"
+    },
+    {
+      "id": "A1",
+      "stage": 1,
+      "prompt": "length-matched-v1",
+      "enable_thinking": false,
+      "temperature": 1,
+      "top_p": 1,
+      "top_k": 0,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": "A0",
+      "change": "Length-matched answer-format example only"
+    },
+    {
+      "id": "A2",
+      "stage": 1,
+      "prompt": "explicit-rules-v1",
+      "enable_thinking": false,
+      "temperature": 1,
+      "top_p": 1,
+      "top_k": 0,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": "A1",
+      "change": "Clarify positional matching, absent symbols and repeated-symbol accounting; no worked examples"
+    },
+    {
+      "id": "A3",
+      "stage": 1,
+      "prompt": "worked-feedback-v1",
+      "enable_thinking": false,
+      "temperature": 1,
+      "top_p": 1,
+      "top_k": 0,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": "A2",
+      "change": "Add fixed feedback-calculation examples using letters, not numeric target codes"
+    },
+    {
+      "id": "A4",
+      "stage": 1,
+      "prompt": "worked-feedback-v1",
+      "enable_thinking": false,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": "A3",
+      "change": "Publisher non-thinking sampling recipe (recipe-level comparison)"
+    },
+    {
+      "id": "A5",
+      "stage": 2,
+      "prompt": "worked-feedback-v1",
+      "enable_thinking": false,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 2048,
+      "num_generations": 4,
+      "compare_to": "A3",
+      "change": "Sampling recipe used for the later matched thinking-mode comparison"
+    },
+    {
+      "id": "A6",
+      "stage": 2,
+      "prompt": "worked-feedback-v1",
+      "enable_thinking": false,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 8192,
+      "num_generations": 4,
+      "compare_to": "A5",
+      "change": "Completion cap only"
+    },
+    {
+      "id": "A7",
+      "stage": 2,
+      "prompt": "worked-feedback-v1",
+      "enable_thinking": true,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": null,
+      "repetition_penalty": 1,
+      "max_completion_length": 8192,
+      "num_generations": 4,
+      "compare_to": "A6",
+      "change": "Native thinking switch only"
+    }
+  ],
+  "budgets": {
+    "stage_1": {
+      "arms": [
+        "A0",
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "maximum_completions": 640,
+      "maximum_possible_completion_tokens": 1310720,
+      "proposed_sampled_token_ceiling": 1400000,
+      "proposed_gpu_walltime_hours": 4
+    },
+    "stage_2": {
+      "arms": [
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "maximum_completions": 384,
+      "maximum_possible_completion_tokens": 2359296,
+      "proposed_sampled_token_ceiling": 2400000,
+      "proposed_gpu_walltime_hours": 4
+    },
+    "limits_note": "Proposed ceilings, not measured runtime estimates. Separate stages; record partial results and all failed work. Profile the 8192-token batch before full stage 2. No automatic next-stage launches."
+  },
+  "analysis": {
+    "primary": "Sampled exact accuracy on the fixed puzzle set; confirm a chosen protocol versus A0 on new puzzles and sampling seeds 45 and 46.",
+    "secondary": [
+      "mixed four-response groups and nonzero advantages",
+      "per-puzzle and per-structure accuracy",
+      "no-clue and uniform-guess references",
+      "format validity, EOS and cap hits",
+      "clue-pattern slices",
+      "total completion/prompt tokens and elapsed/allocated GPU time"
+    ],
+    "selection_rule": "Choose by accuracy and clue/control evidence with usable completion behavior, not merely proximity to 50%. Do not penalize protocols for solving too well. No automatic numerical success gate.",
+    "uncertainty": "Repeated outputs and relabeled structures are correlated. Show puzzle-level paired differences; do not treat all completions as independent or confuse puzzle intervals with training-seed uncertainty."
+  },
+  "conditional_rl_probe": {
+    "status": "separate_follow_up_not_automatically_launched",
+    "strategy": "static/uniform GRPO in the focused region; no ACG",
+    "starting_checkpoint": "fresh pinned base, using a frozen selected prompt/mode/sampling protocol",
+    "primary_training_cost_target": 200000,
+    "max_optimizer_steps": 40,
+    "lr": 1e-05,
+    "lr_schedule": "constant",
+    "training_seed": 44,
+    "replicate_seed_if_needed": 45,
+    "checkpoints_sampled_token_milestones": [
+      50000,
+      100000,
+      200000
+    ],
+    "training_data": "Fresh solver-training puzzles, disjoint from calibration and development inputs. Balance secret-code frequencies where generation support permits; run CPU feasibility checks and do not duplicate to fill quotas.",
+    "evaluation": "Separate frozen development puzzles: unchanged-checkpoint control, pre/post sampled accuracy at the frozen protocol, and separately labeled greedy accuracy. Match hardware/protocol/checkpoint identities. Do not use final tests or feed development scores into a selector.",
+    "interpretation": "Nonzero mixed rewards below 50% permit a diagnostic RL test; performance changes and held-out gains determine whether useful learning occurs. No gain in one bounded probe does not prove mathematical unlearnability."
+  },
+  "conditional_capacity_reference": {
+    "status": "only_if_protocol_screen_and_bounded_learning_probe_remain_unproductive",
+    "candidate_model": "Qwen/Qwen3-4B",
+    "revision": "must resolve and pin before execution",
+    "protocol": "Same puzzles, prompt, mode and sampling recipe as the chosen 1.7B comparison; record model/tokenizer differences and profile memory.",
+    "interpretation": "A stronger reference succeeding where 1.7B and its learning probe fail supports switching for practical reasons; it does not isolate parameter count as the only cause. If both struggle, recheck task/protocol/compute before blaming 1.7B alone."
+  },
+  "sources": [
+    "https://huggingface.co/Qwen/Qwen3-1.7B#best-practices",
+    "https://github.com/huggingface/trl/blob/v0.18.2/trl/trainer/grpo_trainer.py#L1093-L1104"
+  ]
+}

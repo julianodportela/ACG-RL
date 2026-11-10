@@ -28,7 +28,8 @@ is **joint ACG + GRPO versus uniform configuration selection + GRPO**.
 
 Status reviewed **November 9, 2026**. The integrated experiment implementation was merged
 to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
-screen has now completed; its focused follow-up still needs cluster validation.
+screen and focused follow-up have completed. The next inference matrix is implemented
+and CPU-tested, with GPU execution still outstanding.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -57,8 +58,11 @@ and the [completed pilot record](docs/joint-uniform-results-30195775.md) for det
 
 The subsequent calibration (job 32713133) found 43.75% screening accuracy in the length-2,
 three-symbol, repeats-allowed region, but only 12.5% on reserved puzzles. Mixed rewards
-exist, yet stable near-50% performance has not been established. The current next job is
-[focused calibration on replay and fresh puzzles](docs/calibration-focused.md).
+exist, yet stable near-50% performance has not been established. The focused follow-up
+(job 32720828) scored 35/256 with clues versus 32/256 without on fresh puzzles, with mixed
+rewards in 28/64 clue-bearing groups. The next job is the
+[model viability matrix](docs/model-viability-matrix.md): controlled prompt, sampling,
+output-budget and thinking comparisons before a bounded ordinary-GRPO learning test.
 
 ## Start here
 
@@ -67,7 +71,8 @@ exist, yet stable near-50% performance has not been established. The current nex
 | [Project status](docs/status.md) | What exists, what has been recorded, and what remains unproven |
 | [Method and experiment design](docs/experiments.md) | Selector, solver, data splits, baselines, and comparison rules |
 | [Roadmap](docs/roadmap.md) | Immediate diagnostics and later research milestones |
-| [Focused calibration](docs/calibration-focused.md) | Current follow-up with more samples and fresh puzzles |
+| [Model viability matrix](docs/model-viability-matrix.md) | Current inference comparisons and proposed learning follow-up |
+| [Focused calibration](docs/calibration-focused.md) | Protocol used by completed job 32720828 |
 | [Initial calibration](docs/calibration.md) | Original seven-configuration screen and interpretation |
 | [Running the project](docs/running.md) | Local setup, CPU checks, datasets, and GPU entrypoints |
 | [Documentation index](docs/README.md) | Current guides and historical experiment records |
@@ -99,9 +104,10 @@ These checks need no model downloads. GPU setup and training are separate steps 
 ## Research aims
 
 The research aim is to establish whether joint adaptive selection improves learning efficiency
-over uniform sampling at equal training cost. The first milestone is to find a task/generation
-configuration with roughly 50% sampled correctness and frequent mixed-reward prompt groups,
-then demonstrate that ordinary GRPO improves on it. From that working region, validate block
+over uniform sampling at equal training cost. First establish a useful task/generation protocol
+and demonstrate that ordinary GRPO improves held-out solving. Roughly 50% sampled correctness
+is a calibration heuristic, not a prerequisite for a bounded learning test; inspect actual
+within-prompt mixed rewards and clue-control gains. From that working region, validate block
 feedback and build up difficulty before a stronger adaptive comparison with repeated seeds
 and independent evaluation. See [the roadmap](docs/roadmap.md) for the calibration-first sequence.
 

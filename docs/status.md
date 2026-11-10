@@ -2,8 +2,9 @@
 
 Updated **November 9, 2026**. Implementation baseline: the integrated experiment code merged
 to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
-completed and its archived outputs were checked. The new focused follow-up has CPU tests
-and still needs cluster validation.
+completed and its archived outputs were checked, as were those of focused job 32720828.
+The next model viability matrix has an inference runner and CPU tests; its GPU execution
+is still outstanding.
 
 ## Assessment
 
@@ -30,7 +31,9 @@ Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**114 passing CPU tests**. See [the focused command guide](calibration-focused.md).
+**130 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+accounting, thinking-mode execution mocks and cross-stage consistency checks.
+See [the matrix guide](model-viability-matrix.md).
 CPU and mocked tests do not rerun GPU training.
 
 ## Experiment history
@@ -44,6 +47,7 @@ CPU and mocked tests do not rerun GPU training.
 | Adaptive GPU validation, job 30192453 | Two blocks recorded with continuing optimizer state; dev remained 0/14 | [Validation record](joint-gpu-validation-30192453.md) |
 | Joint/uniform pilot, job 30195775 | Joint 6/56 versus uniform 4/56, from 5/56 each; inconclusive | [Completed record](joint-uniform-results-30195775.md) |
 | Initial calibration, job 32713133 | Selected region: 7/16 screening, 2/16 reserved; mixed groups in 4/8 total prompts | Uploaded run archive independently checked; [follow-up rationale](calibration-focused.md) |
+| Focused calibration, job 32720828 | Fresh puzzles: 35/256 with clues, 32/256 without; 28/64 mixed clue-bearing groups | Uploaded archive independently checked; [interpretation and next matrix](model-viability-matrix.md) |
 
 Baseline scores from different hardware/execution setups are not interchangeable. In particular,
 the static pilot's 3/56 starting score differs from the later adaptive pilot's 5/56 starting score.
@@ -100,10 +104,18 @@ is `361364f`, with an unidentified dirty-checkout flag. The selected region's po
 accuracy is descriptive after selection, not an independent test estimate or a demonstrated
 near-50% region. Formatting was valid in 30/32 selected-region completions.
 
+The user also supplied focused job 32720828's archive. All 768 completions were independently
+checked against saved scores, group advantages, task partitions and token totals. No scorer
+mismatch was found. Fresh clue-bearing accuracy barely exceeded the no-clue control, while
+mixed rewards remained present; the run performed no training. Its raw files remain outside
+Git. Recorded source was `d4edfe8` with an unidentified dirty-checkout flag, so exact source
+equivalence remains uncertain. These are inference results, not evidence of RL learning.
+
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): first find a task/generation configuration near 50% sampled
-correctness with frequent within-prompt mixed rewards, then establish ordinary GRPO learning.
+Follow [the roadmap](roadmap.md): compare generation protocols with the matrix, then establish
+ordinary GRPO learning. Near-50% sampled correctness is a heuristic rather than an eligibility
+gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
 Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
 Consolidating the newer run evidence supports this work. The [method guide](experiments.md)
 defines the intended claims and the controls they require.

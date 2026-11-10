@@ -3,19 +3,25 @@
 Updated November 9, 2026. [Status](status.md) records what exists and the evidence behind it.
 This page lists the next work; it does not record newly completed experiments.
 
-## 1. Find a useful starting difficulty: roughly 50% sampled success
+## 1. Establish a useful task and generation protocol
 
 First calibrate the task and generation protocol so the solver succeeds often enough to
 provide a learning signal while still making mistakes. Aim for approximately 50% exact
 correctness across repeated completions of representative puzzles in a configuration.
-This is a practical target, not a requirement to hit exactly 50% on a small sample.
+This is a practical target, not an RL eligibility requirement. Mixed within-prompt
+rewards can support a bounded learning test below 50%; a strong solver need not be
+made worse to hit this target.
 
 The [calibration command](calibration.md) implements the initial train-only screen,
 no-clue control and reserved confirmation using the shared GRPO sampler. Job 32713133
 completed and its archived outputs were independently checked: the selected region scored
-43.75% on screening but 12.5% on reserved puzzles. The current next step is
-[focused calibration](calibration-focused.md), with more responses on all eight existing
-puzzles and 16 fresh puzzles in that region. Its new orchestration still needs GPU validation.
+43.75% on screening but 12.5% on reserved puzzles. The
+[focused follow-up](calibration-focused.md), job 32720828, also completed and its saved
+outputs were independently checked. Fresh-puzzle accuracy was 35/256 with clues versus
+32/256 without, while 28/64 clue-bearing groups had mixed rewards. Next use the proposed
+[model viability matrix](model-viability-matrix.md) to separate prompt, generation and
+learning limitations. Its inference runner is implemented and CPU-tested; the GPU
+matrix, confirmation and bounded training follow-up remain outstanding.
 
 Start with easier task configurations. Screen code length, alphabet size and repetition,
 and inspect realized clue information. Calibrate prompt/decoding/completion-budget choices
@@ -34,9 +40,10 @@ groups per generated token, and comparisons with clue-blind/random legal-code ba
 Shrinking the code space until guessing reaches 50% would not establish clue use.
 Avoid duplicate or symmetry-equivalent puzzles masquerading as independent evidence.
 
-**Done when:** a documented configuration and frozen generation setup give roughly half
-correct responses with frequent within-prompt mixed rewards on separate calibration
-puzzles, without being dominated by guessing, invalid formatting or truncation.
+**Evidence sought:** a documented configuration and frozen generation setup with
+usable within-prompt reward variation and reliable clue-based solving on separate
+calibration puzzles. A bounded ordinary-GRPO probe can test learnability before this
+ideal starting point is reached; ~50% accuracy is not a mandatory gate.
 
 ## 2. Show that ordinary GRPO learns in that region
 

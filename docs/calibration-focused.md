@@ -1,5 +1,10 @@
 # Focused calibration after job 32713133
 
+**Completed as job 32720828.** Saved outputs were independently checked. Fresh-puzzle
+accuracy was 35/256 with clues versus 32/256 without, with 28/64 mixed clue-bearing groups.
+The current next experiment is the [model viability matrix](model-viability-matrix.md).
+Commands below preserve this completed protocol for reproduction.
+
 The first screen selected length two, three symbols and repetition allowed. It scored
 7/16 (43.75%) on screening puzzles but only 2/16 (12.5%) on reserved puzzles. Half the
 four-response groups were mixed in each stage. One easy puzzle supplied four of the
@@ -24,7 +29,7 @@ account/partition if different. The wrapper requests one GPU, four CPUs, 64 GB R
 up to four hours, and runs the managed environment's Python explicitly.
 
 Results default to `runs/calibration-focused-JOB_ID/`, still ignored by Git.
-This new orchestration has CPU tests; real GPU validation occurs when you run it.
+This orchestration has CPU tests and completed GPU execution in job 32720828.
 
 ## Exactly what changes from the first screen
 

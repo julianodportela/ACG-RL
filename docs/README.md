@@ -11,7 +11,8 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
 | [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
 | [Calibration command](calibration.md) | Train-only sampled screen, no-clue controls and reserved confirmation |
-| [Focused calibration follow-up](calibration-focused.md) | Current run: repeat the selected region on old and fresh puzzles |
+| [Focused calibration follow-up](calibration-focused.md) | Protocol used by completed job 32720828 to repeat the selected region on old and fresh puzzles |
+| [Model viability test matrix](model-viability-matrix.md) | Proposed prompt, sampling, thinking and bounded learning comparisons after focused calibration |
 | [Running the project](running.md) | Setup, controls, data preparation and entrypoint distinctions |
 | [Contributing](../CONTRIBUTING.md) | Development and documentation conventions |
 
