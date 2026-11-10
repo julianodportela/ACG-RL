@@ -1,10 +1,12 @@
 # Project status and evidence
 
-Updated **November 9, 2026**. Implementation baseline: the integrated experiment code merged
+Updated **November 10, 2026**. Implementation baseline: the integrated experiment code merged
 to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.
-The next model viability matrix has an inference runner and CPU tests; its GPU execution
-is still outstanding.
+The inference matrix completed through native-thinking arm A7 in job 32806933. The
+[ordinary-GRPO pilot v2](solver-pilot-v2.md) now has a shared final-answer contract, frozen
+structural holdouts and CPU-tested training/evaluation integration. Its GPU one-update
+preflight has not yet run.
 
 ## Assessment
 
@@ -26,14 +28,16 @@ unestablished. The project is at the diagnosis and controlled-replication stage.
 | Current-checkpoint evaluation | Live-model evaluation in the controller; `evaluate_checkpoint.py` | Older `evaluate_bouchet.py` is a base-only session launcher |
 | Uniform/joint orchestration and audits | `run_joint_comparison.py`, `audit_curriculum_run.py` | Newer raw run artifacts are not in the committed bundles |
 | Independent/scalar selectors | `selectors.py` | Independent is accepted by the controller; scalar is a fixed proxy outside that entrypoint |
+| Ordinary-GRPO pilot v2 | `protocol.py`, `pilot.py`, `pilot_runtime.py`, `run_solver_pilot.py` | CPU/mocked integration validated; real optimizer efficacy and held-out learning still require GPU execution |
 
 Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**136 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
-accounting, thinking-mode execution mocks and cross-stage consistency checks.
-See [the matrix guide](model-viability-matrix.md).
+**166 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
+contract, frozen structural allocation and isolated live-evaluation/training orchestration.
+See [the pilot guide](solver-pilot-v2.md).
 CPU and mocked tests do not rerun GPU training.
 
 ## Experiment history
@@ -48,6 +52,7 @@ CPU and mocked tests do not rerun GPU training.
 | Joint/uniform pilot, job 30195775 | Joint 6/56 versus uniform 4/56, from 5/56 each; inconclusive | [Completed record](joint-uniform-results-30195775.md) |
 | Initial calibration, job 32713133 | Selected region: 7/16 screening, 2/16 reserved; mixed groups in 4/8 total prompts | Uploaded run archive independently checked; [follow-up rationale](calibration-focused.md) |
 | Focused calibration, job 32720828 | Fresh puzzles: 35/256 with clues, 32/256 without; 28/64 mixed clue-bearing groups | Uploaded archive independently checked; [interpretation and next matrix](model-viability-matrix.md) |
+| Viability matrix, completed stage 2 job 32806933 | A7 native thinking: 30/64 with clues versus 8/64 without; matched non-thinking A6: 14/64 with clues | Uploaded archive reviewed; historical whole-response scoring conflated thinking and final tags; inference only, no optimizer updates |
 
 Baseline scores from different hardware/execution setups are not interchangeable. In particular,
 the static pilot's 3/56 starting score differs from the later adaptive pilot's 5/56 starting score.
@@ -113,8 +118,9 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): compare generation protocols with the matrix, then establish
-ordinary GRPO learning. Near-50% sampled correctness is a heuristic rather than an eligibility
+Follow [the roadmap](roadmap.md): run the v2 one-update preflight, review actual update
+efficacy and costs, then run a bounded ordinary-GRPO learning pilot with intermediate dev
+evaluations. Near-50% sampled correctness is a heuristic rather than an eligibility
 gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
 Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
 Consolidating the newer run evidence supports this work. The [method guide](experiments.md)

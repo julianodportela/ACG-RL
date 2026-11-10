@@ -1,8 +1,15 @@
 # Qwen3-1.7B viability test matrix
 
 Prepared November 9, 2026, following focused calibration job 32720828.
-**Status: stage 1 completed and reviewed; stage 2 interrupted during A6.**
-The allocator diagnostic below is CPU-tested and still needs cluster validation.
+**Status: completed through A7 in stage-2 job 32806933.** This page retains the original
+matrix design and earlier failure/diagnostic history. Native thinking scored 30/64 with
+clues versus 8/64 without; matched non-thinking A6 scored 14/64 with clues. Historical
+whole-response parsing conflated thinking and final-answer tags. The current next run is
+the [ordinary-GRPO pilot v2](solver-pilot-v2.md), using a repaired shared contract and a
+fresh baseline, not another matrix submission.
+The allocator diagnostic subsequently reduced reserved memory without changing its
+sixteen sampled responses; stage 2 then completed. The earlier diagnostic instructions
+below are retained for reproduction, not as the current next submission.
 The [runner](../scripts/run_viability_matrix.py) uses the companion
 [JSON specification](../configs/viability-matrix-v1.json). Confirmation, RL and stronger-model
 comparisons remain separate follow-ups. Budgets below are proposals, not measured runtimes.
@@ -77,7 +84,7 @@ A6 eventually completed one 16-response batch in about 840 seconds; one response
 maxima, not a simultaneous snapshot, so their gap does not prove fragmentation. No
 fatal Python OOM traceback or allocator snapshot was saved. A7 did not start.
 
-The next step is a bounded allocator diagnostic, **not another full-stage submission**:
+At that point the next step was a bounded allocator diagnostic, **not another full-stage submission**:
 
 ```bash
 sbatch --account=pi_ref4 --partition=gpu scripts/viability_memory_probe_bouchet.sbatch \

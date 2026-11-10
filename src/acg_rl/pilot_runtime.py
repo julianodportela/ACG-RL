@@ -1,0 +1,196 @@
+"""Live sampled evaluation with isolated RNG and explicit checkpoint identity."""
+
+import copy
+import hashlib
+import json
+import random
+import time
+from collections import defaultdict
+from contextlib import contextmanager
+from dataclasses import asdict
+
+from acg_rl.budget import generated_tokens
+from acg_rl.focused_calibration import clue_features
+from acg_rl.pilot import metrics, save_json
+
+
+def adapter_digest(model):
+    import torch
+
+    checksum = hashlib.sha256()
+    for name, value in sorted(model.named_parameters()):
+        if value.requires_grad:
+            checksum.update(name.encode())
+            checksum.update(value.detach().contiguous().view(torch.uint8).cpu().numpy().tobytes())
+    return checksum.hexdigest()
+
+
+@contextmanager
+def evaluation_scope(model):
+    import numpy as np
+    import torch
+
+    states = (
+        random.getstate(),
+        np.random.get_state(),
+        torch.get_rng_state(),
+        torch.cuda.get_rng_state_all(),
+    )
+    mode = model.training
+    checkpointing = model.is_gradient_checkpointing
+    try:
+        model.eval()
+        if checkpointing:
+            model.gradient_checkpointing_disable()
+        yield
+    finally:
+        if checkpointing:
+            model.gradient_checkpointing_enable()
+        model.train(mode)
+        random.setstate(states[0])
+        np.random.set_state(states[1])
+        torch.set_rng_state(states[2])
+        torch.cuda.set_rng_state_all(states[3])
+
+
+def task_seed(protocol, task_id, condition):
+    key = f"{protocol.evaluation_seed}:{task_id}:{condition}"
+    return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16)
+
+
+def evaluate_live(trainer, tokenizer, protocol, tasks, out, *, condition="clues", deadline=None):
+    import torch
+    from transformers import set_seed
+
+    if out.exists():
+        raise FileExistsError("Evaluation outputs are immutable; use a fresh label")
+    out.mkdir(parents=True)
+    started = time.monotonic()
+    model = trainer.accelerator.unwrap_model(trainer.model)
+    before = adapter_digest(model)
+    generation = copy.deepcopy(trainer.generation_config)
+    generation.num_return_sequences = protocol.evaluation_samples
+    rows, status, reason = [], "running", None
+    initial_step = trainer.state.global_step
+    initial_budget = trainer.token_budget.snapshot()
+
+    def save():
+        by_structure = defaultdict(list)
+        for row in rows:
+            by_structure[row["structure_id"]].append(row)
+        report = dict(
+            status=status,
+            stop_reason=reason,
+            condition=condition,
+            expected_completions=len(tasks) * protocol.evaluation_samples,
+            protocol=asdict(protocol),
+            protocol_sha256=protocol.sha256,
+            checkpoint_step=initial_step,
+            checkpoint_adapter_sha256=before,
+            task_ids=[t.id for t in tasks],
+            evaluation_seed=protocol.evaluation_seed,
+            evaluation_batching="one prompt, two sampled responses",
+            elapsed_seconds=time.monotonic() - started,
+            metrics=metrics(rows),
+            per_structure={s: metrics(g) for s, g in sorted(by_structure.items())},
+            uncertainty_note="Few held-out structures; descriptive paired differences only. "
+            "Responses within a puzzle or symmetry family are correlated.",
+        )
+        save_json(out / "report.json", report)
+        return report
+
+    save()
+    try:
+        with evaluation_scope(model):
+            for task in tasks:
+                if deadline is not None and time.monotonic() >= deadline:
+                    status, reason = "incomplete", "walltime_limit"
+                    return save()
+                prompt = protocol.render(task, tokenizer, condition)
+                encoded = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(
+                    trainer.accelerator.device
+                )
+                input_length = encoded["input_ids"].shape[1]
+                if input_length > trainer.args.max_prompt_length:
+                    raise ValueError("Evaluation prompt would be truncated")
+                set_seed(task_seed(protocol, task.id, condition))
+                print(
+                    f"Evaluation {out.name}: "
+                    f"{len(rows) // protocol.evaluation_samples + 1}/{len(tasks)}",
+                    flush=True,
+                )
+                with torch.inference_mode():
+                    outputs = model.generate(**encoded, generation_config=generation)
+                ids = outputs[:, input_length:].detach().cpu().tolist()
+                if len(ids) != protocol.evaluation_samples:
+                    raise ValueError("Evaluation returned an unexpected sample count")
+                with (out / "samples.jsonl").open("a") as stream:
+                    for sample, tokens in enumerate(ids):
+                        tokens = generated_tokens(tokens, tokenizer.eos_token_id)
+                        text = tokenizer.decode(tokens, skip_special_tokens=True)
+                        row = dict(
+                            task_id=task.id,
+                            config_key=task.config.key,
+                            answer=list(task.answer),
+                            sample_index=sample,
+                            condition=condition,
+                            prompt=prompt,
+                            text=text,
+                            completion_ids=tokens,
+                            input_tokens=input_length,
+                            output_tokens=len(tokens),
+                            eos_observed=tokenizer.eos_token_id in tokens,
+                            token_limit_hit=len(tokens) == protocol.max_completion_length,
+                            **clue_features(task),
+                            **protocol.score(text, task.answer, task.config),
+                        )
+                        rows.append(row)
+                        stream.write(json.dumps(row) + "\n")
+                save()
+        status, reason = "completed", "all_planned_samples"
+        return save()
+    except BaseException as error:
+        status, reason = "failed", f"{type(error).__name__}: {error}"
+        save()
+        raise
+    finally:
+        if adapter_digest(model) != before or trainer.state.global_step != initial_step:
+            raise RuntimeError("Evaluation modified model weights or optimizer progress")
+        if trainer.token_budget.snapshot() != initial_budget:
+            raise RuntimeError("Evaluation contaminated the training cost ledger")
+
+
+def compare_reports(before, after):
+    for key in ("protocol_sha256", "task_ids", "condition", "evaluation_seed"):
+        if before[key] != after[key]:
+            raise ValueError(f"Cannot compare mismatched evaluation {key}")
+    if before["status"] != "completed" or after["status"] != "completed":
+        return dict(complete=False, note="Incomplete evaluations cannot establish a learning gain")
+    left = before["metrics"]["per_prompt_accuracy"]
+    right = after["metrics"]["per_prompt_accuracy"]
+    changes = {k: right[k] - left[k] for k in left}
+    structures = {
+        k: after["per_structure"][k]["correct_and_valid_rate"]
+        - before["per_structure"][k]["correct_and_valid_rate"]
+        for k in before["per_structure"]
+    }
+    return dict(
+        complete=True,
+        accuracy_change=sum(changes.values()) / len(changes),
+        per_puzzle_change=changes,
+        per_structure_change=structures,
+        note="Diagnostic pilot, not evidence of reproducibility across training seeds",
+    )
+
+
+def unchanged_control(first, repeat, first_rows, repeat_rows):
+    if first["checkpoint_adapter_sha256"] != repeat["checkpoint_adapter_sha256"]:
+        raise ValueError("No-update control checkpoint identity changed")
+    comparison = compare_reports(first, repeat)
+
+    def identities(rows):
+        return {(r["task_id"], r["sample_index"]): r["completion_ids"] for r in rows}
+
+    comparison["identical_sample_token_ids"] = identities(first_rows) == identities(repeat_rows)
+    comparison["note"] = "No optimizer update between these evaluations; report output variability"
+    return comparison

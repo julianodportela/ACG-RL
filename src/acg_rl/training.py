@@ -7,6 +7,7 @@ import math
 import os
 import platform
 import subprocess
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -97,10 +98,12 @@ def summarize_rollouts(rows):
     )
 
 
-def training_examples(tasks, tokenizer):
+def training_examples(tasks, tokenizer, protocol=None):
     return [
         dict(
-            prompt=tokenizer.apply_chat_template(
+            prompt=protocol.render(task, tokenizer)
+            if protocol
+            else tokenizer.apply_chat_template(
                 [{"role": "user", "content": task.prompt()}],
                 tokenize=False,
                 add_generation_prompt=True,
@@ -124,7 +127,7 @@ def online_training_examples(inputs, task_source, tokenizer):
     return [row for row in training_examples(fresh, tokenizer) for _ in range(4)]
 
 
-def build_trainer(args, tasks, task_source=None):
+def build_trainer(args, tasks, task_source=None, protocol=None):
     import torch
     from datasets import Dataset
     from peft import LoraConfig
@@ -135,9 +138,25 @@ def build_trainer(args, tasks, task_source=None):
         raise RuntimeError("GRPO and rollout audits require an allocated GPU")
     torch.backends.cuda.enable_cudnn_sdp(False)
     settings = rollout_settings(args)
+    if protocol is not None:
+        for key in ("temperature", "top_p", "top_k", "max_completion_length"):
+            if settings[key] != getattr(protocol, key):
+                raise ValueError(f"Training settings disagree with the response protocol: {key}")
     set_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    dataset = Dataset.from_list(training_examples(tasks, tokenizer))
+    if protocol is not None and task_source is not None:
+        raise ValueError("The v2 pilot uses only its frozen static training pool")
+    examples = training_examples(tasks, tokenizer, protocol)
+    if protocol is not None:
+        for example in examples:
+            if len(tokenizer(example["prompt"], add_special_tokens=False)["input_ids"]) > 1024:
+                raise ValueError("Training prompt would be truncated")
+        from acg_rl.protocol import protocol_reward
+
+        reward_function = protocol_reward(protocol)
+    else:
+        reward_function = exact_reward
+    dataset = Dataset.from_list(examples)
     model = AutoModelForCausalLM.from_pretrained(
         args.model, revision=args.revision, torch_dtype="auto"
     )
@@ -167,6 +186,13 @@ def build_trainer(args, tasks, task_source=None):
     )
     budget = TokenBudget(args.target_completion_tokens)
 
+    def event(name, **values):
+        if protocol is not None:
+            with (args.out / "phase_events.jsonl").open("a") as stream:
+                stream.write(
+                    json.dumps(dict(event=name, monotonic=time.monotonic(), **values)) + "\n"
+                )
+
     class BudgetCallback(TrainerCallback):
         def on_step_end(self, args, state, control, **kwargs):
             record = budget.finish_step(state.global_step)
@@ -190,6 +216,7 @@ def build_trainer(args, tasks, task_source=None):
         rollout_calls = 0
 
         def _generate_and_score_completions(self, inputs):
+            event("training_generation_start", step=self.state.global_step, responses=len(inputs))
             if task_source is not None:
                 inputs = online_training_examples(inputs, task_source, tokenizer)
             for start in range(0, len(inputs), 4):
@@ -214,7 +241,7 @@ def build_trainer(args, tasks, task_source=None):
                 for i, row in enumerate(inputs):
                     tokens = generated_tokens(ids[i], tokenizer.eos_token_id)
                     text = tokenizer.decode(tokens, skip_special_tokens=True)
-                    score = exact_reward([text], [row["answer"]], [row["task_config"]])[0]
+                    score = reward_function([text], [row["answer"]], [row["task_config"]])[0]
                     record = dict(
                         group_id=f"{self.rollout_calls}:{i // 4}",
                         sample_index=i % 4,
@@ -236,14 +263,29 @@ def build_trainer(args, tasks, task_source=None):
                         token_limit_hit=len(tokens) == settings["max_completion_length"],
                         advantage=advantages[i],
                     )
+                    if protocol is not None:
+                        record.update(
+                            protocol.score(
+                                text, row["answer"], TaskConfig(**json.loads(row["task_config"]))
+                            )
+                        )
                     records.append(record)
                 sample_ids = budget.record_generation(records)
                 for sample_id, record in zip(sample_ids, records, strict=True):
                     stream.write(json.dumps({**record, "rollout_id": sample_id}) + "\n")
+            if protocol is not None:
+                from acg_rl.protocol import validate_advantages
+
+                validate_advantages(records)
             result["acg_rollout_ids"] = torch.tensor(
                 sample_ids, device=result["completion_ids"].device
             )
             self.rollout_calls += 1
+            event(
+                "training_generation_complete",
+                step=self.state.global_step,
+                tokens=sum(r["output_tokens"] for r in records),
+            )
             return result
 
         def _compute_loss(self, model, inputs):
@@ -261,7 +303,7 @@ def build_trainer(args, tasks, task_source=None):
         model=model,
         args=config,
         processing_class=tokenizer,
-        reward_funcs=exact_reward,
+        reward_funcs=reward_function,
         train_dataset=dataset,
         callbacks=[BudgetCallback()],
         peft_config=LoraConfig(
@@ -319,5 +361,21 @@ def build_trainer(args, tasks, task_source=None):
             for name in ("torch", "transformers", "accelerate", "trl", "peft", "datasets")
         },
     )
+    if protocol is not None:
+        from dataclasses import asdict
+
+        metadata.update(
+            protocol=asdict(protocol),
+            protocol_sha256=protocol.sha256,
+            prompt_version=protocol.version,
+            enable_thinking=protocol.enable_thinking,
+            allocator_config=os.environ.get("PYTORCH_ALLOC_CONF"),
+            dtype=str(next(trainer.model.parameters()).dtype),
+            cuda=torch.version.cuda,
+            device_capability=list(torch.cuda.get_device_capability()),
+            flash_sdp_enabled=torch.backends.cuda.flash_sdp_enabled(),
+            mem_efficient_sdp_enabled=torch.backends.cuda.mem_efficient_sdp_enabled(),
+            math_sdp_enabled=torch.backends.cuda.math_sdp_enabled(),
+        )
     (args.out / "run_config.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n")
     return trainer, tokenizer

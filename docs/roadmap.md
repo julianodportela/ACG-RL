@@ -1,6 +1,6 @@
 # Project roadmap
 
-Updated November 9, 2026. [Status](status.md) records what exists and the evidence behind it.
+Updated November 10, 2026. [Status](status.md) records what exists and the evidence behind it.
 This page lists the next work; it does not record newly completed experiments.
 
 ## 1. Establish a useful task and generation protocol
@@ -18,10 +18,12 @@ completed and its archived outputs were independently checked: the selected regi
 43.75% on screening but 12.5% on reserved puzzles. The
 [focused follow-up](calibration-focused.md), job 32720828, also completed and its saved
 outputs were independently checked. Fresh-puzzle accuracy was 35/256 with clues versus
-32/256 without, while 28/64 clue-bearing groups had mixed rewards. Next use the proposed
-[model viability matrix](model-viability-matrix.md) to separate prompt, generation and
-learning limitations. Its inference runner is implemented and CPU-tested; the GPU
-matrix, confirmation and bounded training follow-up remain outstanding.
+32/256 without, while 28/64 clue-bearing groups had mixed rewards. The
+[model viability matrix](model-viability-matrix.md) subsequently completed through A7:
+native thinking scored 30/64 versus 14/64 for matched non-thinking, with a clearer
+multi-clue advantage. Historical parsing mixed thinking and final-answer tags and
+truncation remained common. The next step is the repaired v2 ordinary-GRPO pilot below,
+not another broad inference matrix. These historical scores do not define a v2 baseline.
 
 Start with easier task configurations. Screen code length, alphabet size and repetition,
 and inspect realized clue information. Calibrate prompt/decoding/completion-budget choices
@@ -48,6 +50,16 @@ ideal starting point is reached; ~50% accuracy is not a mandatory gate.
 ## 2. Show that ordinary GRPO learns in that region
 
 Use static/uniform training on the calibrated region before introducing adaptive selection.
+The [implemented v2 pilot](solver-pilot-v2.md) uses one shared final-answer contract,
+252 training puzzles, 36 dev puzzles and 72 final-test puzzles, with held-out structural
+families and balanced secret codes. First run its real one-update GPU preflight; CPU and
+mocked integration checks have passed, but actual training remains unvalidated. Inspect
+adapter changes, optimizer state, reward/advantage consistency and measured costs, then
+choose a declared time/update budget for the main pilot (up to forty updates). The main
+pilot includes intermediate dev evaluations, unchanged-checkpoint variability and no-clue
+controls. Final-test generation requires a separate explicit command after method choices
+are frozen. No auxiliary format reward or automatic 50% gate is added.
+
 First check that a bounded run can improve training performance, then measure improvement
 on separate development puzzles under the same frozen evaluation protocol. Keep both
 sampled training diagnostics and development accuracy; they measure different things.

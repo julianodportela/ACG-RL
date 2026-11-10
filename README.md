@@ -26,10 +26,11 @@ is **joint ACG + GRPO versus uniform configuration selection + GRPO**.
 
 ## Current status
 
-Status reviewed **November 9, 2026**. The integrated experiment implementation was merged
+Status reviewed **November 10, 2026**. The integrated experiment implementation was merged
 to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
-screen and focused follow-up have completed. The next inference matrix is implemented
-and CPU-tested, with GPU execution still outstanding.
+screen, focused follow-up and inference matrix have completed. The next ordinary-GRPO
+pilot has a versioned final-answer contract and CPU-tested training/evaluation integration;
+its first GPU step is a one-update preflight.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -60,9 +61,12 @@ The subsequent calibration (job 32713133) found 43.75% screening accuracy in the
 three-symbol, repeats-allowed region, but only 12.5% on reserved puzzles. Mixed rewards
 exist, yet stable near-50% performance has not been established. The focused follow-up
 (job 32720828) scored 35/256 with clues versus 32/256 without on fresh puzzles, with mixed
-rewards in 28/64 clue-bearing groups. The next job is the
-[model viability matrix](docs/model-viability-matrix.md): controlled prompt, sampling,
-output-budget and thinking comparisons before a bounded ordinary-GRPO learning test.
+rewards in 28/64 clue-bearing groups. The
+[model viability matrix](docs/model-viability-matrix.md) then completed: native thinking
+scored 30/64 versus 14/64 for its non-thinking control, with 22/48 versus 7/48 on multi-clue
+puzzles. Whole-response parsing confounded final-answer and thinking tags, and truncation
+remained common. The [ordinary-GRPO pilot v2](docs/solver-pilot-v2.md) fixes that contract,
+freezes balanced structural holdouts and first validates one actual optimizer update.
 
 ## Start here
 
@@ -71,7 +75,8 @@ output-budget and thinking comparisons before a bounded ordinary-GRPO learning t
 | [Project status](docs/status.md) | What exists, what has been recorded, and what remains unproven |
 | [Method and experiment design](docs/experiments.md) | Selector, solver, data splits, baselines, and comparison rules |
 | [Roadmap](docs/roadmap.md) | Immediate diagnostics and later research milestones |
-| [Model viability matrix](docs/model-viability-matrix.md) | Current inference comparisons and proposed learning follow-up |
+| [Ordinary GRPO pilot v2](docs/solver-pilot-v2.md) | Current training preflight, frozen data, controls and main pilot |
+| [Model viability matrix](docs/model-viability-matrix.md) | Completed inference comparisons and their original design |
 | [Focused calibration](docs/calibration-focused.md) | Protocol used by completed job 32720828 |
 | [Initial calibration](docs/calibration.md) | Original seven-configuration screen and interpretation |
 | [Running the project](docs/running.md) | Local setup, CPU checks, datasets, and GPU entrypoints |
