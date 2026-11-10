@@ -1,7 +1,7 @@
 #!/bin/bash
 # Submit from the repository root; account/partition can be supplied to sbatch.
 #SBATCH --job-name=acg-viability
-#SBATCH --gpus=1
+#SBATCH --gpus=l40s:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00

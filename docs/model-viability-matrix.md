@@ -17,6 +17,10 @@ sbatch scripts/viability_matrix_bouchet.sbatch --stage 1
 
 Supply account/partition flags before the script path if needed. Setup retains
 `unset PYTHONPATH`. Outputs go to `runs/viability-JOBID/` and remain git-ignored.
+The launcher requests `--gpus=l40s:1` to match the existing L40S reference rather than
+accepting whichever GPU type the scheduler allocates. Slurm supports typed GPU requests;
+the type name must match the cluster configuration. Inspect `sinfo -p gpu -o "%P %G"`
+on the cluster if the request is rejected. This guide does not assert current capacity.
 The previous results archive is not required: the runner restores checksummed benchmark
 inputs from the committed archive, regenerates seed-2042 fresh puzzles, and verifies
 every ID against the specification before loading a model.
@@ -36,6 +40,11 @@ sbatch scripts/viability_matrix_bouchet.sbatch --stage 2 --reference runs/viabil
 
 Use the same GPU type and package environment; the runner checks these and initial
 adapter hashes across arms and the referenced first stage. A mismatch stops execution.
+Always supply `--stage 2 --reference ...` for the second stage: omitting those arguments
+runs stage 1 again. A stage-2 submission runs only A5–A7 and reads the completed stage-1
+results; it does not regenerate A0–A4. Use a new output directory after a failed job.
+Resuming an individual arm in an existing directory is not supported. Keep the failed
+directory for provenance and never combine its partial files with a new job's results.
 Each arm starts in a new process with the same seed. Its first complete batch profiles
 memory; failure stops the stage and retains logs and journals. There is no automatic
 retry, resume or batch-size change.
@@ -233,6 +242,8 @@ changes requiring their own discussion, not hidden additions to this matrix.
 
 ## Sources
 
+- [Slurm sbatch GPU requests](https://slurm.schedmd.com/sbatch.html#OPT_gpus):
+  GPU type/count syntax; available type names depend on the cluster configuration.
 - [Qwen3-1.7B model card](https://huggingface.co/Qwen/Qwen3-1.7B#best-practices):
   native thinking switch and recommended sampling recipes.
 - [Pinned TRL group-relative advantage calculation](https://github.com/huggingface/trl/blob/v0.18.2/trl/trainer/grpo_trainer.py#L1093-L1104):
