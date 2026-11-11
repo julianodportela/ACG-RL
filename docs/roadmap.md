@@ -54,9 +54,9 @@ The [implemented v3 pilot](solver-pilot-v3.md) uses one shared final-answer cont
 252 training puzzles, 36 dev puzzles and 72 final-test puzzles, with held-out structural
 families and balanced secret codes. The GPU preflight verified one effective update and
 identified duplicate thinking tags as a major source of zero rewards. The paired prompt
-check favored native thinking, and the ten-update pilot completed. The next step
-[continues its checkpoint to fifty updates](solver-pilot-extension.md), with evaluation
-at 25 and 50, using the native prompt and final-code correctness reward. The main
+check favored native thinking, and training continued from ten to fifty updates using
+the native prompt and final-code correctness reward. The next step is the
+[frozen base-versus-adapter final-test comparison](solver-final-test-v3.md). The main
 pilot includes intermediate dev evaluations, unchanged-checkpoint variability and no-clue
 controls. Final-test generation requires a separate explicit command after method choices
 are frozen. No auxiliary format reward or automatic 50% gate is added.

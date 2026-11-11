@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "experiment": "solver-pilot-v3-final-test",
+  "source_job": "32960877",
+  "checkpoint_step": 50,
+  "source_training_commit": "7d72580862b3d624886388d336b648777f691822",
+  "protocol_sha256": "f87f5cacb423fe78447926e5be443f7244c7863c07e29a24ef9828a8f6841930",
+  "dataset_manifest_sha256": "4cf27bdd41a47ef36958aade1dc19cdae4944010b4c6d04ff771cdb7c8693131",
+  "model": "Qwen/Qwen3-1.7B",
+  "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "adapter_tensor_sha256": "48b9f447f97f330e606649f7d5c456befbdb47eed9c2f255cfef9fb8ca88b4dd",
+  "protocol": {
+    "version": "solver-pilot-v3",
+    "enable_thinking": true,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_completion_length": 8192,
+    "evaluation_samples": 2,
+    "evaluation_seed": 144
+  },
+  "test_file_sha256": "9e03434ce650523e5bcfd190164e327a7cc98d245afb71153f37559d87ec37f8",
+  "test_puzzles": 72,
+  "test_structures": 6,
+  "adapter_files_sha256": {
+    "adapter_config.json": "cdf5657be48f84f9fb2e1f9be0f5afc084d711c22077fc21e6c75e212981d5d1",
+    "adapter_model.safetensors": "f0c5a7e3e4eb9fcbbebec6acff04d625ecc9a3548fb5569b74cded5d7e0f2ca2",
+    "pilot_identity.json": "9b708d0e68f39c01f707e1c6839e5a607e23c64904ec5fd9ee7adb923477b36b"
+  },
+  "comparison": "Pinned base versus selected update-50 adapter; matched prompt-local seeds and two responses per puzzle; zero optimizer updates."
+}

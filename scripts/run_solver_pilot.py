@@ -14,6 +14,11 @@ from acg_rl.comparison import MODEL_REVISION
 from acg_rl.data import digest
 from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot import metrics, prepare_data, save_json
+from acg_rl.pilot_final_test import (
+    snapshot_final_test,
+    validate_final_test,
+    write_final_test_report,
+)
 from acg_rl.pilot_prompt_check import prompt_arms, prompt_diagnostics
 from acg_rl.pilot_resume import (
     load_resume,
@@ -183,15 +188,33 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
             raise ValueError("Loaded adapter weights do not match the saved pilot identity")
         final = evaluate("test-adapter", splits["test"])
         require_complete(final)
+        selection = getattr(args, "final_test_selection", None)
+        base["evaluated_training_step"] = 0
+        final["evaluated_training_step"] = (
+            selection["specification"]["checkpoint_step"] if selection else None
+        )
+        for label, report in reports.items():
+            save_json(args.out / "eval" / label / "report.json", report)
+        save_json(args.out / "evaluation_index.json", reports)
+        if trainer.state.global_step != 0 or trainer.token_budget.snapshot()["sampled_completions"]:
+            raise RuntimeError("Final-test evaluation performed training work")
         summary = dict(
             status="completed",
             mode="final-test",
             optimizer_updates=0,
             final_tests_scored=True,
+            selection=selection,
+            protocol_sha256=protocol.sha256,
+            dataset_manifest_sha256=manifest_hash,
+            elapsed_seconds=time.monotonic() - started,
+            sampled_evaluation_tokens=sum(
+                report["metrics"]["completion_tokens"] for report in reports.values()
+            ),
             comparison=compare_reports(base, final),
             evaluations=reports,
         )
         save_json(args.out / "summary.json", summary)
+        write_final_test_report(args.out, summary)
         return summary
 
     selected = monitor[:4] if args.preflight else splits["dev"]
@@ -456,6 +479,7 @@ def main():
     parser.add_argument("--steps", type=int)
     parser.add_argument("--seed", type=int, choices=(44, 45), default=44)
     parser.add_argument("--adapter", type=Path)
+    parser.add_argument("--final-test-spec", type=Path)
     parser.add_argument("--resume-from", type=Path, help="Completed optimizer-boundary checkpoint")
     args = parser.parse_args()
     if args.config is None:
@@ -466,6 +490,8 @@ def main():
         LearningProtocol if config["protocol"]["version"] == "solver-pilot-v3" else SolverProtocol
     )
     protocol = protocol_type(**config["protocol"])
+    if args.final_test_spec and protocol.version != "solver-pilot-v3":
+        parser.error("The frozen final-test selection requires the v3 protocol")
     if args.prompt_check and protocol.version != "solver-pilot-v2":
         parser.error("The historical prompt comparison uses --config configs/solver-pilot-v2.json")
     if args.data_root is None:
@@ -488,6 +514,8 @@ def main():
         parser.error("--adapter is required only for explicit --final-test")
     if args.resume_from and not args.train:
         parser.error("--resume-from applies to --train")
+    if args.final_test_spec and not args.final_test:
+        parser.error("--final-test-spec applies to --final-test")
     if args.out.exists():
         parser.error("Use a fresh output directory; --resume-from reads an existing checkpoint")
     if args.max_seconds is None:
@@ -507,6 +535,13 @@ def main():
         parser.error(f"Preflight uses one update; this config allows 1–{declared_steps} updates")
     splits, monitor, manifest = prepare_data(args.data_root, protocol, config["data_seed"])
     manifest_hash = digest(args.data_root / "manifest.json")
+    args.final_test_selection = None
+    if args.final_test and protocol.version == "solver-pilot-v3":
+        if args.final_test_spec is None:
+            args.final_test_spec = ROOT / "configs/solver-final-test-v3.json"
+        args.final_test_selection = validate_final_test(
+            args.adapter, args.final_test_spec, protocol, config, args.data_root
+        )
     args.resume_state = (
         load_resume(args.resume_from, protocol, config, args.data_root, args.seed, args.steps)
         if args.resume_from
@@ -518,6 +553,10 @@ def main():
     for name in ("train.jsonl", "dev.jsonl", "test.jsonl", "manifest.json"):
         shutil.copyfile(args.data_root / name, inputs / name)
     shutil.copyfile(args.config, args.out / "experiment_config.json")
+    if args.final_test_selection:
+        args.adapter = snapshot_final_test(
+            args.adapter, args.final_test_spec, args.final_test_selection, args.out
+        )
     if args.resume_state is not None:
         stage_resume(args.resume_state, args.out)
     (args.out / "source_changes.patch").write_text(
@@ -555,6 +594,7 @@ def main():
             requested_optimizer_updates=0 if args.final_test or args.prompt_check else args.steps,
             max_seconds=args.max_seconds,
             final_test_requested=args.final_test,
+            final_test_selection=args.final_test_selection,
             final_tests_scored=False,
             mode=mode_name,
             prompt_check=prompt_plan,

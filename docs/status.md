@@ -10,9 +10,9 @@ adapter weights, and duplicate thinking tags explained five of seven zero-reward
 responses. The other two reached the token cap.
 The paired prompt check subsequently scored 13/16 with native thinking versus 6/16
 with explicit thinking instructions. These summary results selected the native prompt.
-The v3 ten-update pilot completed as job 32872235 on an H200. The next run continues its
-checkpoint to fifty total updates, with evaluation at 25 and 50. Explicit static-pilot
-resume is implemented and CPU-tested; the new GPU continuation remains to be validated.
+The v3 ten-update pilot completed as job 32872235 on an H200. Its continuation to fifty
+updates completed as job 32960877, validating explicit static-pilot resume. The next run
+compares the pinned base and selected update-50 adapter on the frozen final-test set.
 
 ## Assessment
 
@@ -41,7 +41,7 @@ Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**194 passing tests** in a CPU environment with training dependencies, including matrix
+**202 passing tests** in a CPU environment with training dependencies, including matrix
 planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
 contract, frozen structural allocation, live-evaluation/training orchestration and an
@@ -127,9 +127,8 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): continue the [v3 checkpoint to fifty updates](solver-pilot-extension.md)
-with the native prompt, final-answer scoring and intermediate dev
-evaluations. Near-50% sampled correctness is a heuristic rather than an eligibility
+Follow [the roadmap](roadmap.md): run the [frozen final-test comparison](solver-final-test-v3.md)
+using the selected update-50 adapter and pinned base. Near-50% sampled correctness is a heuristic rather than an eligibility
 gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
 Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
 Consolidating the newer run evidence supports this work. The [method guide](experiments.md)

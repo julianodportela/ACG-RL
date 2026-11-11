@@ -1,5 +1,8 @@
 # Continue the solver pilot to fifty total updates
 
+This continuation completed as job 32960877. The next step is the
+[frozen final-test comparison](solver-final-test-v3.md).
+
 The extension resumes the completed H200 run, job 32872235, at `checkpoint-10` and
 performs updates 11–50. It retains the v3 native prompt, final-answer scorer, frozen
 data, training seed 44, constant learning rate and GRPO settings. It evaluates the

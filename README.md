@@ -31,7 +31,8 @@ to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The fi
 screen, focused follow-up, inference matrix and one-update GRPO preflight have completed.
 The completed prompt check favored native thinking, with 13/16 correct responses versus
 6/16 under explicit thinking instructions. The ten-update ordinary-GRPO run completed.
-The next run continues its checkpoint to fifty total updates, with evaluation at 25 and 50.
+The fifty-update continuation also completed. The next run compares the frozen base
+and update-50 adapter on the reserved final-test set.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -78,6 +79,7 @@ freezes balanced structural holdouts and first validates one actual optimizer up
 | [Roadmap](docs/roadmap.md) | Immediate diagnostics and later research milestones |
 | [Ordinary GRPO learning pilot v3](docs/solver-pilot-v3.md) | Completed ten-update protocol and final-answer scoring |
 | [Solver pilot continuation](docs/solver-pilot-extension.md) | Resume update 10 and train to update 50 on H200/H100 |
+| [Frozen final-test comparison](docs/solver-final-test-v3.md) | Current base-versus-update-50 evaluation on the reserved test set |
 | [Ordinary GRPO pilot v2](docs/solver-pilot-v2.md) | Completed preflight and paired prompt check |
 | [Model viability matrix](docs/model-viability-matrix.md) | Completed inference comparisons and their original design |
 | [Focused calibration](docs/calibration-focused.md) | Protocol used by completed job 32720828 |

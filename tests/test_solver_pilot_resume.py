@@ -291,5 +291,14 @@ def test_real_grpo_resume_matches_uninterrupted_optimizer_rng_and_next_batches(t
                 assert torch.equal(before[key], after[key])
         restoration = json.loads((tmp_path / "continued/resume_restoration.json").read_text())
         assert restoration["rng_restored"] and restoration["next_batch_verified"]
+        from peft.utils.save_and_load import load_peft_weights, set_peft_model_state_dict
+
+        evaluator, _ = create(tmp_path / "evaluator", 4)
+        loaded = set_peft_model_state_dict(
+            evaluator.model, load_peft_weights(str(tmp_path / "full/checkpoint-4"), device="cpu")
+        )
+        assert not loaded.unexpected_keys
+        assert adapter_digest(evaluator.model) == adapter_digest(full.model)
+        assert evaluator.state.global_step == 0 and evaluator.optimizer is None
     finally:
         torch.set_num_threads(original_threads)

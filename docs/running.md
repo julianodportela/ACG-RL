@@ -4,8 +4,8 @@ This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-The next run [continues the v3 pilot to fifty total updates](solver-pilot-extension.md)
-from the completed update-10 checkpoint, with evaluation at updates 25 and 50. The guide
+The next run [compares the frozen base and update-50 adapter](solver-final-test-v3.md)
+on the untouched final-test set, with zero optimizer updates. The guide
 contains the measured-cost rationale and exact cluster command. The completed
 [viability matrix](model-viability-matrix.md), [focused follow-up](calibration-focused.md)
 and [initial screen](calibration.md) remain historical calibration protocols.

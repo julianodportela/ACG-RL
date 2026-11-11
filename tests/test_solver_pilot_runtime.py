@@ -358,6 +358,8 @@ def test_explicit_final_test_loads_only_identified_adapter(tmp_path, runtime, mo
     assert result["optimizer_updates"] == 0 and result["final_tests_scored"]
     assert set(result["evaluations"]) == {"test-base", "test-adapter"}
     assert result["comparison"]["complete"]
+    assert (out / "report.md").exists()
+    assert trainer.token_budget.snapshot()["sampled_completions"] == 0
 
 
 def test_prompt_check_pairs_samples_and_keeps_duplicate_closes_invalid(
