@@ -2,7 +2,8 @@
 # Learning command and allocation rationale: docs/solver-pilot-v3.md.
 # Main run requires --train --max-seconds N and an appropriate Slurm --time override.
 #SBATCH --job-name=acg-solver-pilot
-#SBATCH --gpus=l40s:1
+#SBATCH --partition=gpu_h200
+#SBATCH --gpus=h200:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=02:00:00

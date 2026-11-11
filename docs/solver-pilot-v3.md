@@ -10,18 +10,28 @@ native prompt for a bounded learning experiment.
 ```bash
 cd ~/ACG-RL
 git pull --ff-only
-sbatch --account=pi_ref4 --partition=gpu --time=12:00:00 \
+sbatch --account=pi_ref4 --partition=gpu_h200 --gpus=h200:1 --time=12:00:00 \
   scripts/solver_pilot_bouchet.sbatch --train --config configs/solver-pilot-v3.json \
   --max-seconds 39600
 ```
 
 This starts from the pinned Qwen3-1.7B base and requests ten actual GRPO optimizer
-updates. The allocation uses one L40S, four CPUs and 64 GB system RAM. GPU type is
-specified, and Slurm chooses an available hostname. Setup retains `unset PYTHONPATH`
+updates. Prefer H200 or H100 for future learning submissions. The launcher defaults to
+one H200, four CPUs and 64 GB system RAM. Slurm chooses an available hostname.
+For an H100 submission, override both the partition and GPU type:
+
+```bash
+sbatch --account=pi_ref4 --partition=gpu_h100 --gpus=h100:1 --time=12:00:00 \
+  scripts/solver_pilot_bouchet.sbatch --train --config configs/solver-pilot-v3.json \
+  --max-seconds 39600
+```
+
+Both choices measure a fresh baseline on the allocated GPU. Setup retains `unset PYTHONPATH`
 and the expandable CUDA allocator used in the completed preflight.
 
 The process budget is eleven hours inside a twelve-hour allocation. This is a
-conservative allocation based on observed costs. The earlier update took 904 seconds,
+conservative allocation based on L40S costs. H100/H200 runtime remains to be measured.
+The earlier update took 904 seconds,
 and 288 evaluation responses at the earlier two-response batching rate would take
 about 6.9 hours. Together that extrapolates to about 9.4 hours. The native prompt check
 ran faster, suggesting around five hours in total when extrapolated per response,

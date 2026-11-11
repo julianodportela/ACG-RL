@@ -14,7 +14,8 @@ truncated or rejected for a duplicate thinking close. The subsequent prompt chec
 
 ```bash
 git pull --ff-only
-sbatch --account=pi_ref4 --partition=gpu scripts/solver_pilot_bouchet.sbatch --prompt-check
+sbatch --account=pi_ref4 --partition=gpu --gpus=l40s:1 \
+  scripts/solver_pilot_bouchet.sbatch --prompt-check
 ```
 
 The two arms use the same pinned model, four dev puzzles from preflight, prompt-local
@@ -38,10 +39,13 @@ From the repository root, with a clean tracked checkout:
 
 ```bash
 git pull --ff-only
-sbatch --account=pi_ref4 --partition=gpu scripts/solver_pilot_bouchet.sbatch --preflight
+sbatch --account=pi_ref4 --partition=gpu --gpus=l40s:1 \
+  scripts/solver_pilot_bouchet.sbatch --preflight --config configs/solver-pilot-v2.json
 ```
 
-The launcher defaults to one L40S, four CPUs, 64 GB system RAM and a two-hour outer limit.
+The original run used one L40S, four CPUs, 64 GB system RAM and a two-hour outer limit.
+The commands here explicitly request L40S to reproduce that setup; the current launcher
+defaults to H200 for new experiments.
 The process uses a 90-minute budget checked between evaluation prompts and optimizer
 updates; a single generation/update may cross that boundary. The outer allocation leaves
 headroom for setup and such overshoot. This is a bounded diagnostic allocation, not a
@@ -138,8 +142,9 @@ submission. The runner requires an explicit process time limit for main training
 The command structure is:
 
 ```bash
-sbatch --account=pi_ref4 --partition=gpu --time=HH:MM:SS \
-  scripts/solver_pilot_bouchet.sbatch --train --steps 40 --max-seconds SECONDS
+sbatch --account=pi_ref4 --partition=gpu --gpus=l40s:1 --time=HH:MM:SS \
+  scripts/solver_pilot_bouchet.sbatch --train --config configs/solver-pilot-v2.json \
+  --steps 40 --max-seconds SECONDS
 ```
 
 Replace the time placeholders with measured-budget choices; they are intentionally not

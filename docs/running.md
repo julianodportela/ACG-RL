@@ -10,6 +10,11 @@ contains the measured-cost rationale and exact cluster command. The completed
 [viability matrix](model-viability-matrix.md), [focused follow-up](calibration-focused.md)
 and [initial screen](calibration.md) remain historical calibration protocols.
 
+Future learning runs prefer H200 and H100. The solver-pilot launcher defaults to
+`gpu_h200` with `h200:1`; an H100 submission overrides both with `--partition=gpu_h100`
+and `--gpus=h100:1`. Slurm selects the hostname. The [v3 guide](solver-pilot-v3.md)
+contains both commands.
+
 ## Local CPU setup
 
 Python 3.11+ is required. The locked environment used by CI is:
