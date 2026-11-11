@@ -11,7 +11,8 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
 | [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
 | [Isolated experiment record](isolated-experiments-2026-11-10.md) | Consolidated diagnostic results, evidence limits and decisions |
-| [Ordinary GRPO learning pilot v3](solver-pilot-v3.md) | Current ten-update learning run and final-answer reward contract |
+| [Solver pilot continuation](solver-pilot-extension.md) | Current run: resume checkpoint 10 and train to update 50 |
+| [Ordinary GRPO learning pilot v3](solver-pilot-v3.md) | Completed ten-update protocol and final-answer reward contract |
 | [Ordinary GRPO pilot v2](solver-pilot-v2.md) | Completed paired prompt check and GPU preflight |
 | [Calibration command](calibration.md) | Train-only sampled screen, no-clue controls and reserved confirmation |
 | [Focused calibration follow-up](calibration-focused.md) | Protocol used by completed job 32720828 to repeat the selected region on old and fresh puzzles |

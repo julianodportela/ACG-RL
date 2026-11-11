@@ -1,6 +1,6 @@
 # Project roadmap
 
-Updated November 10, 2026. [Status](status.md) records what exists and the evidence behind it.
+Updated November 11, 2026. [Status](status.md) records what exists and the evidence behind it.
 This page lists the next work; it does not record newly completed experiments.
 
 ## 1. Establish a useful task and generation protocol
@@ -54,8 +54,9 @@ The [implemented v3 pilot](solver-pilot-v3.md) uses one shared final-answer cont
 252 training puzzles, 36 dev puzzles and 72 final-test puzzles, with held-out structural
 families and balanced secret codes. The GPU preflight verified one effective update and
 identified duplicate thinking tags as a major source of zero rewards. The paired prompt
-check favored native thinking. The next step is ten ordinary-GRPO updates using the native
-prompt and final-code correctness reward, with evaluation at update five. The main
+check favored native thinking, and the ten-update pilot completed. The next step
+[continues its checkpoint to fifty updates](solver-pilot-extension.md), with evaluation
+at 25 and 50, using the native prompt and final-code correctness reward. The main
 pilot includes intermediate dev evaluations, unchanged-checkpoint variability and no-clue
 controls. Final-test generation requires a separate explicit command after method choices
 are frozen. No auxiliary format reward or automatic 50% gate is added.
@@ -112,8 +113,9 @@ starting task/protocol or be mistaken for evidence that the solver learns.
 
 ## Later work
 
-Automatic resume must restore the model, optimizer, scheduler, selector, task-source RNG,
-cost ledger and report/checkpoint lineage together. Saved checkpoints alone do not provide it.
+Adaptive-controller resume must restore the model, optimizer, scheduler, selector,
+task-source RNG, cost ledger and report/checkpoint lineage together. The static v3 pilot
+supports explicit checkpoint continuation within its documented scope.
 Other task families, cross-task transfer and existing-dataset selection are conditional
 extensions after the Mastermind results justify further study.
 

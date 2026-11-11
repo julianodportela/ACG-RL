@@ -15,6 +15,12 @@ from acg_rl.data import digest
 from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot import metrics, prepare_data, save_json
 from acg_rl.pilot_prompt_check import prompt_arms, prompt_diagnostics
+from acg_rl.pilot_resume import (
+    load_resume,
+    stage_resume,
+    verify_environment,
+    verify_restored_trainer,
+)
 from acg_rl.pilot_runtime import adapter_digest, compare_reports, evaluate_live, unchanged_control
 from acg_rl.protocol import SolverProtocol
 from acg_rl.training import build_trainer, summarize_rollouts
@@ -42,6 +48,8 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
 
     started = time.monotonic()
     deadline = started + args.max_seconds
+    resume = getattr(args, "resume_state", None)
+    start_step = resume.step if resume else 0
     training_args = SimpleNamespace(
         out=args.out,
         data=args.out / "inputs/train.jsonl",
@@ -56,15 +64,24 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         top_p=protocol.top_p,
         top_k=protocol.top_k,
     )
-    trainer, tokenizer = build_trainer(training_args, splits["train"], protocol=protocol)
+    trainer_options = dict(protocol=protocol)
+    if resume is not None:
+        trainer_options["resume"] = resume
+    trainer, tokenizer = build_trainer(training_args, splits["train"], **trainer_options)
     if (
         json.loads((args.out / "run_config.json").read_text())["resolved_revision"]
         != config["revision"]
     ):
         raise RuntimeError("Pinned model revision mismatch")
-    initial_hash = adapter_digest(trainer.model)
-    reports = {}
-    updates = []
+    initial_hash = (
+        resume.identity["adapter_tensor_sha256"] if resume else adapter_digest(trainer.model)
+    )
+    reports = json.loads((args.out / "evaluation_index.json").read_text()) if resume else {}
+    inherited_labels = set(reports)
+    inherited_cost = trainer.token_budget.snapshot() if resume else None
+    updates = read_rows(args.out / "optimizer_updates.jsonl") if resume else []
+    if resume is not None:
+        verify_environment(resume, json.loads((args.out / "run_config.json").read_text()))
 
     def evaluate(label, tasks, condition="clues", scoring_protocol=protocol):
         print(f"Starting {label}; optimizer step {trainer.state.global_step}", flush=True)
@@ -179,9 +196,11 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
 
     selected = monitor[:4] if args.preflight else splits["dev"]
     control_tasks = selected if args.preflight else monitor
-    base = evaluate("baseline", selected)
+    base = reports["baseline"] if resume else evaluate("baseline", selected)
     require_complete(base)
-    control = evaluate("unchanged-control", control_tasks)
+    control = (
+        reports["unchanged-control"] if resume else evaluate("unchanged-control", control_tasks)
+    )
     require_complete(control)
     # Subset the full baseline without regenerating it. Per-prompt seeds and
     # fixed prompt-local batching make this a valid repeat comparison.
@@ -199,10 +218,14 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
     }
     control_result = unchanged_control(subset_report, control, baseline_rows, control_rows)
     save_json(args.out / "unchanged_control.json", control_result)
-    if not args.preflight:
+    if not args.preflight and resume is None:
         require_complete(evaluate("baseline-no-clues", monitor, "no_clues"))
 
     class PilotCallback(TrainerCallback):
+        def on_train_begin(self, trainer_args, state, control, **kwargs):
+            if resume is not None:
+                verify_restored_trainer(trainer, resume, args.out)
+
         def on_step_end(self, trainer_args, state, control, **kwargs):
             model_hash = adapter_digest(trainer.model)
             update = dict(
@@ -244,10 +267,13 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         raise RuntimeError(
             "No runtime remains after baseline/control evaluations; no training started"
         )
-    print(f"Starting actual GRPO training: {args.steps} optimizer updates requested", flush=True)
+    print(f"Starting actual GRPO training: updates {start_step + 1}–{args.steps}", flush=True)
     train_started = time.monotonic()
     try:
-        trainer.train()
+        if resume is None:
+            trainer.train()
+        else:
+            trainer.train(resume_from_checkpoint=str(args.out / "resume_checkpoint"))
     except BaseException:
         # Generated but unconsumed responses still count as incurred training cost.
         save_json(args.out / "partial_training_cost.json", trainer.token_budget.snapshot())
@@ -281,6 +307,9 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         dataset_manifest_sha256=manifest_hash,
         requested_optimizer_updates=args.steps,
         optimizer_updates=trainer.state.global_step,
+        start_optimizer_step=start_step,
+        new_optimizer_updates=trainer.state.global_step - start_step,
+        resume=resume.metadata() if resume else None,
         adapter_changed=changed,
         optimizer_state_entries=optimizer_entries,
         mechanics_verified=effective,
@@ -297,12 +326,27 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         - sum(
             report["elapsed_seconds"]
             for label, report in reports.items()
-            if label.startswith("step-")
+            if label.startswith("step-") and label not in inherited_labels
         ),
         elapsed_seconds=time.monotonic() - started,
         sampled_evaluation_tokens=sum(
-            r["metrics"].get("completion_tokens", 0) for r in reports.values()
+            r["metrics"].get("completion_tokens", 0)
+            for label, r in reports.items()
+            if label not in inherited_labels
         ),
+        inherited_evaluation_tokens=sum(
+            reports[label]["metrics"].get("completion_tokens", 0) for label in inherited_labels
+        ),
+        new_training_cost={
+            key: cost[key] - inherited_cost[key]
+            for key in (
+                "sampled_completion_tokens",
+                "optimizer_completion_tokens",
+                "sampled_completions",
+            )
+        }
+        if inherited_cost
+        else cost,
         comparison=compare_reports(base, final),
         unchanged_control=control_result,
         evaluations=reports,
@@ -412,6 +456,7 @@ def main():
     parser.add_argument("--steps", type=int)
     parser.add_argument("--seed", type=int, choices=(44, 45), default=44)
     parser.add_argument("--adapter", type=Path)
+    parser.add_argument("--resume-from", type=Path, help="Completed optimizer-boundary checkpoint")
     args = parser.parse_args()
     if args.config is None:
         version = "v2" if args.prompt_check else "v3"
@@ -428,8 +473,8 @@ def main():
     if config["model"] != "Qwen/Qwen3-1.7B" or config["revision"] != MODEL_REVISION:
         parser.error("Use the pinned model for this pilot")
     declared_steps = config["optimizer_updates"]
-    if config["lr_scheduler_type"] != "constant" or not 1 <= declared_steps <= 40:
-        parser.error("Use a declared constant-LR pilot with 1–40 optimizer updates")
+    if config["lr_scheduler_type"] != "constant" or declared_steps < 1:
+        parser.error("Use a declared constant-LR pilot with a positive total update count")
     if (
         config["max_training_completion_tokens"]
         != declared_steps * 16 * protocol.max_completion_length
@@ -441,8 +486,10 @@ def main():
         parser.error("Intermediate evaluation steps must be ordered within the declared run")
     if args.final_test != (args.adapter is not None):
         parser.error("--adapter is required only for explicit --final-test")
+    if args.resume_from and not args.train:
+        parser.error("--resume-from applies to --train")
     if args.out.exists():
-        parser.error("Use a fresh output directory; automatic resume is not implemented")
+        parser.error("Use a fresh output directory; --resume-from reads an existing checkpoint")
     if args.max_seconds is None:
         if not (args.preflight or args.prompt_check or args.prepare_only):
             parser.error("Set --max-seconds after reviewing preflight timings")
@@ -460,12 +507,19 @@ def main():
         parser.error(f"Preflight uses one update; this config allows 1–{declared_steps} updates")
     splits, monitor, manifest = prepare_data(args.data_root, protocol, config["data_seed"])
     manifest_hash = digest(args.data_root / "manifest.json")
+    args.resume_state = (
+        load_resume(args.resume_from, protocol, config, args.data_root, args.seed, args.steps)
+        if args.resume_from
+        else None
+    )
     args.out.mkdir(parents=True)
     inputs = args.out / "inputs"
     inputs.mkdir()
     for name in ("train.jsonl", "dev.jsonl", "test.jsonl", "manifest.json"):
         shutil.copyfile(args.data_root / name, inputs / name)
     shutil.copyfile(args.config, args.out / "experiment_config.json")
+    if args.resume_state is not None:
+        stage_resume(args.resume_state, args.out)
     (args.out / "source_changes.patch").write_text(
         subprocess.check_output(
             ["git", "diff", "HEAD", "--", "src", "scripts", "configs", "uv.lock"], text=True
@@ -504,6 +558,7 @@ def main():
             final_tests_scored=False,
             mode=mode_name,
             prompt_check=prompt_plan,
+            resume=args.resume_state.metadata() if args.resume_state else None,
             git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             git_status=subprocess.check_output(["git", "status", "--porcelain"], text=True),
             source_sha256={

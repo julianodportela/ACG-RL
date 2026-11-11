@@ -30,8 +30,8 @@ Status reviewed **November 10, 2026**. The integrated experiment implementation 
 to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
 screen, focused follow-up, inference matrix and one-update GRPO preflight have completed.
 The completed prompt check favored native thinking, with 13/16 correct responses versus
-6/16 under explicit thinking instructions. The next run is a ten-update ordinary-GRPO
-learning experiment with final-answer rewards and evaluation at update five.
+6/16 under explicit thinking instructions. The ten-update ordinary-GRPO run completed.
+The next run continues its checkpoint to fifty total updates, with evaluation at 25 and 50.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -76,7 +76,8 @@ freezes balanced structural holdouts and first validates one actual optimizer up
 | [Project status](docs/status.md) | What exists, what has been recorded, and what remains unproven |
 | [Method and experiment design](docs/experiments.md) | Selector, solver, data splits, baselines, and comparison rules |
 | [Roadmap](docs/roadmap.md) | Immediate diagnostics and later research milestones |
-| [Ordinary GRPO learning pilot v3](docs/solver-pilot-v3.md) | Current ten-update run, final-answer scoring and cluster command |
+| [Ordinary GRPO learning pilot v3](docs/solver-pilot-v3.md) | Completed ten-update protocol and final-answer scoring |
+| [Solver pilot continuation](docs/solver-pilot-extension.md) | Resume update 10 and train to update 50 on H200/H100 |
 | [Ordinary GRPO pilot v2](docs/solver-pilot-v2.md) | Completed preflight and paired prompt check |
 | [Model viability matrix](docs/model-viability-matrix.md) | Completed inference comparisons and their original design |
 | [Focused calibration](docs/calibration-focused.md) | Protocol used by completed job 32720828 |

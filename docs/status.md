@@ -1,6 +1,6 @@
 # Project status and evidence
 
-Updated **November 10, 2026**. Implementation baseline: the integrated experiment code merged
+Updated **November 11, 2026**. Implementation baseline: the integrated experiment code merged
 to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.
 The inference matrix completed through native-thinking arm A7 in job 32806933. The
@@ -10,8 +10,9 @@ adapter weights, and duplicate thinking tags explained five of seven zero-reward
 responses. The other two reached the token cap.
 The paired prompt check subsequently scored 13/16 with native thinking versus 6/16
 with explicit thinking instructions. These summary results selected the native prompt.
-The v3 ten-update learning pilot is implemented and CPU-tested; its GPU trajectory
-remains to be measured.
+The v3 ten-update pilot completed as job 32872235 on an H200. The next run continues its
+checkpoint to fifty total updates, with evaluation at 25 and 50. Explicit static-pilot
+resume is implemented and CPU-tested; the new GPU continuation remains to be validated.
 
 ## Assessment
 
@@ -33,16 +34,19 @@ unestablished. The project is at the diagnosis and controlled-replication stage.
 | Current-checkpoint evaluation | Live-model evaluation in the controller; `evaluate_checkpoint.py` | Older `evaluate_bouchet.py` is a base-only session launcher |
 | Uniform/joint orchestration and audits | `run_joint_comparison.py`, `audit_curriculum_run.py` | Newer raw run artifacts are not in the committed bundles |
 | Independent/scalar selectors | `selectors.py` | Independent is accepted by the controller; scalar is a fixed proxy outside that entrypoint |
-| Ordinary-GRPO pilot v2 | `protocol.py`, `pilot.py`, `pilot_runtime.py`, `run_solver_pilot.py` | CPU/mocked integration validated; real optimizer efficacy and held-out learning still require GPU execution |
+| Ordinary-GRPO pilot v3 | `learning_protocol.py`, `pilot.py`, `pilot_runtime.py`, `run_solver_pilot.py` | Ten-update GPU run verified; stronger and repeated held-out learning evidence remains pending |
+| Static v3 checkpoint continuation | `pilot_resume.py`, `run_solver_pilot.py` | Single GPU, completed generation batches and first sampler epoch; adaptive-controller resume remains separate |
 
 Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**185 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+**194 passing tests** in a CPU environment with training dependencies, including matrix
+planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
-contract, frozen structural allocation and isolated live-evaluation/training orchestration.
-See [the pilot guide](solver-pilot-v2.md).
+contract, frozen structural allocation, live-evaluation/training orchestration and an
+actual tiny-model GRPO checkpoint-continuation comparison. The dev-only suite skips
+the optional real training test. See [the continuation guide](solver-pilot-extension.md).
 CPU and mocked tests do not rerun GPU training.
 
 ## Experiment history
@@ -123,7 +127,7 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): run the ten-update [learning pilot v3](solver-pilot-v3.md)
+Follow [the roadmap](roadmap.md): continue the [v3 checkpoint to fifty updates](solver-pilot-extension.md)
 with the native prompt, final-answer scoring and intermediate dev
 evaluations. Near-50% sampled correctness is a heuristic rather than an eligibility
 gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.

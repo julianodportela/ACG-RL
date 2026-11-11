@@ -1,5 +1,8 @@
 # Ten-update ordinary GRPO learning experiment
 
+The ten-update run completed as job 32872235. The next learning experiment
+[continues its checkpoint to fifty total updates](solver-pilot-extension.md).
+
 The native-thinking prompt scored 13/16 on the four-puzzle prompt check, with zero
 duplicate thinking closes. The explicit-thinking prompt scored 6/16, or 8/16 when
 diagnostically repairing redundant closes. This development comparison selected the
@@ -112,7 +115,8 @@ evaluation. `summary.json` includes paired baseline/final and step-five changes,
 no-clue controls, unchanged-checkpoint variability, training reward groups, adapter
 changes and separate token/time costs. Raw responses remain available for independent
 rescoring. Interrupted/incomplete outputs retain their status and partial reports.
-Automatic interrupted-run resume remains unimplemented.
+Explicit checkpoint continuation is available through `--resume-from`; see the
+[extension guide](solver-pilot-extension.md) for its supported scope and validation.
 
 The revised scorer was checked against the saved preflight responses. It scored
 14/16 training responses, 6/8 baseline dev responses and 7/8 final dev responses.

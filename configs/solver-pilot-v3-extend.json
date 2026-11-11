@@ -1,0 +1,23 @@
+{
+  "experiment": "ordinary-grpo-solver-pilot-v3-extension",
+  "model": "Qwen/Qwen3-1.7B",
+  "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "data_seed": 3042,
+  "training_seed": 44,
+  "optimizer_updates": 50,
+  "max_training_completion_tokens": 6553600,
+  "evaluation_steps": [
+    25
+  ],
+  "lr_scheduler_type": "constant",
+  "protocol": {
+    "version": "solver-pilot-v3",
+    "enable_thinking": true,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "max_completion_length": 8192,
+    "evaluation_samples": 2,
+    "evaluation_seed": 144
+  }
+}

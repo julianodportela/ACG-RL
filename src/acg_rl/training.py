@@ -127,7 +127,7 @@ def online_training_examples(inputs, task_source, tokenizer):
     return [row for row in training_examples(fresh, tokenizer) for _ in range(4)]
 
 
-def build_trainer(args, tasks, task_source=None, protocol=None):
+def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
     import torch
     from datasets import Dataset
     from peft import LoraConfig
@@ -184,7 +184,7 @@ def build_trainer(args, tasks, task_source=None, protocol=None):
         num_iterations=1,
         **settings,
     )
-    budget = TokenBudget(args.target_completion_tokens)
+    budget = resume.budget if resume is not None else TokenBudget(args.target_completion_tokens)
 
     def event(name, **values):
         if protocol is not None:
@@ -215,7 +215,18 @@ def build_trainer(args, tasks, task_source=None, protocol=None):
     class AuditedGRPOTrainer(GRPOTrainer):
         rollout_calls = 0
 
+        def _load_rng_state(self, checkpoint):
+            super()._load_rng_state(checkpoint)
+            if resume is not None:
+                from acg_rl.pilot_resume import mark_rng_restored
+
+                mark_rng_restored(self, args.out)
+
         def _generate_and_score_completions(self, inputs):
+            if resume is not None and not self.resume_batch_verified:
+                from acg_rl.pilot_resume import verify_resume_batch
+
+                verify_resume_batch(self, inputs, args.out)
             event("training_generation_start", step=self.state.global_step, responses=len(inputs))
             if task_source is not None:
                 inputs = online_training_examples(inputs, task_source, tokenizer)
@@ -316,6 +327,10 @@ def build_trainer(args, tasks, task_source=None, protocol=None):
         ),
     )
     trainer.token_budget = budget
+    if resume is not None:
+        from acg_rl.pilot_resume import configure_trainer_resume
+
+        configure_trainer_resume(trainer, resume)
     if trainer.accelerator.num_processes != 1:
         raise ValueError("This audited starter supports single-GPU runs only")
     # Transformers 4.57 otherwise replaces global-default-valued TRL settings

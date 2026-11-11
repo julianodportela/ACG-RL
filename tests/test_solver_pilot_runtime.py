@@ -405,3 +405,152 @@ def test_prompt_check_pairs_samples_and_keeps_duplicate_closes_invalid(
     assert native["diagnostics"]["strict_correct"] == 16
     assert native["diagnostics"]["repeated_thinking_closes"] == 0
     assert explicit["report"]["protocol_sha256"] != native["report"]["protocol_sha256"]
+
+
+def test_continuation_runs_updates_eleven_to_fifty_and_reuses_evaluations(
+    tmp_path, runtime, monkeypatch
+):
+    protocol = LearningProtocol()
+    splits, monitor, _ = prepare_data(tmp_path / "data", protocol)
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "resume_checkpoint").mkdir()
+    trainer = make_trainer()
+    reports = {}
+    for label, tasks, condition in (
+        ("baseline", splits["dev"], "clues"),
+        ("unchanged-control", monitor, "clues"),
+        ("baseline-no-clues", monitor, "no_clues"),
+    ):
+        reports[label] = evaluate_live(
+            trainer, Tokenizer(), protocol, tasks, out / "eval" / label, condition=condition
+        )
+    save_json(out / "evaluation_index.json", reports)
+    trainer.token_budget = TokenBudget(50 * 16 * 8192)
+    history = []
+
+    def append_batch(step):
+        rows = []
+        for i, task in enumerate(splits["train"][(step - 1) * 4 : step * 4]):
+            for sample in range(4):
+                text = (
+                    f"<answer>{' '.join(map(str, task.answer))}</answer>"
+                    if sample < 2
+                    else "invalid"
+                )
+                rows.append(
+                    dict(
+                        group_id=f"{step - 1}:{i}",
+                        task_id=task.id,
+                        optimizer_step=step - 1,
+                        config_key=task.config.key,
+                        input_tokens=10,
+                        output_tokens=2,
+                        token_limit_hit=False,
+                        eos_observed=True,
+                        advantage=(0.5 if sample < 2 else -0.5) / (math.sqrt(1 / 3) + 1e-4),
+                        **protocol.score(text, task.answer, task.config),
+                    )
+                )
+        ids = trainer.token_budget.record_generation(rows)
+        with (out / "rollouts.jsonl").open("a") as stream:
+            for row, index in zip(rows, ids, strict=True):
+                stream.write(json.dumps(dict(row, rollout_id=index)) + "\n")
+        trainer.token_budget.record_consumption(ids, 160, 32)
+        trainer.token_budget.finish_step(step)
+        trainer.model.parameter.value = step
+
+    for step in range(1, 11):
+        append_batch(step)
+        history.append(
+            dict(
+                step=step,
+                adapter_tensor_sha256=adapter_digest(trainer.model),
+                differs_from_previous=True,
+            )
+        )
+    (out / "optimizer_updates.jsonl").write_text("".join(json.dumps(row) + "\n" for row in history))
+    environment = dict(
+        resolved_revision="pinned",
+        model="Qwen/Qwen3-1.7B",
+        seed=44,
+        packages={},
+        sampling={},
+        dtype="fake",
+        grpo_config={},
+    )
+    resume = SimpleNamespace(
+        step=10,
+        identity=dict(adapter_tensor_sha256=adapter_digest(trainer.model)),
+        environment=environment,
+        metadata=lambda: dict(start_step=10),
+    )
+    args = SimpleNamespace(
+        out=out,
+        seed=44,
+        steps=50,
+        max_seconds=300,
+        preflight=False,
+        prompt_check=False,
+        final_test=False,
+        resume_state=resume,
+    )
+    trainer.optimizer = SimpleNamespace(state={0: {"step": 10}})
+    trainer.lr_scheduler = SimpleNamespace(last_epoch=10)
+    trainer._step = 40
+    trainer.state.log_history = []
+    callbacks, generated_evaluations = [], []
+    trainer.add_callback = callbacks.append
+    trainer.save_model = lambda folder: Path(folder).mkdir(parents=True)
+    trainer.save_state = lambda: None
+
+    def train(resume_from_checkpoint):
+        assert Path(resume_from_checkpoint) == out / "resume_checkpoint"
+        trainer.state.global_step = 10
+        control = SimpleNamespace(should_save=False, should_training_stop=False)
+        for callback in callbacks:
+            callback.on_train_begin(None, trainer.state, control)
+        for step in range(11, 51):
+            append_batch(step)
+            trainer.state.global_step = trainer.optimizer.state[0]["step"] = step
+            trainer.lr_scheduler.last_epoch = step
+            trainer._step += 4
+            control = SimpleNamespace(should_save=step == 50, should_training_stop=False)
+            for callback in callbacks:
+                callback.on_step_end(None, trainer.state, control)
+            if control.should_save:
+                (out / f"checkpoint-{step}").mkdir()
+                for callback in callbacks:
+                    callback.on_save(None, trainer.state, control)
+
+    trainer.train = train
+
+    def build(training_args, tasks, protocol, resume):
+        assert training_args.steps == 50
+        save_json(out / "run_config.json", environment)
+        return trainer, Tokenizer()
+
+    def evaluate(*args, **kwargs):
+        generated_evaluations.append(args[4].name)
+        return evaluate_live(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "build_trainer", build)
+    monkeypatch.setattr(runner, "evaluate_live", evaluate)
+    summary = runner.run_gpu(
+        args,
+        dict(environment, revision="pinned", evaluation_steps=[25]),
+        protocol,
+        splits,
+        monitor,
+        "manifest",
+    )
+    assert summary["status"] == "completed"
+    assert summary["start_optimizer_step"] == 10 and summary["new_optimizer_updates"] == 40
+    assert summary["optimizer_updates"] == 50
+    assert summary["training_cost"]["sampled_completions"] == 800
+    assert summary["new_training_cost"]["sampled_completion_tokens"] == 40 * 32
+    assert summary["sampled_evaluation_tokens"] == 288
+    assert summary["inherited_evaluation_tokens"] == 288
+    assert generated_evaluations == ["step-25", "final", "final-no-clues"]
+    assert (out / "checkpoint-25/pilot_identity.json").exists()
+    assert (out / "checkpoint-50/pilot_identity.json").exists()
