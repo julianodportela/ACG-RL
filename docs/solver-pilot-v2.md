@@ -1,9 +1,14 @@
 # Ordinary GRPO solver pilot, version 2
 
+This page records the completed preflight and prompt-check protocol. The current
+learning experiment is [the ten-update pilot v3](solver-pilot-v3.md). Historical v2
+preflight/training commands require `--config configs/solver-pilot-v2.json` now that
+the runner defaults to v3 for learning. `--prompt-check` selects its historical v2 config.
+
 The one-update GPU preflight completed on an L40S in job 32830003. Its four training
 groups included three mixed-reward groups, with all seven zero-reward samples either
-truncated or rejected for a duplicate thinking close. The next submission is a paired
-prompt check before committing compute to the learning run.
+truncated or rejected for a duplicate thinking close. The subsequent prompt check scored
+13/16 for native thinking versus 6/16 for explicit thinking instructions.
 
 ## Paired prompt check
 

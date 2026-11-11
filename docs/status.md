@@ -8,6 +8,10 @@ The inference matrix completed through native-thinking arm A7 in job 32806933. T
 structural holdouts and a completed GPU preflight (job 32830003). The update changed
 adapter weights, and duplicate thinking tags explained five of seven zero-reward training
 responses. The other two reached the token cap.
+The paired prompt check subsequently scored 13/16 with native thinking versus 6/16
+with explicit thinking instructions. These summary results selected the native prompt.
+The v3 ten-update learning pilot is implemented and CPU-tested; its GPU trajectory
+remains to be measured.
 
 ## Assessment
 
@@ -35,7 +39,7 @@ Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**167 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+**185 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
 contract, frozen structural allocation and isolated live-evaluation/training orchestration.
 See [the pilot guide](solver-pilot-v2.md).
@@ -119,8 +123,8 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): compare the prompts on the same development puzzles,
-then select a protocol and budget for a bounded ordinary-GRPO learning pilot with intermediate dev
+Follow [the roadmap](roadmap.md): run the ten-update [learning pilot v3](solver-pilot-v3.md)
+with the native prompt, final-answer scoring and intermediate dev
 evaluations. Near-50% sampled correctness is a heuristic rather than an eligibility
 gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
 Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.

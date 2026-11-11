@@ -219,6 +219,7 @@ def metrics(rows):
     if not rows:
         return dict(completions=0)
     valid = sum(r["format_valid"] for r in rows)
+    parseable = sum(r.get("answer_parseable", r["format_valid"]) for r in rows)
     correct = int(sum(r["reward"] for r in rows))
     per_task = defaultdict(list)
     for row in rows:
@@ -228,8 +229,13 @@ def metrics(rows):
         puzzles=len(per_task),
         correct=correct,
         correct_and_valid_rate=correct / len(rows),
+        final_answer_accuracy=correct / len(rows),
         format_valid_rate=valid / len(rows),
-        accuracy_given_parseable=correct / valid if valid else None,
+        answer_parseable_rate=parseable / len(rows),
+        accuracy_given_parseable=correct / parseable if parseable else None,
+        valid_wrong_answers=sum(
+            r.get("answer_parseable", r["format_valid"]) and not r["reward"] for r in rows
+        ),
         thinking_closed_rate=sum(r["thinking_closed"] for r in rows) / len(rows),
         token_limit_rate=sum(r["token_limit_hit"] for r in rows) / len(rows),
         eos_rate=sum(r["eos_observed"] for r in rows) / len(rows),
@@ -238,7 +244,9 @@ def metrics(rows):
         per_prompt_accuracy={k: sum(v) / len(v) for k, v in sorted(per_task.items())},
         output_code_counts=dict(
             Counter(
-                " ".join(map(str, r["parsed_final_code"])) if r["format_valid"] else "invalid"
+                " ".join(map(str, r["parsed_final_code"]))
+                if r.get("answer_parseable", r["format_valid"])
+                else "invalid"
                 for r in rows
             )
         ),

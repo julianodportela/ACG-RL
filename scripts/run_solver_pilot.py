@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 from acg_rl.comparison import MODEL_REVISION
 from acg_rl.data import digest
+from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot import metrics, prepare_data, save_json
 from acg_rl.pilot_prompt_check import prompt_arms, prompt_diagnostics
 from acg_rl.pilot_runtime import adapter_digest, compare_reports, evaluate_live, unchanged_control
@@ -274,6 +275,7 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
     summary = dict(
         status="completed" if step_complete and eval_complete and effective else "incomplete",
         mode="preflight" if args.preflight else "train",
+        final_tests_scored=False,
         protocol=asdict(protocol),
         protocol_sha256=protocol.sha256,
         dataset_manifest_sha256=manifest_hash,
@@ -304,6 +306,11 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         comparison=compare_reports(base, final),
         unchanged_control=control_result,
         evaluations=reports,
+        intermediate_comparisons={
+            label: compare_reports(subset_report, report)
+            for label, report in reports.items()
+            if label.startswith("step-")
+        },
         log_history=trainer.state.log_history,
         note="No automatic learning pass/fail threshold. Step/token/time limits and actual "
         "update efficacy are reported separately. No-update variability and format gains "
@@ -314,9 +321,15 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
         eval_time = sum(r["elapsed_seconds"] for r in reports.values()) / max(
             1, sum(r["metrics"]["completions"] for r in reports.values())
         )
+        planned_steps = config.get("optimizer_updates", args.steps)
+        planned_evaluations = protocol.evaluation_samples * (
+            2 * len(splits["dev"]) + (3 + len(config["evaluation_steps"])) * len(monitor)
+        )
         summary["planning_estimate"] = dict(
-            forty_updates_seconds=updates_time * 40,
-            pilot_324_eval_responses_seconds=eval_time * 324,
+            optimizer_updates=planned_steps,
+            training_seconds=updates_time * planned_steps,
+            evaluation_completions=planned_evaluations,
+            evaluation_seconds=eval_time * planned_evaluations,
             note="One-update extrapolation only; later lengths, backward compute "
             "and memory may vary. "
             "Choose declared time and update limits before the main submission.",
@@ -346,14 +359,40 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
             else None,
         )
     save_json(args.out / "summary.json", summary)
+    lines = [
+        f"# Ordinary GRPO {summary['mode']}",
+        "",
+        f"Status: {summary['status']}. Protocol: {protocol.version}.",
+        "",
+        f"Optimizer updates: {trainer.state.global_step}/{args.steps}. Adapter changed: {changed}.",
+        "",
+        "| Evaluation | Step | Final accuracy | Answer parseable | Strict format | Cap hits |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for label, report in reports.items():
+        values = report["metrics"]
+        rates = " | ".join(
+            f"{values[key]:.1%}" if key in values else "pending"
+            for key in (
+                "final_answer_accuracy",
+                "answer_parseable_rate",
+                "format_valid_rate",
+                "token_limit_rate",
+            )
+        )
+        lines.append(f"| {label} | {report['checkpoint_step']} | {rates} |")
+    evaluation_note = (
+        "Preflight evaluations use four fixed dev puzzles. "
+        if args.preflight
+        else "Baseline/final use full dev; intermediate checks and controls "
+        "use the monitoring subset. "
+    )
     (args.out / "report.md").write_text(
-        f"# Ordinary GRPO {summary['mode']}\n\nStatus: {summary['status']}\n\n"
-        f"Optimizer updates: {trainer.state.global_step}/{args.steps}. "
-        f"Adapter changed: {changed}.\n\n"
-        f"Dev correct-and-valid: {base['metrics'].get('correct_and_valid_rate')} before, "
-        f"{final['metrics'].get('correct_and_valid_rate')} after.\n\n"
-        "See summary.json for separate formatting, truncation, no-update controls, "
-        "per-structure comparisons, training/evaluation costs and limitations.\n"
+        "\n".join(lines)
+        + "\n\n"
+        + evaluation_note
+        + "Summary.json contains paired comparisons on matching puzzles, "
+        "raw evaluation metrics and training/evaluation costs.\n"
     )
     return summary
 
@@ -366,24 +405,40 @@ def main():
     mode.add_argument("--train", action="store_true")
     mode.add_argument("--final-test", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--data-root", type=Path, default=ROOT / "data/solver-pilot-v2")
-    parser.add_argument("--config", type=Path, default=ROOT / "configs/solver-pilot-v2.json")
+    parser.add_argument("--data-root", type=Path)
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--max-seconds", type=int)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--seed", type=int, choices=(44, 45), default=44)
     parser.add_argument("--adapter", type=Path)
     args = parser.parse_args()
+    if args.config is None:
+        version = "v2" if args.prompt_check else "v3"
+        args.config = ROOT / f"configs/solver-pilot-{version}.json"
     config = json.loads(args.config.read_text())
-    protocol = SolverProtocol(**config["protocol"])
+    protocol_type = (
+        LearningProtocol if config["protocol"]["version"] == "solver-pilot-v3" else SolverProtocol
+    )
+    protocol = protocol_type(**config["protocol"])
+    if args.prompt_check and protocol.version != "solver-pilot-v2":
+        parser.error("The historical prompt comparison uses --config configs/solver-pilot-v2.json")
+    if args.data_root is None:
+        args.data_root = ROOT / "data" / protocol.version
     if config["model"] != "Qwen/Qwen3-1.7B" or config["revision"] != MODEL_REVISION:
         parser.error("Use the pinned model for this pilot")
-    if config["lr_scheduler_type"] != "constant" or config["optimizer_updates"] != 40:
-        parser.error(
-            "Keep the declared constant-LR forty-update baseline; use --steps for a smaller pilot"
-        )
-    if config["max_training_completion_tokens"] != 40 * 16 * protocol.max_completion_length:
+    declared_steps = config["optimizer_updates"]
+    if config["lr_scheduler_type"] != "constant" or not 1 <= declared_steps <= 40:
+        parser.error("Use a declared constant-LR pilot with 1–40 optimizer updates")
+    if (
+        config["max_training_completion_tokens"]
+        != declared_steps * 16 * protocol.max_completion_length
+    ):
         parser.error("Declared token safety ceiling must match the frozen update/batch/cap limit")
+    if config["evaluation_steps"] != sorted(set(config["evaluation_steps"])) or any(
+        not 0 < step < declared_steps for step in config["evaluation_steps"]
+    ):
+        parser.error("Intermediate evaluation steps must be ordered within the declared run")
     if args.final_test != (args.adapter is not None):
         parser.error("--adapter is required only for explicit --final-test")
     if args.out.exists():
@@ -401,8 +456,8 @@ def main():
         if args.steps is None
         else args.steps
     )
-    if not 1 <= args.steps <= 40 or args.preflight and args.steps != 1:
-        parser.error("Preflight uses one update; main pilot allows 1–40 updates")
+    if not 1 <= args.steps <= declared_steps or args.preflight and args.steps != 1:
+        parser.error(f"Preflight uses one update; this config allows 1–{declared_steps} updates")
     splits, monitor, manifest = prepare_data(args.data_root, protocol, config["data_seed"])
     manifest_hash = digest(args.data_root / "manifest.json")
     args.out.mkdir(parents=True)

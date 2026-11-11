@@ -79,3 +79,25 @@ def test_train_requires_explicit_walltime_and_test_requires_adapter(tmp_path, mo
         with pytest.raises(SystemExit) as error:
             runner.main()
         assert error.value.code == 2
+
+
+def test_default_learning_plan_freezes_ten_updates_and_the_new_protocol(tmp_path, monkeypatch):
+    from acg_rl.learning_protocol import LearningProtocol
+
+    out, data = tmp_path / "out", tmp_path / "data"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["pilot", "--train", "--prepare-only", "--out", str(out), "--data-root", str(data)],
+    )
+    runner.main()
+    plan = json.loads((out / "plan.json").read_text())
+    assert plan["requested_optimizer_updates"] == 10
+    assert plan["config"]["evaluation_steps"] == [5]
+    assert plan["config"]["max_training_completion_tokens"] == 10 * 16 * 8192
+    assert plan["protocol_sha256"] == LearningProtocol().sha256
+    assert not plan["final_tests_scored"]
+    old, _, _ = prepare_data(tmp_path / "old", SolverProtocol())
+    new, _, _ = load_data(data, LearningProtocol())
+    assert {split: [t.id for t in tasks] for split, tasks in old.items()} == {
+        split: [t.id for t in tasks] for split, tasks in new.items()
+    }

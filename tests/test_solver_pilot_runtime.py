@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from acg_rl.budget import TokenBudget
+from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot import prepare_data, save_json
 from acg_rl.pilot_runtime import adapter_digest, compare_reports, evaluate_live
 from acg_rl.protocol import SolverProtocol
@@ -188,9 +189,13 @@ def test_evaluation_restores_rng_model_and_training_ledger(tmp_path, runtime, fa
     assert trainer.token_budget.snapshot()["sampled_completions"] == 0
 
 
-@pytest.mark.parametrize("preflight", [True, False])
-def test_pilot_phase_schedule_and_update_efficacy(tmp_path, runtime, monkeypatch, preflight):
-    protocol = SolverProtocol()
+@pytest.mark.parametrize(
+    "protocol,preflight,steps",
+    [(SolverProtocol(), True, 1), (SolverProtocol(), False, 2), (LearningProtocol(), False, 10)],
+)
+def test_pilot_phase_schedule_and_update_efficacy(
+    tmp_path, runtime, monkeypatch, protocol, preflight, steps
+):
     splits, monitor, _ = prepare_data(tmp_path / "data", protocol)
     out = tmp_path / "out"
     out.mkdir()
@@ -198,13 +203,14 @@ def test_pilot_phase_schedule_and_update_efficacy(tmp_path, runtime, monkeypatch
         out=out,
         data_root=tmp_path / "data",
         seed=44,
-        steps=1 if preflight else 2,
+        steps=steps,
         max_seconds=300,
         preflight=preflight,
         prompt_check=False,
         final_test=False,
     )
-    config = dict(model="Qwen/Qwen3-1.7B", revision="pinned", evaluation_steps=[1])
+    evaluation_step = 5 if steps == 10 else 1
+    config = dict(model="Qwen/Qwen3-1.7B", revision="pinned", evaluation_steps=[evaluation_step])
     callbacks, draws = [], []
     trainer = make_trainer()
     trainer.optimizer = SimpleNamespace(state={})
@@ -228,6 +234,8 @@ def test_pilot_phase_schedule_and_update_efficacy(tmp_path, runtime, monkeypatch
                         if j < 2
                         else "invalid"
                     )
+                    if isinstance(protocol, LearningProtocol):
+                        text = text.replace("</think>", "</think></think>")
                     rows.append(
                         dict(
                             group_id=f"{step}:{i}",
@@ -283,7 +291,13 @@ def test_pilot_phase_schedule_and_update_efficacy(tmp_path, runtime, monkeypatch
         assert set(result["evaluations"]) == {"baseline", "unchanged-control", "final"}
         assert "planning_estimate" in result
     else:
-        assert "step-1" in result["evaluations"] and "baseline-no-clues" in result["evaluations"]
+        label = f"step-{evaluation_step}"
+        assert label in result["evaluations"] and "baseline-no-clues" in result["evaluations"]
+        assert result["intermediate_comparisons"][label]["complete"]
+        assert (out / f"checkpoint-{evaluation_step}/pilot_identity.json").exists()
+        if isinstance(protocol, LearningProtocol):
+            assert result["training_diagnostics"]["format_valid_rate"] == 0
+            assert result["training_diagnostics"]["final_answer_accuracy"] == 0.5
     expected = random.Random(44)
     assert draws == [expected.random() for _ in range(args.steps)]
 
