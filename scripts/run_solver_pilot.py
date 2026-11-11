@@ -1,4 +1,4 @@
-"""Ordinary GRPO: one-update GPU preflight, a bounded learning pilot, or explicit final test."""
+"""Ordinary GRPO pilot and paired final-answer prompt check."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from acg_rl.comparison import MODEL_REVISION
 from acg_rl.data import digest
 from acg_rl.pilot import metrics, prepare_data, save_json
+from acg_rl.pilot_prompt_check import prompt_arms, prompt_diagnostics
 from acg_rl.pilot_runtime import adapter_digest, compare_reports, evaluate_live, unchanged_control
 from acg_rl.protocol import SolverProtocol
 from acg_rl.training import build_trainer, summarize_rollouts
@@ -64,12 +65,12 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
     reports = {}
     updates = []
 
-    def evaluate(label, tasks, condition="clues"):
+    def evaluate(label, tasks, condition="clues", scoring_protocol=protocol):
         print(f"Starting {label}; optimizer step {trainer.state.global_step}", flush=True)
         report = evaluate_live(
             trainer,
             tokenizer,
-            protocol,
+            scoring_protocol,
             tasks,
             args.out / "eval" / label,
             condition=condition,
@@ -93,6 +94,58 @@ def run_gpu(args, config, protocol, splits, monitor, manifest_hash):
             config["revision"],
             adapter_digest(trainer.model),
         )
+
+    if args.prompt_check:
+        tasks = monitor[:4]
+        arms = {}
+        for label, arm in prompt_arms(protocol).items():
+            report = evaluate(label, tasks, scoring_protocol=arm)
+            rows = read_rows(args.out / "eval" / label / "samples.jsonl")
+            arms[label] = dict(
+                report=report,
+                diagnostics=prompt_diagnostics(rows, protocol),
+            )
+        complete = all(arm["report"]["status"] == "completed" for arm in arms.values())
+        baseline, revised = (arm["diagnostics"] for arm in arms.values())
+        differences = (
+            {
+                key: revised["strict_correct_per_puzzle"][key] - count
+                for key, count in baseline["strict_correct_per_puzzle"].items()
+            }
+            if complete
+            else None
+        )
+        summary = dict(
+            status="completed" if complete else "incomplete",
+            mode="prompt-check",
+            optimizer_updates=trainer.state.global_step,
+            final_tests_scored=False,
+            arms=arms,
+            native_minus_explicit_correct_per_puzzle=differences,
+        )
+        save_json(args.out / "summary.json", summary)
+        lines = [
+            "# Paired answer-format check",
+            "",
+            f"Status: {summary['status']}. Optimizer updates: {summary['optimizer_updates']}.",
+            "",
+            "| Prompt | Strict correct | Duplicate closes | Correct rejected for duplicates | "
+            "Cap hits | Mixed groups (with a valid wrong answer) |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        for label, arm in arms.items():
+            d = arm["diagnostics"]
+            lines.append(
+                f"| {label} | {d['strict_correct']}/{d['completions']} | "
+                f"{d['repeated_thinking_closes']} | {d['correct_with_redundant_close']} | "
+                f"{d['cap_hits']} | {d['mixed_reward_groups']} "
+                f"({d['mixed_groups_with_valid_wrong_answer']}) |"
+            )
+        (args.out / "report.md").write_text(
+            "\n".join(lines) + "\n\nDiagnostic repairs never change official scores. "
+            "Four paired development puzzles give descriptive results.\n"
+        )
+        return summary
 
     if args.final_test:
         from peft.utils.save_and_load import load_peft_weights, set_peft_model_state_dict
@@ -309,6 +362,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--preflight", action="store_true")
+    mode.add_argument("--prompt-check", action="store_true")
     mode.add_argument("--train", action="store_true")
     mode.add_argument("--final-test", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
@@ -335,13 +389,17 @@ def main():
     if args.out.exists():
         parser.error("Use a fresh output directory; automatic resume is not implemented")
     if args.max_seconds is None:
-        if not args.preflight and not args.prepare_only:
+        if not (args.preflight or args.prompt_check or args.prepare_only):
             parser.error("Set --max-seconds after reviewing preflight timings")
-        args.max_seconds = 5400
+        args.max_seconds = 6300 if args.prompt_check else 5400
     if args.max_seconds < 1:
         parser.error("Positive walltime budget required")
+    if args.prompt_check and args.steps is not None:
+        parser.error("The prompt check has zero optimizer updates; omit --steps")
     args.steps = (
-        (1 if args.preflight else config["optimizer_updates"]) if args.steps is None else args.steps
+        (1 if args.preflight or args.prompt_check else config["optimizer_updates"])
+        if args.steps is None
+        else args.steps
     )
     if not 1 <= args.steps <= 40 or args.preflight and args.steps != 1:
         parser.error("Preflight uses one update; main pilot allows 1–40 updates")
@@ -358,6 +416,24 @@ def main():
             ["git", "diff", "HEAD", "--", "src", "scripts", "configs", "uv.lock"], text=True
         )
     )
+    mode_name = next(
+        name
+        for name in ("preflight", "prompt-check", "final-test", "train")
+        if getattr(args, name.replace("-", "_"))
+    )
+    prompt_plan = {}
+    if args.prompt_check:
+        prompt_plan = dict(
+            puzzle_ids=[task.id for task in monitor[:4]],
+            arms={
+                label: dict(
+                    protocol=asdict(arm),
+                    protocol_sha256=arm.sha256,
+                    prompts={task.id: arm.prompt(task) for task in monitor[:4]},
+                )
+                for label, arm in prompt_arms(protocol).items()
+            },
+        )
     save_json(
         args.out / "plan.json",
         dict(
@@ -367,11 +443,12 @@ def main():
             manifest=manifest,
             dataset_manifest_sha256=manifest_hash,
             seed=args.seed,
-            requested_optimizer_updates=0 if args.final_test else args.steps,
+            requested_optimizer_updates=0 if args.final_test or args.prompt_check else args.steps,
             max_seconds=args.max_seconds,
             final_test_requested=args.final_test,
             final_tests_scored=False,
-            mode="preflight" if args.preflight else "final-test" if args.final_test else "train",
+            mode=mode_name,
+            prompt_check=prompt_plan,
             git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             git_status=subprocess.check_output(["git", "status", "--porcelain"], text=True),
             source_sha256={

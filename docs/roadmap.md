@@ -52,10 +52,10 @@ ideal starting point is reached; ~50% accuracy is not a mandatory gate.
 Use static/uniform training on the calibrated region before introducing adaptive selection.
 The [implemented v2 pilot](solver-pilot-v2.md) uses one shared final-answer contract,
 252 training puzzles, 36 dev puzzles and 72 final-test puzzles, with held-out structural
-families and balanced secret codes. First run its real one-update GPU preflight; CPU and
-mocked integration checks have passed, but actual training remains unvalidated. Inspect
-adapter changes, optimizer state, reward/advantage consistency and measured costs, then
-choose a declared time/update budget for the main pilot (up to forty updates). The main
+families and balanced secret codes. The GPU preflight verified one effective update and
+identified duplicate thinking tags as a major source of zero rewards. The next step is the
+[paired prompt check](solver-pilot-v2.md#paired-prompt-check). Use those results and the
+measured preflight costs to choose a protocol and time/update budget for the main pilot. The main
 pilot includes intermediate dev evaluations, unchanged-checkpoint variability and no-clue
 controls. Final-test generation requires a separate explicit command after method choices
 are frozen. No auxiliary format reward or automatic 50% gate is added.

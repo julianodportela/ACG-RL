@@ -10,7 +10,7 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Status and evidence](status.md) | Implemented capabilities, experiment history, evidence availability and limits |
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
 | [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
-| [Ordinary GRPO pilot v2](solver-pilot-v2.md) | Current next run: versioned final-answer scoring, frozen structural holdouts and one-update training preflight |
+| [Ordinary GRPO pilot v2](solver-pilot-v2.md) | Paired final-answer prompt check, frozen structural holdouts and GPU preflight |
 | [Calibration command](calibration.md) | Train-only sampled screen, no-clue controls and reserved confirmation |
 | [Focused calibration follow-up](calibration-focused.md) | Protocol used by completed job 32720828 to repeat the selected region on old and fresh puzzles |
 | [Model viability test matrix](model-viability-matrix.md) | Completed inference comparisons, original matrix design and diagnostic history |

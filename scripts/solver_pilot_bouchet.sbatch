@@ -1,5 +1,5 @@
 #!/bin/bash
-# First run: --preflight. Main run requires explicit --train --max-seconds N.
+# Next run: --prompt-check. Main run requires explicit --train --max-seconds N.
 #SBATCH --job-name=acg-solver-pilot
 #SBATCH --gpus=l40s:1
 #SBATCH --cpus-per-task=4

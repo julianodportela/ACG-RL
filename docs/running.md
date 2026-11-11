@@ -4,10 +4,9 @@ This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-The current next run is the [ordinary GRPO pilot v2](solver-pilot-v2.md):
-`sbatch --account=pi_ref4 --partition=gpu scripts/solver_pilot_bouchet.sbatch --preflight`.
-It performs one actual optimizer update and before/after development checks. Use its
-measurements to size the separately submitted main learning run. The completed
+The next run is the [paired final-answer prompt check](solver-pilot-v2.md#paired-prompt-check).
+It compares duplicate thinking tags and strict correctness with zero optimizer updates.
+The completed one-update preflight supplies training and timing diagnostics. The completed
 [viability matrix](model-viability-matrix.md), [focused follow-up](calibration-focused.md)
 and [initial screen](calibration.md) remain historical calibration protocols.
 

@@ -1,12 +1,33 @@
 # Ordinary GRPO solver pilot, version 2
 
-Implemented November 10, 2026. CPU and mocked integration tests pass; actual GPU training
-for this protocol remains unvalidated. The next cluster submission is the one-update
-preflight below. It performs real training, not just inference. No curriculum selector,
-SFT warm start, model switch, auxiliary format reward or automatic training continuation
-is introduced.
+The one-update GPU preflight completed on an L40S in job 32830003. Its four training
+groups included three mixed-reward groups, with all seven zero-reward samples either
+truncated or rejected for a duplicate thinking close. The next submission is a paired
+prompt check before committing compute to the learning run.
 
-## First cluster command
+## Paired prompt check
+
+```bash
+git pull --ff-only
+sbatch --account=pi_ref4 --partition=gpu scripts/solver_pilot_bouchet.sbatch --prompt-check
+```
+
+The two arms use the same pinned model, four dev puzzles from preflight, prompt-local
+seeds, decoding settings and four completions per puzzle. The candidate uses Qwen's
+[native thinking template](https://huggingface.co/Qwen/Qwen3-1.7B) and instructs the
+model to submit only the tagged code in its final response. The control retains the
+explicit instructions to write thinking tags. Both use the same strict scorer.
+
+The job samples 32 responses total, with zero optimizer updates and no final-test
+generation. The output directory is `runs/solver-pilot-JOBID/`. The report counts
+strict successes, duplicate closes, cap hits, and mixed groups that include a valid
+wrong answer. A diagnostic tests whether removing consecutive duplicate closing tags
+would recover an otherwise valid correct answer. It does not alter any reward. Four
+paired puzzles are enough to inspect this failure mode but give limited precision.
+The default process limit is 105 minutes within the two-hour allocation. Review both
+arms before choosing a prompt for training.
+
+## Original one-update preflight
 
 From the repository root, with a clean tracked checkout:
 

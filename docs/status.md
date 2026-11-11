@@ -5,8 +5,9 @@ to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 3
 completed and its archived outputs were checked, as were those of focused job 32720828.
 The inference matrix completed through native-thinking arm A7 in job 32806933. The
 [ordinary-GRPO pilot v2](solver-pilot-v2.md) now has a shared final-answer contract, frozen
-structural holdouts and CPU-tested training/evaluation integration. Its GPU one-update
-preflight has not yet run.
+structural holdouts and a completed GPU preflight (job 32830003). The update changed
+adapter weights, and duplicate thinking tags explained five of seven zero-reward training
+responses. The other two reached the token cap.
 
 ## Assessment
 
@@ -34,7 +35,7 @@ Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
 structural equivalence, limits and the cluster environment fix. The current full suite has
-**166 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
+**167 passing CPU tests**, including matrix planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
 contract, frozen structural allocation and isolated live-evaluation/training orchestration.
 See [the pilot guide](solver-pilot-v2.md).
@@ -118,8 +119,8 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): run the v2 one-update preflight, review actual update
-efficacy and costs, then run a bounded ordinary-GRPO learning pilot with intermediate dev
+Follow [the roadmap](roadmap.md): compare the prompts on the same development puzzles,
+then select a protocol and budget for a bounded ordinary-GRPO learning pilot with intermediate dev
 evaluations. Near-50% sampled correctness is a heuristic rather than an eligibility
 gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
 Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.

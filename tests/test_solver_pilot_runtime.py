@@ -201,6 +201,7 @@ def test_pilot_phase_schedule_and_update_efficacy(tmp_path, runtime, monkeypatch
         steps=1 if preflight else 2,
         max_seconds=300,
         preflight=preflight,
+        prompt_check=False,
         final_test=False,
     )
     config = dict(model="Qwen/Qwen3-1.7B", revision="pinned", evaluation_steps=[1])
@@ -308,6 +309,7 @@ def test_explicit_final_test_loads_only_identified_adapter(tmp_path, runtime, mo
         steps=1,
         max_seconds=300,
         preflight=False,
+        prompt_check=False,
         final_test=True,
         adapter=adapter,
     )
@@ -342,3 +344,50 @@ def test_explicit_final_test_loads_only_identified_adapter(tmp_path, runtime, mo
     assert result["optimizer_updates"] == 0 and result["final_tests_scored"]
     assert set(result["evaluations"]) == {"test-base", "test-adapter"}
     assert result["comparison"]["complete"]
+
+
+def test_prompt_check_pairs_samples_and_keeps_duplicate_closes_invalid(
+    tmp_path, runtime, monkeypatch
+):
+    protocol = SolverProtocol()
+    splits, monitor, _ = prepare_data(tmp_path / "data", protocol)
+    out = tmp_path / "out"
+    out.mkdir()
+    args = SimpleNamespace(out=out, seed=44, steps=1, max_seconds=300, prompt_check=True)
+    config = dict(model="Qwen/Qwen3-1.7B", revision="pinned")
+    trainer = make_trainer()
+
+    class PromptTokenizer(Tokenizer):
+        def __call__(self, prompt, **kwargs):
+            self.explicit = "</think>" in prompt
+            return super().__call__(prompt, **kwargs)
+
+        def decode(self, ids, **kwargs):
+            close = "</think></think>" if self.explicit else "</think>"
+            task = monitor[(len(seeds) - 1) % 4]
+            code = " ".join(map(str, task.answer))
+            return f"<think>Swap.{close}<answer>{code}</answer>"
+
+    tokenizer = PromptTokenizer()
+    seeds = []
+    generate = trainer.model.generate
+
+    def capture_seed(*args, **kwargs):
+        seeds.append(runtime["torch"])
+        return generate(*args, **kwargs)
+
+    def build(*args, **kwargs):
+        save_json(out / "run_config.json", dict(resolved_revision="pinned"))
+        return trainer, tokenizer
+
+    trainer.model.generate = capture_seed
+    monkeypatch.setattr(runner, "build_trainer", build)
+    summary = runner.run_gpu(args, config, protocol, splits, monitor, "manifest")
+    explicit, native = summary["arms"].values()
+    assert seeds[:4] == seeds[4:] and len(set(seeds)) == 4
+    assert summary["optimizer_updates"] == 0 and not summary["final_tests_scored"]
+    assert explicit["diagnostics"]["strict_correct"] == 0
+    assert explicit["diagnostics"]["correct_with_redundant_close"] == 16
+    assert native["diagnostics"]["strict_correct"] == 16
+    assert native["diagnostics"]["repeated_thinking_closes"] == 0
+    assert explicit["report"]["protocol_sha256"] != native["report"]["protocol_sha256"]
