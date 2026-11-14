@@ -70,6 +70,8 @@ def evaluate_live(trainer, tokenizer, protocol, tasks, out, *, condition="clues"
     before = adapter_digest(model)
     generation = copy.deepcopy(trainer.generation_config)
     generation.num_return_sequences = protocol.evaluation_samples
+    # The protocol carries the cap; a screened variant may differ from the trainer's.
+    generation.max_new_tokens = protocol.max_completion_length
     rows, status, reason = [], "running", None
     initial_step = trainer.state.global_step
     initial_budget = trainer.token_budget.snapshot()
