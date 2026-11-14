@@ -15,8 +15,6 @@ FOCUS_MANIFEST_SHA256 = "613fb87a2d77c508219111958dce87aba1daf351ddc19cbfc7f817b
 
 def structure_id(task):
     """Identify equal clue structures under symbol and position renaming, not new samples."""
-    if task.config != FOCUS:
-        raise ValueError("Focused structural analysis requires the frozen length-2 region")
     variants = (
         sorted(
             (tuple(symbols[c.guess[i]] for i in positions), c.exact, c.misplaced)

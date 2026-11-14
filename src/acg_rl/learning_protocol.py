@@ -9,13 +9,15 @@ from acg_rl.pilot_prompt_check import NativeAnswerProtocol
 from acg_rl.protocol import SolverProtocol
 from acg_rl.tasks import parse_answer
 
+PROTOCOL_VERSIONS = ("solver-pilot-v3", "screen-v1")
+
 
 @dataclass(frozen=True)
 class LearningProtocol(NativeAnswerProtocol):
     version: str = "solver-pilot-v3"
 
     def __post_init__(self):
-        if self.version != "solver-pilot-v3":
+        if self.version not in PROTOCOL_VERSIONS:
             raise ValueError("Unknown learning protocol version")
         SolverProtocol(**dict(asdict(self), version="solver-pilot-v2"))
 

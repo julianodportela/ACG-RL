@@ -8,7 +8,7 @@ from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot import metrics
 from acg_rl.pilot_prompt_check import NativeAnswerProtocol
 from acg_rl.protocol import SolverProtocol, protocol_reward
-from acg_rl.tasks import Clue, Task
+from acg_rl.tasks import Clue, Task, TaskConfig
 
 TASK = Task(FOCUS, (Clue((0, 2), 0, 2),), (2, 0))
 
@@ -76,3 +76,18 @@ def test_native_prompt_and_version_identity():
     assert protocol.sha256 != replace(protocol, temperature=0.7).sha256
     with pytest.raises(ValueError):
         LearningProtocol(version="unknown")
+
+
+def test_screen_v1_protocol_scores_and_prompts_across_configs():
+    protocol = LearningProtocol(version="screen-v1")
+    config = TaskConfig(length=3, symbols=4, repeats=False, max_clues=6, overlap=0.0)
+    task = Task(config, (Clue((0, 1, 2), 1, 1),), (1, 0, 2))
+    prompt = protocol.prompt(task)
+    assert "exactly three integers" in prompt and "<answer>x y z</answer>" in prompt
+    assert "Repeated symbols are not allowed" in prompt
+    assert "the three legal integers" in SolverProtocol().prompt(task)
+    result = protocol.score("<think>x</think><answer>1 0 2</answer>", task.answer, config)
+    assert result["reward"] == 1
+    # No-repeat configs reject repeated codes in the scorer too.
+    assert protocol.score("<answer>1 1 2</answer>", task.answer, config)["reward"] == 0
+    assert protocol.sha256 != LearningProtocol().sha256
