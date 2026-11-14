@@ -224,6 +224,7 @@ def main():
                     args.out / "eval" / label,
                     condition="clues",
                     deadline=deadline,
+                    token_limit=args.max_sampled_tokens - state["sampled_tokens"],
                 )
                 evaluations[(cap, config.key)] = dict(
                     tasks=cells[config.key],
@@ -237,7 +238,18 @@ def main():
                 save_summary()
         state.update(status="completed", stop_reason="planned_probes_complete")
         summary = save_summary()
+    except SystemExit:
+        raise
     except BaseException as error:
+        # Preserve samples a failed cell wrote before raising so its cost is counted.
+        for cap in caps:
+            for config in configs:
+                key = (cap, config.key)
+                rows = read_rows(
+                    args.out / "eval" / f"cap{cap}" / cell_slug(config) / "samples.jsonl"
+                )
+                if rows and key not in evaluations:
+                    evaluations[key] = dict(tasks=cells[config.key], rows=rows)
         state.update(status="failed", stop_reason=f"{type(error).__name__}: {error}")
         save_summary()
         raise
