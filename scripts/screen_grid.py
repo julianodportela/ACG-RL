@@ -35,6 +35,18 @@ def read_rows(path):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
+def read_recovered_rows(path):
+    """Recover only complete rows: a crash may leave a torn final line."""
+    rows = []
+    if path.exists():
+        for line in path.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                break
+    return rows
+
+
 def report_text(summary, plan):
     lines = [
         "# Multi-configuration screen (screen-v1)",
@@ -245,7 +257,7 @@ def main():
         for cap in caps:
             for config in configs:
                 key = (cap, config.key)
-                rows = read_rows(
+                rows = read_recovered_rows(
                     args.out / "eval" / f"cap{cap}" / cell_slug(config) / "samples.jsonl"
                 )
                 if rows and key not in evaluations:
