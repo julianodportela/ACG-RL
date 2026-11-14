@@ -196,6 +196,11 @@ def summarize_arm(rows, tasks):
         right = conditions["no_clues"]["per_prompt_accuracy"]
         paired = {key: left[key] - right[key] for key in sorted(left.keys() & right.keys())}
     features = {t.id: clue_features(t) for t in tasks}
+    # Structure ids are config-local: identical clue tuples under different
+    # alphabet sizes or repetition rules must not merge into one cell.
+    structures = sorted(
+        {(known[task_id].config.key, f["structure_id"]) for task_id, f in features.items()}
+    )
     return dict(
         completions=len(rows),
         expected_completions=len(tasks) * 8,
@@ -203,8 +208,15 @@ def summarize_arm(rows, tasks):
         conditions=conditions,
         per_puzzle={t.id: metrics([r for r in rows if r["task_id"] == t.id]) for t in tasks},
         per_structure={
-            s: metrics([r for r in rows if features[r["task_id"]]["structure_id"] == s])
-            for s in sorted({f["structure_id"] for f in features.values()})
+            f"{config_key}:{structure}": metrics(
+                [
+                    r
+                    for r in rows
+                    if known[r["task_id"]].config.key == config_key
+                    and features[r["task_id"]]["structure_id"] == structure
+                ]
+            )
+            for config_key, structure in structures
         },
         per_pattern={
             p: metrics([r for r in rows if features[r["task_id"]]["pattern"] == p])
