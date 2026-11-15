@@ -25,7 +25,14 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--shard-gb", type=float, default=4.0)
     args = p.parse_args()
-    src = Path(snapshot_download(args.model, revision=args.revision, local_files_only=True))
+    src = Path(
+        snapshot_download(
+            args.model,
+            revision=args.revision,
+            local_files_only=True,
+            allow_patterns=["*.json", "*.safetensors", "*.jinja", "*.txt"],
+        )
+    )
     config = json.loads((src / "config.json").read_text())
     arch, model_type = TEXT_ARCH[config["model_type"]]
     text = dict(config["text_config"])
