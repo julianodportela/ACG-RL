@@ -9,7 +9,7 @@ from acg_rl.pilot_prompt_check import NativeAnswerProtocol
 from acg_rl.protocol import SolverProtocol
 from acg_rl.tasks import parse_answer
 
-PROTOCOL_VERSIONS = ("solver-pilot-v3", "screen-v1")
+PROTOCOL_VERSIONS = ("solver-pilot-v3", "screen-v1", "curriculum-v1")
 
 
 @dataclass(frozen=True)

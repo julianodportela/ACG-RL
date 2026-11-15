@@ -96,6 +96,28 @@ class Benchmarks:
         return read_tasks(path)[1]
 
 
+@dataclass
+class FeedbackSet:
+    """Frozen puzzles used for paired selector feedback, disjoint from every benchmark split."""
+
+    path: Path
+    sha256: str
+    ids: set[str]
+
+    @classmethod
+    def load(cls, path: Path, benchmarks: Benchmarks):
+        label, tasks = read_tasks(path)
+        if label != "feedback":
+            raise ValueError("Feedback tasks must be labeled with split 'feedback'")
+        ids = {task.id for task in tasks}
+        if ids & benchmarks.excluded_ids:
+            raise ValueError("Feedback puzzles must be disjoint from every benchmark split")
+        legal = {config.key for config in benchmarks.configs}
+        if not {task.config.key for task in tasks} <= legal:
+            raise ValueError("Feedback puzzles must use legal training configurations")
+        return cls(path, digest(path), ids)
+
+
 class FixedTrainingPool:
     """Explicit fixed-dataset variant: revisit train rows, never held-out puzzles.
 
@@ -264,6 +286,7 @@ class CurriculumController:
         event_sink=None,
         data_mode="fresh",
         tokens_per_block=None,
+        feedback=None,
     ):
         if selector.strategy not in {"uniform", "independent", "joint"}:
             raise ValueError("Controller supports uniform, independent and joint strategies")
@@ -275,6 +298,8 @@ class CurriculumController:
             raise ValueError("Unknown curriculum data mode")
         if data_mode == "fixed-pool" and not isinstance(stream, FixedTrainingPool):
             raise ValueError("Fixed-pool mode requires a validated training pool")
+        if feedback is not None and not isinstance(feedback, FeedbackSet):
+            raise ValueError("Feedback must come from a validated feedback task file")
         if tokens_per_block is not None and (
             type(tokens_per_block) is not int or tokens_per_block < 1
         ):
@@ -301,33 +326,56 @@ class CurriculumController:
         self.evaluation_count = 0
         self.evaluation_output_tokens = 0
         self.evaluation_input_tokens = 0
+        self.dev_evaluation_count = 0
+        self.dev_evaluation_output_tokens = 0
+        self.dev_evaluation_input_tokens = 0
+        self.dev_reports = {}
         self.training_ids = set()
+        self.feedback = feedback
+        self.paired_split = "feedback" if feedback is not None else "hard_dev"
+        self.paired_sha256 = (
+            feedback.sha256 if feedback is not None else benchmarks.development_sha256
+        )
+        self.paired_ids = feedback.ids if feedback is not None else benchmarks.development_ids
 
-    def compatible(self, report, checkpoint):
+    def _dev_evaluator(self, dev_evaluator):
+        if dev_evaluator is not None and self.feedback is None:
+            raise ValueError("A separate dev evaluator requires a separate feedback set")
+        return dev_evaluator
+
+    def compatible(self, report, checkpoint, *, dev=False):
         metadata = report.get("metadata", {})
         return (
-            report.get("split") == "hard_dev"
-            and report.get("dataset_sha256") == self.benchmarks.development_sha256
+            report.get("split") == ("hard_dev" if dev else self.paired_split)
+            and report.get("dataset_sha256")
+            == (self.benchmarks.development_sha256 if dev else self.paired_sha256)
             and metadata.get("checkpoint_id") == checkpoint["id"]
             and metadata.get("controller_protocol") == self.protocol
         )
 
-    def validate_report(self, report, checkpoint):
-        if not self.compatible(report, checkpoint):
-            raise ValueError("Development report checkpoint, dataset or protocol mismatch")
-        if {r["id"] for r in report["results"]} != self.benchmarks.development_ids:
-            raise ValueError("Feedback must cover exactly the frozen development puzzles")
-        learning_value(report, report, 1)  # Validate binary scores and duplicate IDs too.
+    def validate_report(self, report, checkpoint, *, dev=False):
+        if not self.compatible(report, checkpoint, dev=dev):
+            raise ValueError("Evaluation report checkpoint, dataset or protocol mismatch")
+        expected = self.benchmarks.development_ids if dev else self.paired_ids
+        if {r["id"] for r in report["results"]} != expected:
+            raise ValueError("Evaluation must cover exactly the frozen puzzle ids")
+        learning_value(report, report, 1, allowed_splits=(report["split"],))
 
-    def evaluate(self, checkpoint, evaluator):
+    def evaluate(self, checkpoint, evaluator, *, dev=False):
         report = evaluator(checkpoint)
-        self.validate_report(report, checkpoint)
-        self.evaluation_count += 1
-        self.evaluation_output_tokens += report["output_tokens"]
-        self.evaluation_input_tokens += report["input_tokens"]
+        self.validate_report(report, checkpoint, dev=dev)
+        if dev:
+            self.dev_evaluation_count += 1
+            self.dev_evaluation_output_tokens += report["output_tokens"]
+            self.dev_evaluation_input_tokens += report["input_tokens"]
+        else:
+            self.evaluation_count += 1
+            self.evaluation_output_tokens += report["output_tokens"]
+            self.evaluation_input_tokens += report["input_tokens"]
         return copy.deepcopy(report)
 
-    def start(self, checkpoint, evaluator, cached_report=None):
+    def start(self, checkpoint, evaluator, cached_report=None, dev_evaluator=None):
+        dev_evaluator = self._dev_evaluator(dev_evaluator)
         if self.started:
             raise RuntimeError("Do not restart an evolving controller/solver between blocks")
         if checkpoint["optimizer_step"] != 0:
@@ -338,6 +386,8 @@ class CurriculumController:
             self.last_report = copy.deepcopy(cached_report)
         else:
             self.last_report = self.evaluate(checkpoint, evaluator)
+        if dev_evaluator is not None:
+            self.dev_reports["baseline"] = self.evaluate(checkpoint, dev_evaluator, dev=True)
         self.begin_block(checkpoint)
 
     def begin_block(self, checkpoint):
@@ -376,7 +426,8 @@ class CurriculumController:
         self.active["generated_ids"].extend(task.id for task in tasks)
         return tasks
 
-    def optimizer_step(self, cost, checkpoint_writer, evaluator):
+    def optimizer_step(self, cost, checkpoint_writer, evaluator, dev_evaluator=None):
+        dev_evaluator = self._dev_evaluator(dev_evaluator)
         if self.active is None or self.stopped:
             raise RuntimeError("Unexpected optimizer update outside a training block")
         new_cost = {key: cost[key] for key in self.COST_KEYS}
@@ -420,7 +471,10 @@ class CurriculumController:
             raise ValueError("Checkpoint identity must include the evolving optimizer step")
         after = self.evaluate(checkpoint, evaluator)
         gain = learning_value(
-            self.active["before_report"], after, delta["sampled_completion_tokens"]
+            self.active["before_report"],
+            after,
+            delta["sampled_completion_tokens"],
+            allowed_splits=(self.paired_split,),
         )
         config = self.active["config"]
         self.selector.update(config, gain["gain"])
@@ -450,6 +504,8 @@ class CurriculumController:
         self.event_sink(copy.deepcopy(event))
         self.last_report = after
         self.active = None
+        if self.stopped and dev_evaluator is not None:
+            self.dev_reports["final"] = self.evaluate(checkpoint, dev_evaluator, dev=True)
         if not self.stopped:
             self.begin_block(checkpoint)
         return event
@@ -468,6 +524,25 @@ class CurriculumController:
             evaluation_count=self.evaluation_count,
             evaluation_output_tokens=self.evaluation_output_tokens,
             evaluation_input_tokens=self.evaluation_input_tokens,
+            feedback_set=(
+                dict(sha256=self.feedback.sha256, puzzle_count=len(self.feedback.ids))
+                if self.feedback is not None
+                else None
+            ),
+            dev_evaluation_count=self.dev_evaluation_count,
+            dev_evaluation_output_tokens=self.dev_evaluation_output_tokens,
+            dev_evaluation_input_tokens=self.dev_evaluation_input_tokens,
+            dev_reports={
+                role: dict(
+                    checkpoint_id=report["metadata"]["checkpoint_id"],
+                    mean_score=sum(row["score"] for row in report["results"])
+                    / len(report["results"]),
+                    puzzles=len(report["results"]),
+                    input_tokens=report["input_tokens"],
+                    output_tokens=report["output_tokens"],
+                )
+                for role, report in self.dev_reports.items()
+            },
             stopped=self.stopped,
             stop_reason=(
                 "token_target"

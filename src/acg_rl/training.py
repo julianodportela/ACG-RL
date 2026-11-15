@@ -117,14 +117,19 @@ def training_examples(tasks, tokenizer, protocol=None):
     ]
 
 
-def online_training_examples(inputs, task_source, tokenizer):
+def online_training_examples(inputs, task_source, tokenizer, protocol=None):
     """Replace loader placeholders only when TRL requests a new generation batch."""
     if not inputs or len(inputs) % 4:
         raise ValueError("Online generation requires complete four-sample groups")
     fresh = task_source(len(inputs) // 4)
     if len(fresh) * 4 != len(inputs):
         raise ValueError("Online task source returned the wrong batch size")
-    return [row for row in training_examples(fresh, tokenizer) for _ in range(4)]
+    examples = training_examples(fresh, tokenizer, protocol)
+    if protocol is not None:
+        for example in examples:
+            if len(tokenizer(example["prompt"], add_special_tokens=False)["input_ids"]) > 1024:
+                raise ValueError("Training prompt would be truncated")
+    return [row for row in examples for _ in range(4)]
 
 
 def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
@@ -144,8 +149,6 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
                 raise ValueError(f"Training settings disagree with the response protocol: {key}")
     set_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    if protocol is not None and task_source is not None:
-        raise ValueError("The v2 pilot uses only its frozen static training pool")
     examples = training_examples(tasks, tokenizer, protocol)
     if protocol is not None:
         for example in examples:
@@ -229,7 +232,7 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
                 verify_resume_batch(self, inputs, args.out)
             event("training_generation_start", step=self.state.global_step, responses=len(inputs))
             if task_source is not None:
-                inputs = online_training_examples(inputs, task_source, tokenizer)
+                inputs = online_training_examples(inputs, task_source, tokenizer, protocol)
             for start in range(0, len(inputs), 4):
                 group = inputs[start : start + 4]
                 if len(group) != 4 or len({row["task_id"] for row in group}) != 1:
