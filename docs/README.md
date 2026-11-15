@@ -10,6 +10,7 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Status and evidence](status.md) | Implemented capabilities, experiment history, evidence availability and limits |
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |
 | [Roadmap](roadmap.md) | Prioritized diagnostics and research milestones |
+| [v2 experiment log, November 15](v2-experiments-2026-11-15.md) | The v2 pipeline, the 42 cell task space, every curriculum arm and model we ran, and results so far, with the [artifact bundle](../results/v2-2026-11-15/README.md) |
 | [Experiment synthesis and proposed next phase](experiment-synthesis-2026-11-12.md) | Complete results through the frozen final test and recommended research direction |
 | [Isolated experiment record](isolated-experiments-2026-11-10.md) | Consolidated diagnostic results, evidence limits and decisions |
 | [Frozen final-test comparison](solver-final-test-v3.md) | Current run: pinned base versus selected update-50 adapter |
