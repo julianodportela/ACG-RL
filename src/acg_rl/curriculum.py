@@ -110,6 +110,7 @@ class FeedbackSet:
         if label != "feedback":
             raise ValueError("Feedback tasks must be labeled with split 'feedback'")
         ids = {task.id for task in tasks}
+        # excluded_ids covers every split, including the fixed training pool.
         if ids & benchmarks.excluded_ids:
             raise ValueError("Feedback puzzles must be disjoint from every benchmark split")
         legal = {config.key for config in benchmarks.configs}
@@ -149,12 +150,18 @@ class FixedTrainingPool:
 
 
 class FreshTaskStream:
-    def __init__(self, benchmarks: Benchmarks, seed: int, max_attempts: int = 1000):
+    def __init__(
+        self,
+        benchmarks: Benchmarks,
+        seed: int,
+        max_attempts: int = 1000,
+        reserved_ids=None,
+    ):
         if max_attempts < 1:
             raise ValueError("Generation attempts must be positive")
         self.legal_keys = {config.key for config in benchmarks.configs}
         self.ood_keys = set(benchmarks.ood_keys)
-        self.used_ids = set(benchmarks.excluded_ids)
+        self.used_ids = set(benchmarks.excluded_ids) | set(reserved_ids or ())
         self.rng = random.Random(seed)
         self.max_attempts = max_attempts
 
@@ -211,7 +218,7 @@ def small_generator_support(config):
     return ids
 
 
-def preflight_generation(benchmarks, required_per_config, seed):
+def preflight_generation(benchmarks, required_per_config, seed, reserved_ids=None):
     """Check data feasibility on CPU before loading a model or allocating a GPU.
 
     This probes enough unique tasks for one arm to occupy the entire bounded run.
@@ -221,7 +228,7 @@ def preflight_generation(benchmarks, required_per_config, seed):
         raise ValueError("Preflight task count must be a positive integer")
     rows = []
     for config in benchmarks.configs:
-        stream = FreshTaskStream(benchmarks, seed)
+        stream = FreshTaskStream(benchmarks, seed, reserved_ids=reserved_ids)
         available, failure = 0, None
         support = small_generator_support(config)
         exact_remaining = None if support is None else len(support - benchmarks.excluded_ids)
@@ -330,6 +337,7 @@ class CurriculumController:
         self.dev_evaluation_output_tokens = 0
         self.dev_evaluation_input_tokens = 0
         self.dev_reports = {}
+        self.dev_report_steps = {}
         self.training_ids = set()
         self.feedback = feedback
         self.paired_split = "feedback" if feedback is not None else "hard_dev"
@@ -388,6 +396,7 @@ class CurriculumController:
             self.last_report = self.evaluate(checkpoint, evaluator)
         if dev_evaluator is not None:
             self.dev_reports["baseline"] = self.evaluate(checkpoint, dev_evaluator, dev=True)
+            self.dev_report_steps["baseline"] = checkpoint["optimizer_step"]
         self.begin_block(checkpoint)
 
     def begin_block(self, checkpoint):
@@ -416,10 +425,8 @@ class CurriculumController:
         if self.data_mode == "fixed-pool":
             if not ids <= self.allowed_training_ids:
                 raise ValueError("Fixed-pool training accepts only frozen train IDs")
-        elif ids & (self.benchmarks.excluded_ids | self.training_ids):
-            raise ValueError(
-                "Online training must exclude benchmark and previously used puzzle IDs"
-            )
+        elif ids & (self.benchmarks.excluded_ids | self.paired_ids | self.training_ids):
+            raise ValueError("Online training must exclude benchmark, feedback and used puzzle IDs")
         self.training_ids.update(ids)
         for task_id in ids:
             self.task_exposures[task_id] = self.task_exposures.get(task_id, 0) + 1
@@ -506,6 +513,7 @@ class CurriculumController:
         self.active = None
         if self.stopped and dev_evaluator is not None:
             self.dev_reports["final"] = self.evaluate(checkpoint, dev_evaluator, dev=True)
+            self.dev_report_steps["final"] = checkpoint["optimizer_step"]
         if not self.stopped:
             self.begin_block(checkpoint)
         return event
@@ -535,6 +543,7 @@ class CurriculumController:
             dev_reports={
                 role: dict(
                     checkpoint_id=report["metadata"]["checkpoint_id"],
+                    optimizer_step=self.dev_report_steps[role],
                     mean_score=sum(row["score"] for row in report["results"])
                     / len(report["results"]),
                     puzzles=len(report["results"]),

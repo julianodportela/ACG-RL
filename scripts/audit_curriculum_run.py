@@ -24,6 +24,29 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def rescore_fractional(report, tasks, scorer, samples_path, prefix):
+    """Rescore raw samples and verify a paired report's fractional bookkeeping."""
+    require(scorer is not None, "Missing protocol version for sampled reports")
+    sample_rows = [json.loads(line) for line in samples_path.read_text().splitlines()]
+    grouped = defaultdict(list)
+    for sample in sample_rows:
+        grouped[sample["task_id"]].append(sample)
+        task = tasks[sample["task_id"]]
+        rescored = scorer.score(sample["text"], task.answer, task.config)
+        require(rescored["reward"] == sample["reward"], f"{prefix} rescore mismatch")
+    for row in report["results"]:
+        group = grouped[row["id"]]
+        require(len(group) == row["samples"], f"{prefix} sample count mismatch")
+        require(
+            row["correct"] == sum(s["reward"] for s in group),
+            f"{prefix} correct tally mismatch",
+        )
+        require(
+            row["score"] == row["correct"] / row["samples"],
+            f"{prefix} fractional score mismatch",
+        )
+
+
 def audit(out, benchmarks_path, expected_blocks, require_budget=True):
     b = Benchmarks.load(benchmarks_path)
     cfg, summary = read(out / "curriculum_config.json"), read(out / "curriculum_summary.json")
@@ -119,26 +142,9 @@ def audit(out, benchmarks_path, expected_blocks, require_budget=True):
             else:
                 # Paired reports collapse sampled responses to a fractional score;
                 # rescore every raw sample with the recorded protocol.
-                require(scorer is not None, "Missing protocol version for sampled reports")
                 role = "feedback" if paired_split == "feedback" else "dev"
                 samples_path = out / "evaluations" / f"step-{step:06d}-{role}" / "samples.jsonl"
-                sample_rows = [json.loads(line) for line in samples_path.read_text().splitlines()]
-                grouped = defaultdict(list)
-                for sample in sample_rows:
-                    grouped[sample["task_id"]].append(sample)
-                    task = paired_tasks[sample["task_id"]]
-                    rescored = scorer.score(sample["text"], task.answer, task.config)
-                    require(rescored["reward"] == sample["reward"], "Sample rescore mismatch")
-                for row in report["results"]:
-                    group = grouped[row["id"]]
-                    require(len(group) == row["samples"], "Sample count mismatch")
-                    require(
-                        row["correct"] == sum(s["reward"] for s in group), "Correct tally mismatch"
-                    )
-                    require(
-                        row["score"] == row["correct"] / row["samples"],
-                        "Fractional score mismatch",
-                    )
+                rescore_fractional(report, paired_tasks, scorer, samples_path, "Feedback sample")
             evaluated[step] = report
         changed |= before["adapter_sha256"] != after["adapter_sha256"]
         gain = learning_value(
@@ -185,8 +191,47 @@ def audit(out, benchmarks_path, expected_blocks, require_budget=True):
             require((checkpoint / name).is_file(), "Missing optimizer/RNG checkpoint")
         previous = after
     require(changed, "No adapter weights changed in the entire validation")
+    if paired_split == "feedback":
+        require(
+            set(summary.get("dev_reports", {})) == {"baseline", "final"},
+            "Missing development evaluations",
+        )
+    for role, entry in summary.get("dev_reports", {}).items():
+        eval_dir = out / "evaluations" / f"step-{entry['optimizer_step']:06d}-dev"
+        report = read(eval_dir / "paired.json")
+        require(report["split"] == "hard_dev", f"{role} development split mismatch")
+        require(
+            report["dataset_sha256"] == b.development_sha256,
+            f"{role} development dataset mismatch",
+        )
+        require(
+            report["metadata"]["checkpoint_id"] == entry["checkpoint_id"],
+            f"{role} development checkpoint identity mismatch",
+        )
+        require(
+            {r["id"] for r in report["results"]} == set(dev),
+            f"{role} development coverage mismatch",
+        )
+        rescore_fractional(report, dev, scorer, eval_dir / "samples.jsonl", f"{role} sample")
+        require(
+            entry["mean_score"]
+            == sum(r["score"] for r in report["results"]) / len(report["results"]),
+            f"{role} development mean score mismatch",
+        )
+        require(
+            entry["puzzles"] == len(report["results"]),
+            f"{role} development puzzle tally mismatch",
+        )
+        require(
+            entry["input_tokens"] == report["input_tokens"],
+            f"{role} development input cost mismatch",
+        )
+        require(
+            entry["output_tokens"] == report["output_tokens"],
+            f"{role} development output cost mismatch",
+        )
     require(
-        summary["dev_evaluation_count"] == len(summary.get("dev_reports", {})),
+        summary.get("dev_evaluation_count", 0) == len(summary.get("dev_reports", {})),
         "Development evaluation count mismatch",
     )
     require(summary["selector_state"]["values"] == selector.values, "Final selector state mismatch")

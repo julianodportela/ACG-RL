@@ -243,6 +243,40 @@ def test_duplicate_source_and_exhausted_space_fail_instead_of_leaking(benchmarks
         controller.training_batch(1)
 
 
+def test_fresh_stream_reserves_feedback_ids(benchmarks, monkeypatch):
+    from acg_rl.tasks import generate
+
+    task = generate(benchmarks.configs[0], 42)
+    monkeypatch.setattr("acg_rl.curriculum.generate", lambda *_: task)
+    stream = FreshTaskStream(benchmarks, 43, max_attempts=2, reserved_ids={task.id})
+    with pytest.raises(RuntimeError, match="exhausted"):
+        stream.batch(task.config, 1)
+
+
+def test_training_batch_rejects_feedback_ids(benchmarks, feedback_path):
+    from acg_rl.curriculum import FeedbackSet
+
+    feedback = FeedbackSet.load(feedback_path, benchmarks)
+    backend = FixtureBackend(benchmarks, ())
+    controller = CurriculumController(
+        benchmarks,
+        Selector(benchmarks.configs, "joint", seed=43),
+        FreshTaskStream(benchmarks, seed=1043),
+        steps_per_block=1,
+        max_steps=2,
+        token_target=100000,
+        protocol=backend.protocol,
+        feedback=feedback,
+    )
+    paired = SetEvaluator(backend, "feedback", feedback.sha256, feedback.ids, (3, 5, 2))
+    controller.start(backend.checkpoint(), paired)
+    leaked = read_tasks(feedback_path)[1][0]
+    controller.active["config"] = leaked.config
+    controller.stream = SimpleNamespace(batch=lambda *_: [leaked])
+    with pytest.raises(ValueError, match="feedback"):
+        controller.training_batch(1)
+
+
 def test_benchmark_checksums_are_mandatory(benchmarks):
     path = benchmarks.directory / "test_id.jsonl"
     path.write_text(path.read_text() + "\n")

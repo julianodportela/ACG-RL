@@ -101,8 +101,11 @@ def main():
         parser.error("Need four loader placeholders; the controller supplies actual training tasks")
     args.out.mkdir(parents=True)
     if args.data_mode == "fresh":
-        preflight = preflight_generation(benchmarks, 4 * args.steps, args.generation_seed)
-        stream = FreshTaskStream(benchmarks, args.generation_seed)
+        reserved_ids = feedback_set.ids if feedback_set is not None else None
+        preflight = preflight_generation(
+            benchmarks, 4 * args.steps, args.generation_seed, reserved_ids=reserved_ids
+        )
+        stream = FreshTaskStream(benchmarks, args.generation_seed, reserved_ids=reserved_ids)
     else:
         stream = FixedTrainingPool(benchmarks, args.generation_seed)
         preflight = dict(
