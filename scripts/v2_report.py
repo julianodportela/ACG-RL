@@ -154,6 +154,7 @@ def run_report(run: Path, screens: dict, eval_set_order: dict, screens_12k: dict
     model = config.get("model", "?")
     base = screens.get(screen_name(model))
     base_12k = screens_12k.get(screen_name(model))
+    base_dir = SCRATCH / "runs" / screen_name(model) / "eval" if base else None
     out = dict(
         run=run.name,
         arm=arm_label(config),
@@ -200,6 +201,13 @@ def run_report(run: Path, screens: dict, eval_set_order: dict, screens_12k: dict
         summary = out["final"].pop("capped")
         out["final"]["capped"] = float(np.mean([c["capped"] for c in summary.values()]))
         out["final"]["mean_tokens"] = float(np.mean([r[3] for r in final_rows]))
+        # Macro accuracy within shorter budgets (prefix-scored), train cells only.
+        for cap in (4096, 8192, 12288):
+            capped_means = puzzle_means(read_rows(final_dir, cap=cap))
+            out["final"][f"train_at_{cap // 1024}k"] = macro(capped_means, train_names)
+            if base_dir is not None:
+                base_capped = puzzle_means(read_rows(base_dir, cap=cap))
+                out["final"][f"base_train_at_{cap // 1024}k"] = macro(base_capped, train_names)
         out["final"]["per_cell"] = {c: round(macro(means, [c]), 4) for c in sorted(means)}
         out["_means"] = means
         if base:
@@ -319,6 +327,11 @@ def main():
                 f"capped={fmt(f['capped'])} len={f['mean_tokens']:.0f} "
                 f"zones={ {k: fmt(v) for k, v in f.get('zones', {}).items()} }"
             )
+            caps = "  ".join(
+                f"{k}k {fmt(f.get(f'train_at_{k}k'))} (base {fmt(f.get(f'base_train_at_{k}k'))})"
+                for k in (4, 8, 12)
+            )
+            print(f"    train macro within budget: {caps}")
             if "vs_base" in r:
                 vb = r["vs_base"]
                 print(f"    vs base: train {ci(vb['train'])}  ood {ci(vb['ood'])}")
