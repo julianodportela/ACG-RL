@@ -2,11 +2,15 @@
 
 Fits nested binomial logistic models to puzzle-level success counts (k of n samples per
 puzzle) with cell-level features:
-  size        logit p = a + b * log2|codes|                       (one difficulty axis)
-  size+       size plus repeats and overlap main effects
-  additive    main effects of length, symbols, repeats, overlap (one-hot)
-  pairwise    additive plus all pairwise attribute interactions
-  saturated   one parameter per cell
+  size          logit p = a + b * log2|codes|      (the scalar curriculum's difficulty axis)
+  size+         size plus repeats and overlap main effects
+  additive      one-hot main effects of length, symbols, repeats, overlap (factorized view)
+  size+add      additive plus log2|codes|
+  pairwise      additive plus all pairwise attribute interactions (joint_lr's model)
+  pairwise+size pairwise plus log2|codes|
+  saturated     one parameter per cell (tabular joint)
+log2|codes| is itself a length x symbols interaction (L log S with repeats), so size is NOT
+nested in additive; only nested pairs are F-tested, and quasi-AIC compares all models.
 Samples of one puzzle are correlated and puzzles vary within a cell, so the binomial
 deviance overstates evidence. The dispersion phi is estimated from the saturated model's
 Pearson statistic at the puzzle level, and nested models are compared with quasi-binomial
@@ -111,15 +115,20 @@ def main():
         main_effects = [1.0] + [x for a in ATTRIBUTES for x in onehot(cfg, a)]
         if kind == "additive":
             return main_effects
+        if kind == "size+add":
+            return main_effects + [size]
+        extra = []
+        for a, b in itertools.combinations(ATTRIBUTES, 2):
+            extra += [x * y for x in onehot(cfg, a) for y in onehot(cfg, b)]
         if kind == "pairwise":
-            extra = []
-            for a, b in itertools.combinations(ATTRIBUTES, 2):
-                extra += [x * y for x in onehot(cfg, a) for y in onehot(cfg, b)]
             return main_effects + extra
+        if kind == "pairwise+size":
+            return main_effects + extra + [size]
         return [1.0 if name == other else 0.0 for other in cells]  # saturated
 
     models = {}
-    for kind in ("size", "size+", "additive", "pairwise", "saturated"):
+    kinds = ("size", "size+", "additive", "size+add", "pairwise", "pairwise+size", "saturated")
+    for kind in kinds:
         X = np.array([features(cell_of[t], kind) for t in keys])
         X = X[:, np.abs(X).sum(axis=0) > 0]  # drop all-zero columns (absent combinations)
         _, deviance, fitted = fit(X, k, n)
@@ -132,21 +141,25 @@ def main():
 
     print(f"{args.screen}: {len(cells)} cells, {len(keys)} puzzles, {int(n.sum())} samples")
     print(f"puzzle-level dispersion phi = {phi:.2f} (saturated Pearson X2 / {resid_df} df)")
-    print(f"{'model':10s} {'df':>4s} {'deviance':>9s}")
+    print(f"{'model':14s} {'df':>4s} {'deviance':>9s} {'QAIC':>9s}")
     for kind, m in models.items():
-        print(f"{kind:10s} {m['df']:4d} {m['deviance']:9.1f}")
+        qaic = m["deviance"] / phi + 2 * m["df"]
+        print(f"{kind:14s} {m['df']:4d} {m['deviance']:9.1f} {qaic:9.1f}")
     for small, big in (
         ("size", "size+"),
-        ("size+", "additive"),
-        ("size", "additive"),
+        ("size", "size+add"),
+        ("additive", "size+add"),
         ("additive", "pairwise"),
+        ("size+add", "pairwise+size"),
+        ("pairwise", "pairwise+size"),
+        ("pairwise+size", "saturated"),
         ("pairwise", "saturated"),
     ):
         d1 = models[big]["df"] - models[small]["df"]
         gain = models[small]["deviance"] - models[big]["deviance"]
         f = gain / (d1 * phi)
         print(
-            f"{small:>9s} -> {big:9s}: deviance drop {gain:7.1f} on {d1:2d} df, "
+            f"{small:>13s} -> {big:13s}: deviance drop {gain:7.1f} on {d1:2d} df, "
             f"F = {f:6.2f}, p = {f_sf(f, d1, resid_df):.2e}"
         )
     acc = {}

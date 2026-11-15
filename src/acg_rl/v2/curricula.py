@@ -12,6 +12,9 @@ differ only in how evidence is pooled and how the sampling distribution is param
               sharing strength across cells while still representing interactions
   additive_lr the same logistic model with main effects only (no interactions): isolates
               the value of the interaction terms at a fixed estimation method
+  size_lr     logistic model on log2 code-space size plus attribute main effects: encodes the
+              dominant length x symbols interaction through the search-space size with few
+              parameters (the best quasi-AIC model of the base models' difficulty landscapes)
   static      control: fixed per-cell success rates (e.g. the base model's screen), never
               updated -- knows the initial frontier but cannot track it
 
@@ -322,6 +325,61 @@ class AdditiveLR(JointLR):
     interactions = False
 
 
+class SizeLR(Selector):
+    """Logistic success model on [1, standardized log2 |codes|, one-hot main effects]."""
+
+    name = "size_lr"
+
+    def __init__(self, cells, *, l2=2.0, **kwargs):
+        super().__init__(cells, **kwargs)
+        self.l2 = l2
+        sizes = [math.log2(code_space_size(c)) for c in self.cells]
+        mean = sum(sizes) / len(sizes)
+        std = (sum((x - mean) ** 2 for x in sizes) / len(sizes)) ** 0.5 or 1.0
+        levels = {a: sorted({_value(c, a) for c in self.cells}) for a in ATTRIBUTES}
+        self.x = []
+        for config, size in zip(self.cells, sizes, strict=True):
+            row = [1.0, (size - mean) / std]
+            for attribute in ATTRIBUTES:
+                value = _value(config, attribute)
+                row += [1.0 if value == v else 0.0 for v in levels[attribute][1:]]
+            self.x.append(row)
+        self.dim = len(self.x[0])
+        self.w = [0.0] * self.dim
+
+    def _refit(self):
+        """Newton-IRLS on the L2-penalized binomial NLL (intercept nearly unpenalized)."""
+        w = list(self.w)
+        for _ in range(8):
+            grad = [self.l2 * v for v in w]
+            hess = [[self.l2 if i == j else 0.0 for j in range(self.dim)] for i in range(self.dim)]
+            grad[0], hess[0][0] = 0.0, 1e-4
+            for row, name in zip(self.x, self.names, strict=True):
+                n = self.cell_counts.n(name)
+                if n <= 0:
+                    continue
+                p = _sigmoid(sum(a * b for a, b in zip(w, row, strict=True)))
+                g, h = n * p - self.cell_counts.s.get(name, 0.0), n * p * (1 - p)
+                for i, xi in enumerate(row):
+                    if xi:
+                        grad[i] += g * xi
+                        for j, xj in enumerate(row):
+                            if xj:
+                                hess[i][j] += h * xi * xj
+            step = _solve(hess, grad)
+            w = [a - b for a, b in zip(w, step, strict=True)]
+            if max(abs(d) for d in step) < 1e-6:
+                break
+        self.w = w
+
+    def estimates(self):
+        return [_sigmoid(sum(a * b for a, b in zip(self.w, row, strict=True))) for row in self.x]
+
+    def probs(self):
+        scores = [learnability(p) for p in self.estimates()]
+        return softmax_mix(scores, self.temperature, self.exploration)
+
+
 class Static(Selector):
     """Non-adaptive control: learnability of fixed per-cell success rates."""
 
@@ -342,7 +400,10 @@ class Static(Selector):
         return softmax_mix(scores, self.temperature, self.exploration)
 
 
-ARMS = {cls.name: cls for cls in (Uniform, Scalar, Factorized, Joint, JointLR, AdditiveLR, Static)}
+ARMS = {
+    cls.name: cls
+    for cls in (Uniform, Scalar, Factorized, Joint, JointLR, AdditiveLR, SizeLR, Static)
+}
 
 
 def make_selector(arm, cells, **kwargs):
