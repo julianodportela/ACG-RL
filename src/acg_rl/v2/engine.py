@@ -83,6 +83,11 @@ def make_llm(
     )
     if enable_lora:
         kwargs.update(enable_lora=True, max_lora_rank=max_lora_rank, max_loras=1)
+    text_arch = _text_only_architecture(model, revision)
+    if text_arch:
+        # Multimodal checkpoints (Qwen3.5) load as their text-only causal LM: no vision tower,
+        # and LoRA module names match adapters trained with transformers' AutoModelForCausalLM.
+        kwargs["hf_overrides"] = {"architectures": [text_arch]}
     # FlashInfer's TRT-LLM kernels JIT-compile with nvcc, which these nodes lack (and the
     # cluster's CUDA modules predate torch's CUDA 13). Prefer precompiled/Triton backends.
     preferred = os.environ.get("ACG_ATTN_BACKEND", "FLASH_ATTN")
@@ -97,6 +102,19 @@ def make_llm(
             error = exc
             print(f"vLLM init failed with {backend}: {type(exc).__name__}: {exc}", flush=True)
     raise RuntimeError(f"No usable attention backend: {error}")
+
+
+TEXT_ONLY = {
+    "Qwen3_5ForConditionalGeneration": "Qwen3_5ForCausalLM",
+    "Qwen3_5MoeForConditionalGeneration": "Qwen3_5MoeForCausalLM",
+}
+
+
+def _text_only_architecture(model, revision):
+    from transformers import AutoConfig
+
+    architectures = AutoConfig.from_pretrained(model, revision=revision).architectures or []
+    return next((TEXT_ONLY[a] for a in architectures if a in TEXT_ONLY), None)
 
 
 def sampling_params(
