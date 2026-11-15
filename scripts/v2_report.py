@@ -36,14 +36,18 @@ def load_json(path):
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def read_rows(eval_dir: Path):
+def read_rows(eval_dir: Path, cap=None):
+    """(cell, task, correct, n_tokens); with cap, correctness within the first `cap` tokens."""
     rows = []
     for path in sorted((eval_dir / "chunks").glob("*.jsonl.gz")):
         with gzip.open(path, "rt") as stream:
             for line in stream:
                 if line.strip():
                     r = json.loads(line)
-                    rows.append((r["cell"], r["task_id"], float(r["correct"]), r["n_tokens"]))
+                    correct = r["correct"]
+                    if cap is not None and r["n_tokens"] > cap:
+                        correct = r["correct_at_cap"][str(cap)]
+                    rows.append((r["cell"], r["task_id"], float(correct), r["n_tokens"]))
     return rows
 
 
@@ -130,13 +134,14 @@ def dynamics(rows, base_zone, group, n_windows=5):
     return dict(overall=summarize(rows), windows=windows)
 
 
-def run_report(run: Path, screens: dict, eval_set_order: dict):
+def run_report(run: Path, screens: dict, eval_set_order: dict, screens_12k: dict):
     config = load_json(run / "config.json") or {}
     log = {row["step"]: row for row in load_jsonl(run / "train_log.jsonl")}  # dedupe resumes
     rows = [log[k] for k in sorted(log)]
     train_names = sorted(config.get("train_cells", []))
     model = config.get("model", "?")
     base = screens.get(screen_name(model))
+    base_12k = screens_12k.get(screen_name(model))
     out = dict(
         run=run.name,
         arm=config.get("arm") + ("+mask" if config.get("mask_truncated") else ""),
@@ -164,8 +169,9 @@ def run_report(run: Path, screens: dict, eval_set_order: dict):
         point = dict(step=step, mtok=log.get(step, {}).get("tokens", 0) / 1e6)
         point.update(train=macro(means, train_names), ood=macro(means, ood_names))
         k = len(next(iter(means.values())))
-        if base:
-            sub = {c: {t: base[c][t] for t in eval_set_order[c][:k] if t in base[c]} for c in base}
+        if base_12k and config.get("cap") == 12288:
+            ref = base_12k
+            sub = {c: {t: ref[c][t] for t in eval_set_order[c][:k] if t in ref[c]} for c in ref}
             point.update(base_train=macro(sub, train_names), base_ood=macro(sub, ood_names))
         curve.append(point)
     out["curve"] = curve
@@ -225,10 +231,12 @@ def main():
             item = json.loads(line)
             eval_set_order[item["cell"]].append(item["id"])
 
-    screens = {}
+    screens, screens_12k = {}, {}
     for screen in sorted((SCRATCH / "runs").glob("screen-*")):
         if (screen / "eval" / "summary.json").exists():
             screens[screen.name] = puzzle_means(read_rows(screen / "eval"))
+            # Base correctness within the training cap, to compare with periodic evals.
+            screens_12k[screen.name] = puzzle_means(read_rows(screen / "eval", cap=12288))
 
     runs = (
         [SCRATCH / "runs" / r for r in args.runs]
@@ -236,7 +244,9 @@ def main():
         else sorted(p for p in (SCRATCH / "runs").glob("v2-*") if p.is_dir())
     )
     reports = [
-        run_report(r, screens, eval_set_order) for r in runs if (r / "train_log.jsonl").exists()
+        run_report(r, screens, eval_set_order, screens_12k)
+        for r in runs
+        if (r / "train_log.jsonl").exists()
     ]
 
     # Paired comparison against the uniform arm of the same model.
@@ -279,7 +289,7 @@ def main():
         for c in r["curve"]:
             print(
                 f"    eval step {c['step']:4d} ({c['mtok']:.1f}M): train={fmt(c['train'])} "
-                f"ood={fmt(c['ood'])} | base same puzzles: train={fmt(c.get('base_train'))} "
+                f"ood={fmt(c['ood'])} | base same puzzles @12k: train={fmt(c.get('base_train'))} "
                 f"ood={fmt(c.get('base_ood'))}"
             )
         if "final" in r:
