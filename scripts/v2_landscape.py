@@ -1,117 +1,169 @@
-"""Difficulty landscape of a screen: do task attributes interact? Which cells are learnable?
+"""Difficulty landscape of a screen: do task attributes interact?
 
-Fits nested binomial logistic models to per-cell solve rates:
-  scalar        logit p = a + b * log2|codes|
-  scalar+       scalar plus repeats and overlap main effects
-  additive      main effects of length, symbols, repeats, overlap
-  pairwise      additive plus all pairwise attribute interactions (ridge 1e-3)
-Deviance differences quantify how much difficulty depends on combinations beyond what the
-attributes (or the search-space size) explain separately. Responses within a puzzle are
-correlated, so deviances are reported with a puzzle-level dispersion estimate.
+Fits nested binomial logistic models to puzzle-level success counts (k of n samples per
+puzzle) with cell-level features:
+  size        logit p = a + b * log2|codes|                       (one difficulty axis)
+  size+       size plus repeats and overlap main effects
+  additive    main effects of length, symbols, repeats, overlap (one-hot)
+  pairwise    additive plus all pairwise attribute interactions
+  saturated   one parameter per cell
+Samples of one puzzle are correlated and puzzles vary within a cell, so the binomial
+deviance overstates evidence. The dispersion phi is estimated from the saturated model's
+Pearson statistic at the puzzle level, and nested models are compared with quasi-binomial
+F tests: F = (D_small - D_big) / (df_diff * phi). The script also lists cells by zone.
 """
 
 import argparse
 import itertools
-import json
 import math
+from collections import defaultdict
 from pathlib import Path
 
-from acg_rl.v2.curricula import _solve
+import numpy as np
+
+from acg_rl.v2.engine import read_rows
 from acg_rl.v2.space import ATTRIBUTES, code_space_size, parse_cell
 
 
-def fit(rows, features, l2=1e-3, iterations=50):
-    dim = len(features(rows[0][0]))
-    w = [0.0] * dim
+def fit(X, k, n, l2=1e-6, iterations=100):
+    """Newton-IRLS for a binomial logistic model; returns (beta, deviance, fitted p)."""
+    beta = np.zeros(X.shape[1])
     for _ in range(iterations):
-        grad = [l2 * x for x in w]
-        hess = [[(l2 if i == j else 0.0) for j in range(dim)] for i in range(dim)]
-        for cell, s, n in rows:
-            x = features(cell)
-            z = max(-30.0, min(30.0, sum(a * b for a, b in zip(w, x, strict=True))))
-            p = 1 / (1 + math.exp(-z))
-            for i, xi in enumerate(x):
-                if xi:
-                    grad[i] += (n * p - s) * xi
-                    for j, xj in enumerate(x):
-                        if xj:
-                            hess[i][j] += n * p * (1 - p) * xi * xj
-        step = _solve(hess, grad)
-        w = [a - b for a, b in zip(w, step, strict=True)]
-        if max(abs(v) for v in step) < 1e-8:
+        p = 1 / (1 + np.exp(-np.clip(X @ beta, -30, 30)))
+        w = n * p * (1 - p)
+        grad = X.T @ (n * p - k) + l2 * beta
+        hess = (X * w[:, None]).T @ X + l2 * np.eye(X.shape[1])
+        step = np.linalg.lstsq(hess, grad, rcond=None)[0]
+        beta -= step
+        if np.max(np.abs(step)) < 1e-10:
             break
-    deviance = 0.0
-    for cell, s, n in rows:
-        x = features(cell)
-        p = 1 / (
-            1 + math.exp(-max(-30.0, min(30.0, sum(a * b for a, b in zip(w, x, strict=True)))))
-        )
-        p = min(max(p, 1e-9), 1 - 1e-9)
-        for k, q in ((s, p), (n - s, 1 - p)):
-            if k:
-                deviance += 2 * k * math.log(k / (n * q))
-    return dict(params=dim, deviance=deviance)
+    p = np.clip(1 / (1 + np.exp(-np.clip(X @ beta, -30, 30))), 1e-12, 1 - 1e-12)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        term_s = np.where(k > 0, k * np.log(np.maximum(k, 1e-300) / (n * p)), 0.0)
+        tail = np.maximum(n - k, 1e-300) / (n * (1 - p))
+        term_f = np.where(n - k > 0, (n - k) * np.log(tail), 0.0)
+    return beta, float(2 * (term_s + term_f).sum()), p
+
+
+def f_sf(f, d1, d2):
+    """Upper tail of the F distribution via the regularized incomplete beta (scipy-free)."""
+    if f <= 0:
+        return 1.0
+    return _betainc(d2 / 2, d1 / 2, d2 / (d2 + d1 * f))
+
+
+def _betainc(a, b, x):
+    """Regularized incomplete beta I_x(a, b) by Lentz's continued fraction."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    if x > (a + 1) / (a + b + 2):
+        return 1 - _betainc(b, a, 1 - x)
+    log_front = (
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x)
+    )
+    tiny = 1e-300
+    c, d = 1.0, 1 - (a + b) * x / (a + 1)
+    d = 1 / (d if abs(d) > tiny else tiny)
+    h = d
+    for m in range(1, 500):
+        for numerator in (
+            m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+            -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1)),
+        ):
+            d = 1 + numerator * d
+            d = 1 / (d if abs(d) > tiny else tiny)
+            c = 1 + numerator / c
+            c = c if abs(c) > tiny else tiny
+            h *= d * c
+    return math.exp(log_front) * h / a
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--screen", type=Path, required=True, help="eval dir with summary.json")
+    p.add_argument("--screen", type=Path, required=True, help="screen eval dir (chunks/)")
     args = p.parse_args()
-    summary = json.loads((args.screen / "summary.json").read_text())
-    rows = []
-    for name, c in summary["cells"].items():
-        cell = parse_cell(name)
-        rows.append((cell, round(c["acc"] * c["n"]), c["n"]))
-    levels = {a: sorted({getattr(r[0], a) for r in rows}) for a in ATTRIBUTES}
+    per_puzzle = defaultdict(lambda: [0, 0])
+    cell_of = {}
+    for row in read_rows(args.screen):
+        key = row["task_id"]
+        per_puzzle[key][0] += int(row["correct"])
+        per_puzzle[key][1] += 1
+        cell_of[key] = row["cell"]
+    keys = sorted(per_puzzle)
+    cells = sorted(set(cell_of.values()))
+    configs = {c: parse_cell(c) for c in cells}
+    k = np.array([per_puzzle[t][0] for t in keys], dtype=float)
+    n = np.array([per_puzzle[t][1] for t in keys], dtype=float)
+    levels = {a: sorted({getattr(cfg, a) for cfg in configs.values()}) for a in ATTRIBUTES}
 
-    def onehot(cell, attribute):
-        values = levels[attribute][1:]  # first level is the baseline
-        return [1.0 if getattr(cell, attribute) == v else 0.0 for v in values]
+    def onehot(cfg, attribute):
+        return [1.0 if getattr(cfg, attribute) == v else 0.0 for v in levels[attribute][1:]]
 
-    def additive(cell):
-        return [1.0] + [x for a in ATTRIBUTES for x in onehot(cell, a)]
+    def features(name, kind):
+        cfg = configs[name]
+        size = math.log2(code_space_size(cfg))
+        if kind == "size":
+            return [1.0, size]
+        if kind == "size+":
+            return [1.0, size, float(cfg.repeats), float(cfg.overlap > 0)]
+        main_effects = [1.0] + [x for a in ATTRIBUTES for x in onehot(cfg, a)]
+        if kind == "additive":
+            return main_effects
+        if kind == "pairwise":
+            extra = []
+            for a, b in itertools.combinations(ATTRIBUTES, 2):
+                extra += [x * y for x in onehot(cfg, a) for y in onehot(cfg, b)]
+            return main_effects + extra
+        return [1.0 if name == other else 0.0 for other in cells]  # saturated
 
-    def pairwise(cell):
-        base = additive(cell)
-        extra = []
-        for a, b in itertools.combinations(ATTRIBUTES, 2):
-            extra += [x * y for x in onehot(cell, a) for y in onehot(cell, b)]
-        return base + extra
+    models = {}
+    for kind in ("size", "size+", "additive", "pairwise", "saturated"):
+        X = np.array([features(cell_of[t], kind) for t in keys])
+        X = X[:, np.abs(X).sum(axis=0) > 0]  # drop all-zero columns (absent combinations)
+        _, deviance, fitted = fit(X, k, n)
+        models[kind] = dict(df=int(np.linalg.matrix_rank(X)), deviance=deviance, fitted=fitted)
+    sat = models["saturated"]
+    resid_df = len(keys) - sat["df"]
+    q = sat["fitted"]
+    pearson = float(((k - n * q) ** 2 / (n * q * (1 - q))).sum())
+    phi = max(1.0, pearson / resid_df)
 
-    def scalar(cell):
-        return [1.0, math.log2(code_space_size(cell))]
-
-    def scalar_plus(cell):
-        return scalar(cell) + [1.0 if cell.repeats else 0.0, 1.0 if cell.overlap > 0 else 0.0]
-
-    models = {
-        "scalar": fit(rows, scalar),
-        "scalar+": fit(rows, scalar_plus),
-        "additive": fit(rows, additive),
-        "pairwise": fit(rows, pairwise),
-    }
-    # Puzzle-level dispersion: samples per puzzle are correlated (4 per puzzle).
-    per_puzzle = summary["rows"] / sum(c["puzzles"] for c in summary["cells"].values())
-    print(f"cells={len(rows)} responses/cell~{rows[0][2]} samples/puzzle~{per_puzzle:.1f}")
-    print(f"{'model':9s} {'params':>6s} {'deviance':>9s} {'dev/cell':>8s}")
-    for name, m in models.items():
-        print(f"{name:9s} {m['params']:6d} {m['deviance']:9.1f} {m['deviance'] / len(rows):8.2f}")
-    gap = models["additive"]["deviance"] - models["pairwise"]["deviance"]
-    df = models["pairwise"]["params"] - models["additive"]["params"]
-    print(f"interaction deviance reduction: {gap:.1f} on {df} df (divide by ~{per_puzzle:.0f} for")
-    print("  a conservative puzzle-level comparison against chi-square with that df)")
-    zones = {"trivial(>0.9)": [], "learnable(0.15-0.9)": [], "hard(<0.15)": []}
-    for name, c in sorted(summary["cells"].items(), key=lambda kv: -kv[1]["acc"]):
-        zone = (
-            "trivial(>0.9)"
-            if c["acc"] > 0.9
-            else "hard(<0.15)"
-            if c["acc"] < 0.15
-            else "learnable(0.15-0.9)"
+    print(f"{args.screen}: {len(cells)} cells, {len(keys)} puzzles, {int(n.sum())} samples")
+    print(f"puzzle-level dispersion phi = {phi:.2f} (saturated Pearson X2 / {resid_df} df)")
+    print(f"{'model':10s} {'df':>4s} {'deviance':>9s}")
+    for kind, m in models.items():
+        print(f"{kind:10s} {m['df']:4d} {m['deviance']:9.1f}")
+    for small, big in (
+        ("size", "size+"),
+        ("size+", "additive"),
+        ("size", "additive"),
+        ("additive", "pairwise"),
+        ("pairwise", "saturated"),
+    ):
+        d1 = models[big]["df"] - models[small]["df"]
+        gain = models[small]["deviance"] - models[big]["deviance"]
+        f = gain / (d1 * phi)
+        print(
+            f"{small:>9s} -> {big:9s}: deviance drop {gain:7.1f} on {d1:2d} df, "
+            f"F = {f:6.2f}, p = {f_sf(f, d1, resid_df):.2e}"
         )
-        zones[zone].append(f"{name}:{c['acc']:.2f}")
-    for zone, cells in zones.items():
-        print(f"{zone} [{len(cells)}]: {' '.join(cells)}")
+    acc = {}
+    for c in cells:
+        mask = np.array([cell_of[t] == c for t in keys])
+        acc[c] = k[mask].sum() / n[mask].sum()
+    zones = {"trivial(>0.9)": [], "learnable(0.15-0.9)": [], "hard(<0.15)": []}
+    for c in sorted(cells, key=lambda c: -acc[c]):
+        if acc[c] > 0.9:
+            zone = "trivial(>0.9)"
+        elif acc[c] < 0.15:
+            zone = "hard(<0.15)"
+        else:
+            zone = "learnable(0.15-0.9)"
+        zones[zone].append(f"{c}:{acc[c]:.2f}")
+    for zone, members in zones.items():
+        print(f"{zone} [{len(members)}]: {' '.join(members)}")
 
 
 if __name__ == "__main__":
