@@ -10,6 +10,8 @@ differ only in how evidence is pooled and how the sampling distribution is param
   joint       one estimate per full cell (tabular)
   joint_lr    logistic model over attributes with all pairwise interactions (L2-shrunk),
               sharing strength across cells while still representing interactions
+  additive_lr the same logistic model with main effects only (no interactions): isolates
+              the value of the interaction terms at a fixed estimation method
   static      control: fixed per-cell success rates (e.g. the base model's screen), never
               updated -- knows the initial frontier but cannot track it
 
@@ -247,6 +249,8 @@ class JointLR(Selector):
 
     name = "joint_lr"
 
+    interactions = True
+
     def __init__(self, cells, *, l2=2.0, iterations=60, **kwargs):
         super().__init__(cells, **kwargs)
         self.l2, self.iterations = l2, iterations
@@ -263,6 +267,8 @@ class JointLR(Selector):
             onehot[attribute] = index + levels.index(_value(config, attribute))
             index += len(levels)
         active.extend(onehot.values())
+        if not self.interactions:
+            return active
         for i, a in enumerate(ATTRIBUTES):
             for b in ATTRIBUTES[i + 1 :]:
                 la, lb = self.levels[a], self.levels[b]
@@ -309,6 +315,13 @@ class JointLR(Selector):
         return softmax_mix(scores, self.temperature, self.exploration)
 
 
+class AdditiveLR(JointLR):
+    """Main-effects-only logistic success model (no attribute interactions)."""
+
+    name = "additive_lr"
+    interactions = False
+
+
 class Static(Selector):
     """Non-adaptive control: learnability of fixed per-cell success rates."""
 
@@ -329,7 +342,7 @@ class Static(Selector):
         return softmax_mix(scores, self.temperature, self.exploration)
 
 
-ARMS = {cls.name: cls for cls in (Uniform, Scalar, Factorized, Joint, JointLR, Static)}
+ARMS = {cls.name: cls for cls in (Uniform, Scalar, Factorized, Joint, JointLR, AdditiveLR, Static)}
 
 
 def make_selector(arm, cells, **kwargs):
