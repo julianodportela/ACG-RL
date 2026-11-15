@@ -40,6 +40,18 @@ def load_jsonl(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def arm_label(config):
+    """Arm name plus any non-default knobs (overlong masking, exploration, learning rate)."""
+    label = config.get("arm", "?")
+    if config.get("mask_truncated"):
+        label += "+mask"
+    if config.get("sel_exploration", 0.1) != 0.1:
+        label += f"+eps{config['sel_exploration']:g}"
+    if config.get("lr", 2e-5) != 2e-5:
+        label += f"+lr{config['lr']:g}"
+    return label
+
+
 def cell_acc(eval_dir):
     summary = eval_dir / "summary.json"
     if not summary.exists():
@@ -96,7 +108,7 @@ def runs_by_model():
         if not config_path.exists() or not (run / "train_log.jsonl").exists():
             continue
         config = json.loads(config_path.read_text())
-        arm = config["arm"] + ("+mask" if config.get("mask_truncated") else "")
+        arm = arm_label(config)
         out[config["model"].split("/")[-1]][arm] = run
     return out
 
@@ -129,7 +141,8 @@ def main():
             plt.close(fig)
 
     for model, arms in runs_by_model().items():
-        ordered = [a for a in ARM_ORDER if a in arms]
+        extra = sorted(a for a in arms if a not in ARM_ORDER)
+        ordered = [a for a in ARM_ORDER if a in arms] + extra
         logs = {}
         for arm in ordered:
             log = {r["step"]: r for r in load_jsonl(arms[arm] / "train_log.jsonl")}

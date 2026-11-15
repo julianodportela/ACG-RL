@@ -36,6 +36,18 @@ def load_json(path):
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def arm_label(config):
+    """Arm name plus any non-default knobs (overlong masking, exploration, learning rate)."""
+    label = config.get("arm", "?")
+    if config.get("mask_truncated"):
+        label += "+mask"
+    if config.get("sel_exploration", 0.1) != 0.1:
+        label += f"+eps{config['sel_exploration']:g}"
+    if config.get("lr", 2e-5) != 2e-5:
+        label += f"+lr{config['lr']:g}"
+    return label
+
+
 def read_rows(eval_dir: Path, cap=None):
     """(cell, task, correct, n_tokens); with cap, correctness within the first `cap` tokens."""
     rows = []
@@ -144,7 +156,7 @@ def run_report(run: Path, screens: dict, eval_set_order: dict, screens_12k: dict
     base_12k = screens_12k.get(screen_name(model))
     out = dict(
         run=run.name,
-        arm=config.get("arm") + ("+mask" if config.get("mask_truncated") else ""),
+        arm=arm_label(config),
         model=model,
         gpu=config.get("gpu"),
         steps=rows[-1]["step"] if rows else 0,
@@ -250,9 +262,17 @@ def main():
     ]
 
     # Paired comparison against the uniform arm of the same model.
-    uniform = {r["model"]: r for r in reports if r["arm"] == "uniform" and "_means" in r}
+    # Same-model, same-learning-rate uniform arm is the reference.
+    def lr_of(r):
+        return load_json(SCRATCH / "runs" / r["run"] / "config.json").get("lr")
+
+    uniform = {
+        (r["model"], lr_of(r)): r
+        for r in reports
+        if r["arm"].split("+")[0] == "uniform" and "_means" in r
+    }
     for r in reports:
-        u = uniform.get(r["model"])
+        u = uniform.get((r["model"], lr_of(r)))
         if u and r is not u and "_means" in r:
             config = load_json(SCRATCH / "runs" / r["run"] / "config.json")
             train_names = sorted(config["train_cells"])
