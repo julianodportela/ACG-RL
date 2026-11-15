@@ -134,7 +134,7 @@ def main():
         sampling_params,
         stop_ids,
     )
-    from acg_rl.v2.protocol import outcome, render, score
+    from acg_rl.v2.protocol import assistant_prefix, outcome, render, score
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     stops = stop_ids(tokenizer)
@@ -309,10 +309,11 @@ def main():
         step_tokens = step_prompt_tokens = 0
         informative = 0
         kinds = {"correct": 0, "wrong": 0, "capped": 0, "invalid": 0}
-        for task, item in zip(tasks, generated, strict=True):
+        for task, item, prompt in zip(tasks, generated, prompts, strict=True):
             rewards, scored = [], []
+            prefix = assistant_prefix(prompt)
             for sample, (token_ids, text, finished) in enumerate(item["completions"]):
-                result = score(text, task, finished)
+                result = score(prefix + text, task, finished)
                 kind = outcome(result)
                 kinds[kind] += 1
                 rewards.append(result["reward"])

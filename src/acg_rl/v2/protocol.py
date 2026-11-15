@@ -81,6 +81,18 @@ def render(task: Task, tokenizer) -> str:
     )
 
 
+def assistant_prefix(prompt: str) -> str:
+    """Assistant-turn text the chat template already wrote into the prompt.
+
+    Qwen3 templates end the prompt at the assistant header (prefix ""); Qwen3.5 templates also
+    open the thinking block ("<think>\n"). Scoring prepends this prefix so the v3 rule (refuse
+    a final segment inside an unclosed thinking block) sees the whole assistant turn.
+    """
+    marker = "<|im_start|>assistant\n"
+    at = prompt.rfind(marker)
+    return prompt[at + len(marker) :] if at >= 0 else ""
+
+
 def extract(text: str, config: TaskConfig):
     boundary = text.rfind("</think>")
     final = text[boundary + len("</think>") :] if boundary >= 0 else text

@@ -10,7 +10,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from acg_rl.v2.protocol import outcome, render, score
+from acg_rl.v2.protocol import assistant_prefix, outcome, render, score
 from acg_rl.v2.space import seed_of
 
 
@@ -149,8 +149,8 @@ def generate(llm, prompts, params, lora=None):
     return result
 
 
-def _score_row(task, cell, sample, token_ids, text, finished, tokenizer, prefix_caps):
-    result = score(text, task, finished)
+def _score_row(task, cell, sample, token_ids, text, finished, tokenizer, prefix_caps, prefix=""):
+    result = score(prefix + text, task, finished)
     row = dict(
         cell=cell,
         task_id=task.id,
@@ -164,8 +164,8 @@ def _score_row(task, cell, sample, token_ids, text, finished, tokenizer, prefix_
         if len(token_ids) <= cap:
             at[str(cap)] = result["correct"]
         else:
-            prefix = tokenizer.decode(token_ids[:cap], skip_special_tokens=True)
-            at[str(cap)] = score(prefix, task, False)["correct"]
+            decoded = tokenizer.decode(token_ids[:cap], skip_special_tokens=True)
+            at[str(cap)] = score(prefix + decoded, task, False)["correct"]
     row["correct_at_cap"] = at
     return row
 
@@ -225,10 +225,11 @@ def evaluate(
         t0 = time.monotonic()
         generated = generate(llm, prompts, params, lora)
         rows = []
-        for (name, task), item in zip(tasks, generated, strict=True):
+        for (name, task), item, prompt in zip(tasks, generated, prompts, strict=True):
+            prefix = assistant_prefix(prompt)
             for sample, (token_ids, text, finished) in enumerate(item["completions"]):
                 row = _score_row(
-                    task, name, sample, token_ids, text, finished, tokenizer, prefix_caps
+                    task, name, sample, token_ids, text, finished, tokenizer, prefix_caps, prefix
                 )
                 row["prompt_tokens"] = len(item["prompt_token_ids"])
                 if save_text:

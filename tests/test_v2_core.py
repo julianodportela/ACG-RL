@@ -10,7 +10,7 @@ from acg_rl.pilot import reachable_tasks
 from acg_rl.pilot_prompt_check import NativeAnswerProtocol
 from acg_rl.tasks import Clue, Task, TaskConfig
 from acg_rl.v2.curricula import ARMS, make_selector
-from acg_rl.v2.protocol import score, user_prompt
+from acg_rl.v2.protocol import assistant_prefix, score, user_prompt
 from acg_rl.v2.space import (
     TaskStream,
     cell_name,
@@ -44,6 +44,19 @@ def test_general_prompt_and_scorer_follow_the_config():
     for text, expected in cases.items():
         assert score(text, task, True)["reward"] == expected
     assert score("<think>a</think><answer>1 0 2</answer>", task, False)["capped"]
+
+
+def test_template_opened_thinking_is_scored_as_part_of_the_turn():
+    config = TaskConfig(length=3, symbols=4, repeats=False, max_clues=12)
+    task = Task(config, (Clue((0, 1, 2), 1, 1),), (1, 0, 2))
+    qwen3 = "<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n"
+    qwen35 = qwen3 + "<think>\n"
+    assert assistant_prefix(qwen3) == "" and assistant_prefix(qwen35) == "<think>\n"
+    unclosed = "trying <answer>1 0 2</answer> maybe"
+    closed = "reasoning</think>\n<answer>1 0 2</answer>"
+    assert score(assistant_prefix(qwen35) + unclosed, task, True)["reward"] == 0.0
+    assert score(assistant_prefix(qwen35) + closed, task, True)["reward"] == 1.0
+    assert score(assistant_prefix(qwen3) + closed, task, True)["reward"] == 1.0
 
 
 def test_grid_names_round_trip_and_drop_tiny_spaces():
