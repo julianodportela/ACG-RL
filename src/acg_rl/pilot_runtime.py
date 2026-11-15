@@ -58,7 +58,9 @@ def task_seed(protocol, task_id, condition):
     return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16)
 
 
-def evaluate_live(trainer, tokenizer, protocol, tasks, out, *, condition="clues", deadline=None):
+def evaluate_live(
+    trainer, tokenizer, protocol, tasks, out, *, condition="clues", deadline=None, token_limit=None
+):
     import torch
     from transformers import set_seed
 
@@ -70,6 +72,8 @@ def evaluate_live(trainer, tokenizer, protocol, tasks, out, *, condition="clues"
     before = adapter_digest(model)
     generation = copy.deepcopy(trainer.generation_config)
     generation.num_return_sequences = protocol.evaluation_samples
+    # The protocol carries the cap; a screened variant may differ from the trainer's.
+    generation.max_new_tokens = protocol.max_completion_length
     rows, status, reason = [], "running", None
     initial_step = trainer.state.global_step
     initial_budget = trainer.token_budget.snapshot()
@@ -105,6 +109,11 @@ def evaluate_live(trainer, tokenizer, protocol, tasks, out, *, condition="clues"
             for task in tasks:
                 if deadline is not None and time.monotonic() >= deadline:
                     status, reason = "incomplete", "walltime_limit"
+                    return save()
+                if token_limit is not None and (
+                    sum(r["output_tokens"] for r in rows) >= token_limit
+                ):
+                    status, reason = "incomplete", "sampled_token_limit"
                     return save()
                 prompt = protocol.render(task, tokenizer, condition)
                 encoded = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(
