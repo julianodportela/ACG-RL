@@ -93,7 +93,7 @@ def screen_name(model):
     return "screen-" + model.split("/")[-1].lower()
 
 
-def dynamics(rows, base_zone, n_windows=5):
+def dynamics(rows, base_zone, group, n_windows=5):
     """Training-side statistics, overall and in equal-token windows."""
     if not rows:
         return {}
@@ -115,7 +115,7 @@ def dynamics(rows, base_zone, n_windows=5):
             grad_token_frac=sum(r["trained_tokens"] for r in chunk) / max(1, step_tokens),
             reward=float(np.mean([r["reward"] for r in chunk])),
             capped=float(np.mean([r["capped"] for r in chunk])),
-            mean_len=step_tokens / max(1, prompts * (chunk[0]["trained_samples"] and 1) * 8),
+            mean_len=step_tokens / max(1, prompts * group),
             base_learnable_share=learnable / max(1, prompts),
             eff_cells=float(np.mean(ent)),
             sec_per_step=float(np.mean([r["gen_seconds"] + r["train_seconds"] for r in chunk])),
@@ -153,7 +153,7 @@ def run_report(run: Path, screens: dict, eval_set_order: dict):
         for zone, cells in zones_of(base, all_cells).items():
             for c in cells:
                 base_zone[c] = zone
-    out["dynamics"] = dynamics(rows, base_zone)
+    out["dynamics"] = dynamics(rows, base_zone, config.get("group", 8))
 
     # Learning curve from the periodic evals (first k puzzles per cell); step 0 = base screen
     # restricted to the same puzzles.
