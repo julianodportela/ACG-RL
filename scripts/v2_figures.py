@@ -85,7 +85,7 @@ def grid_panel(ax, values, title, vmin, vmax, cmap):
         )
     ax.set_xticks(ticks, labels, fontsize=7)
     ax.set_xlabel("symbols (black box = held-out cell)", fontsize=7)
-    ax.set_title(title, fontsize=9, pad=14)
+    ax.set_title(title, fontsize=9, pad=24)
     return im
 
 
@@ -121,7 +121,7 @@ def main():
         acc = cell_acc(screen / "eval")
         if acc:
             screens[screen.name] = acc
-            fig, ax = plt.subplots(figsize=(11, 2.6))
+            fig, ax = plt.subplots(figsize=(11, 3.0))
             im = grid_panel(ax, acc, f"{screen.name}: base accuracy", 0, 1, "viridis")
             fig.colorbar(im, ax=ax, fraction=0.02)
             fig.tight_layout()
