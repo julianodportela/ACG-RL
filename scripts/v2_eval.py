@@ -38,9 +38,10 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
 
-    from acg_rl.v2.engine import use_local_compile_caches
+    from acg_rl.v2.engine import TimeBudget, slurm_deadline, use_local_compile_caches
 
     use_local_compile_caches()
+    job_end = slurm_deadline()
     from transformers import AutoTokenizer
 
     from acg_rl.v2.engine import evaluate, lora_request, make_llm
@@ -92,23 +93,28 @@ def main():
         max_num_seqs=args.max_num_seqs,
     )
     print(f"engine ready in {time.monotonic() - started:.0f}s; prompt_max={prompt_max}", flush=True)
-    summary = evaluate(
-        llm,
-        tokenizer,
-        eval_set,
-        args.out,
-        samples=args.samples,
-        max_tokens=args.max_tokens,
-        temperature=args.temperature,
-        top_p=args.top_p,
-        top_k=args.top_k,
-        eval_seed=args.eval_seed,
-        lora=lora_request(args.adapter, 0) if args.adapter else None,
-        chunk_cells=args.chunk_cells,
-        save_text=not args.no_text,
-        prefix_caps=[c for c in args.prefix_caps if c < args.max_tokens],
-        log=lambda message: print(message, flush=True),
-    )
+    try:
+        summary = evaluate(
+            llm,
+            tokenizer,
+            eval_set,
+            args.out,
+            samples=args.samples,
+            max_tokens=args.max_tokens,
+            temperature=args.temperature,
+            top_p=args.top_p,
+            top_k=args.top_k,
+            eval_seed=args.eval_seed,
+            lora=lora_request(args.adapter, 0) if args.adapter else None,
+            chunk_cells=args.chunk_cells,
+            save_text=not args.no_text,
+            prefix_caps=[c for c in args.prefix_caps if c < args.max_tokens],
+            log=lambda message: print(message, flush=True),
+            deadline=None if job_end is None else job_end - 300,
+        )
+    except TimeBudget as stop:
+        print(f"time budget reached ({stop}); requeue resumes from the saved chunks", flush=True)
+        raise SystemExit(3) from None
     print(
         json.dumps(
             dict(

@@ -14,6 +14,30 @@ from acg_rl.v2.protocol import outcome, render, score
 from acg_rl.v2.space import seed_of
 
 
+class TimeBudget(Exception):
+    """Raised when the job's wall-clock deadline would be crossed by the next unit of work."""
+
+
+def slurm_deadline():
+    """Epoch seconds at which the current Slurm job reaches its time limit (None outside Slurm)."""
+    job = os.environ.get("SLURM_JOB_ID")
+    if not job:
+        return None
+    import subprocess
+    from datetime import datetime
+
+    try:
+        text = subprocess.run(
+            ["squeue", "-h", "-j", job, "-o", "%e"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        ).stdout.strip()
+        return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S").timestamp()
+    except Exception:  # no squeue, unlimited time, or an unparseable answer
+        return None
+
+
 def use_local_compile_caches():
     """Point vLLM/torch-compile/Triton caches at node-local disk.
 
@@ -163,18 +187,27 @@ def evaluate(
     save_text: bool = True,
     prefix_caps=(),
     log=print,
+    deadline=None,
 ):
-    """Resumable: each chunk of cells is written atomically and skipped on restart."""
+    """Resumable: each chunk of cells is written atomically and skipped on restart.
+
+    With a deadline (epoch seconds), raises TimeBudget instead of starting a chunk that would
+    likely not finish in time (estimated from the slowest chunk so far).
+    """
     out_dir = Path(out_dir)
     (out_dir / "chunks").mkdir(parents=True, exist_ok=True)
     names = sorted(eval_set)
+    _check_layout(out_dir, names, chunk_cells)
     stops = stop_ids(tokenizer)
     started = time.monotonic()
+    longest = 0.0
     for index in range(0, len(names), chunk_cells):
         chunk = names[index : index + chunk_cells]
         path = out_dir / "chunks" / f"{index // chunk_cells:03d}.jsonl.gz"
         if path.exists():
             continue
+        if deadline is not None and time.time() + 1.25 * longest + 120 > deadline:
+            raise TimeBudget(f"stopping before eval chunk {index // chunk_cells}")
         tasks = [(name, task) for name in chunk for task in eval_set[name]]
         prompts = [render(task, tokenizer) for _, task in tasks]
         params = [
@@ -208,6 +241,7 @@ def evaluate(
         os.replace(tmp, path)
         tokens = sum(r["n_tokens"] for r in rows)
         seconds = max(1e-9, time.monotonic() - t0)
+        longest = max(longest, seconds)
         log(
             f"eval chunk {index // chunk_cells}: cells={chunk} rows={len(rows)} "
             f"tokens={tokens} {seconds:.0f}s ({tokens / seconds:.0f} tok/s)"
@@ -217,6 +251,23 @@ def evaluate(
     summary["elapsed_seconds_this_session"] = time.monotonic() - started
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return summary
+
+
+def _check_layout(out_dir: Path, names, chunk_cells):
+    """Refuse to resume chunks written with a different cell list or chunk size."""
+    layout = dict(cells=list(names), chunk_cells=chunk_cells)
+    path = out_dir / "layout.json"
+    if path.exists():
+        if json.loads(path.read_text()) != layout:
+            raise SystemExit(f"{out_dir}: existing chunks use a different layout")
+        return
+    first = out_dir / "chunks" / "000.jsonl.gz"
+    if first.exists():  # written before layout files existed: infer from the first chunk
+        with gzip.open(first, "rt") as stream:
+            cells = sorted({json.loads(line)["cell"] for line in stream if line.strip()})
+        if cells != sorted(names[:chunk_cells]):
+            raise SystemExit(f"{out_dir}: existing chunk 000 covers {len(cells)} other cells")
+    path.write_text(json.dumps(layout) + "\n")
 
 
 def read_rows(out_dir: Path):

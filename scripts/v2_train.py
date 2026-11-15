@@ -45,6 +45,11 @@ def parse():
     p.add_argument("--sel-temperature", type=float, default=0.15)
     p.add_argument("--sel-exploration", type=float, default=0.1)
     p.add_argument("--sel-decay", type=float, default=0.97)
+    p.add_argument(
+        "--sel-fixed",
+        type=Path,
+        help="static arm: screen summary.json whose per-cell rates (at --cap) stay fixed",
+    )
     p.add_argument("--vllm-mem", type=float, default=0.45)
     p.add_argument("--max-num-seqs", type=int, default=256)
     p.add_argument("--eval-every", type=int, default=40)
@@ -54,7 +59,12 @@ def parse():
     p.add_argument("--final-eval-samples", type=int, default=4)
     p.add_argument("--final-eval-cap", type=int, default=16384)
     p.add_argument("--ckpt-every", type=int, default=5)
-    p.add_argument("--max-seconds", type=float, default=22.5 * 3600)
+    p.add_argument(
+        "--max-seconds",
+        type=float,
+        default=22.5 * 3600,
+        help="wall-clock budget; the Slurm time limit also applies when it is earlier",
+    )
     return p.parse_args()
 
 
@@ -65,12 +75,21 @@ def log_line(path, record):
 
 def main():
     args = parse()
-    from acg_rl.v2.engine import use_local_compile_caches
+    from acg_rl.v2.engine import TimeBudget, slurm_deadline, use_local_compile_caches
 
     use_local_compile_caches()
     started = time.monotonic()
+    # Stop cleanly (checkpoint, exit 3 -> the job wrapper requeues) before the wall clock runs out.
+    deadline = time.time() + args.max_seconds
+    job_end = slurm_deadline()
+    if job_end is not None:
+        deadline = min(deadline, job_end - 300)
+    print(f"deadline in {(deadline - time.time()) / 3600:.2f} h", flush=True)
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
+    if (out / "DONE").exists():
+        print(f"{out} is already DONE", flush=True)
+        return
     ckpt = out / "ckpt"
     tmp_root = Path(os.environ.get("TMPDIR", "/tmp")) / "adapters"
     tmp_root.mkdir(parents=True, exist_ok=True)
@@ -86,6 +105,13 @@ def main():
     train_cells = [c for c in all_cells if cell_name(c) not in set(args.ood_cells)]
     exclude = {t.id for tasks in eval_set.values() for t in tasks}
     stream = TaskStream(exclude, seed=args.seed + 7919)
+    extra = {}
+    if args.arm == "static":
+        screen = json.loads(args.sel_fixed.read_text())["cells"]
+        # Rate within the training cap (prefix-scored), falling back to the full-length rate.
+        extra["fixed"] = {
+            name: c.get("acc_at_cap", {}).get(str(args.cap), c["acc"]) for name, c in screen.items()
+        }
     selector = make_selector(
         args.arm,
         train_cells,
@@ -93,6 +119,7 @@ def main():
         exploration=args.sel_exploration,
         decay=args.sel_decay,
         seed=args.seed + 104729,
+        **extra,
     )
     state = dict(step=0, tokens=0, prompt_tokens=0, samples=0, trained_tokens=0, evals={})
 
@@ -203,7 +230,9 @@ def main():
         shutil.rmtree(ckpt, ignore_errors=True)
         os.replace(stage, ckpt)
 
-    def run_eval(label, puzzles, samples, cap, lora, save_text, prefix_caps=()):
+    def run_eval(
+        label, puzzles, samples, cap, lora, save_text, prefix_caps=(), chunk_cells=None, until=None
+    ):
         subset = {name: tasks[:puzzles] for name, tasks in eval_set.items()}
         t0 = time.monotonic()
         summary = evaluate(
@@ -218,10 +247,11 @@ def main():
             top_k=20,
             eval_seed=144,
             lora=lora,
-            chunk_cells=len(subset),
+            chunk_cells=chunk_cells or len(subset),
             save_text=save_text,
             prefix_caps=prefix_caps,
             log=lambda m: print(m, flush=True),
+            deadline=until,
         )
         train_names = {cell_name(c) for c in train_cells}
         cells = summary["cells"]
@@ -258,10 +288,14 @@ def main():
         flush=True,
     )
 
+    step_seconds, eval_seconds = [], 900.0
     while state["step"] < args.max_steps and state["tokens"] < args.token_budget:
-        if time.monotonic() - started > args.max_seconds:
+        reserve = 1.5 * max(step_seconds[-5:], default=900.0) + 120
+        if args.eval_every and (state["step"] + 1) % args.eval_every == 0:
+            reserve += eval_seconds
+        if time.time() + reserve > deadline:
             save_ckpt()
-            print("time budget reached; checkpoint saved for resubmission", flush=True)
+            print("time budget reached; checkpoint saved for requeue", flush=True)
             raise SystemExit(3)
         step = state["step"] + 1
         t0 = time.monotonic()
@@ -362,10 +396,12 @@ def main():
             f"loss={stats['loss']:.4f} gn={stats['grad_norm']:.3f}",
             flush=True,
         )
+        step_seconds.append(time.monotonic() - t0)
         if args.eval_every and step % args.eval_every == 0:
-            run_eval(
+            result = run_eval(
                 f"step_{step:05d}", args.eval_puzzles, args.eval_samples, args.cap, lora, False
             )
+            eval_seconds = result["seconds"]
         if step % args.ckpt_every == 0:
             save_ckpt()
 
@@ -373,15 +409,21 @@ def main():
     final = out / "final_adapter"
     if not final.exists():
         policy.save_pretrained(str(final))
-    run_eval(
-        "final",
-        args.final_eval_puzzles,
-        args.final_eval_samples,
-        args.final_eval_cap,
-        lora,
-        True,
-        prefix_caps=[c for c in (4096, 8192, 12288) if c < args.final_eval_cap],
-    )
+    try:
+        run_eval(
+            "final",
+            args.final_eval_puzzles,
+            args.final_eval_samples,
+            args.final_eval_cap,
+            lora,
+            True,
+            prefix_caps=[c for c in (4096, 8192, 12288) if c < args.final_eval_cap],
+            chunk_cells=6,  # resumable across requeues
+            until=deadline,
+        )
+    except TimeBudget as stop:
+        print(f"time budget reached in final eval ({stop}); requeue resumes it", flush=True)
+        raise SystemExit(3) from None
     save_ckpt()
     (out / "DONE").write_text(json.dumps(state, indent=2))
     print(f"DONE {json.dumps(state['evals'].get('final'))}", flush=True)

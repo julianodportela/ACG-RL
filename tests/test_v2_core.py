@@ -76,11 +76,16 @@ def _band_success(config):
     return 1 / (1 + math.exp(1.2 * x))
 
 
+def _make(arm, cells, seed):
+    extra = {"fixed": {cell_name(c): _band_success(c) for c in cells}} if arm == "static" else {}
+    return make_selector(arm, cells, seed=seed, **extra)
+
+
 @pytest.mark.parametrize("arm", sorted(ARMS))
 def test_selectors_return_valid_distributions_and_pickle(arm):
     cells = make_grid()
     rng = random.Random(0)
-    selector = make_selector(arm, cells, seed=1)
+    selector = _make(arm, cells, seed=1)
     for _ in range(30):
         chosen = selector.sample(16)
         selector.update(
@@ -97,7 +102,7 @@ def test_adaptive_selectors_concentrate_on_learnable_cells():
     rng = random.Random(0)
     signal = {}
     for arm in ARMS:
-        selector = make_selector(arm, cells, seed=2)
+        selector = _make(arm, cells, seed=2)
         for _ in range(60):
             chosen = selector.sample(16)
             selector.update(
@@ -110,3 +115,4 @@ def test_adaptive_selectors_concentrate_on_learnable_cells():
         )
     assert signal["joint"] > signal["factorized"] > signal["uniform"]
     assert signal["joint_lr"] > signal["uniform"] and signal["scalar"] > signal["uniform"]
+    assert signal["static"] > signal["factorized"]  # oracle rates on a stationary problem

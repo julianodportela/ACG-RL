@@ -10,6 +10,8 @@ differ only in how evidence is pooled and how the sampling distribution is param
   joint       one estimate per full cell (tabular)
   joint_lr    logistic model over attributes with all pairwise interactions (L2-shrunk),
               sharing strength across cells while still representing interactions
+  static      control: fixed per-cell success rates (e.g. the base model's screen), never
+              updated -- knows the initial frontier but cannot track it
 
 Score = learnability 4p(1-p): for binary rewards it is proportional to the chance that a
 group mixes successes and failures (the only groups that carry a GRPO gradient).
@@ -307,7 +309,27 @@ class JointLR(Selector):
         return softmax_mix(scores, self.temperature, self.exploration)
 
 
-ARMS = {cls.name: cls for cls in (Uniform, Scalar, Factorized, Joint, JointLR)}
+class Static(Selector):
+    """Non-adaptive control: learnability of fixed per-cell success rates."""
+
+    name = "static"
+
+    def __init__(self, cells, *, fixed=None, **kwargs):
+        super().__init__(cells, **kwargs)
+        missing = [n for n in self.names if n not in (fixed or {})]
+        if missing:
+            raise ValueError(f"static selector needs fixed success rates; missing {missing}")
+        self.fixed = [float(fixed[n]) for n in self.names]
+
+    def estimates(self):
+        return list(self.fixed)
+
+    def probs(self):
+        scores = [learnability(p) for p in self.fixed]
+        return softmax_mix(scores, self.temperature, self.exploration)
+
+
+ARMS = {cls.name: cls for cls in (Uniform, Scalar, Factorized, Joint, JointLR, Static)}
 
 
 def make_selector(arm, cells, **kwargs):

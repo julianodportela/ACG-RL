@@ -1,6 +1,7 @@
 #!/bin/bash
 # Generic v2 job wrapper. Submit through scripts/v2_launch.py, which forces --account=pi_jks79
 # and refuses priority partitions. Requeue-safe: the scripts resume from their run directory.
+# Exit status 3 means "stopped cleanly before the time limit": the job requeues itself.
 # With ACG_LIVE=1, the live code directory is copied into the run at job start (provenance),
 # so fixes made while a job waits in the queue are picked up when it starts.
 #SBATCH --account=pi_jks79
@@ -29,4 +30,12 @@ mkdir -p "$TMPDIR"
 export PYTHONPATH=$ACG_CODE/src PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
 echo "=== host=$(hostname) job=${SLURM_JOB_ID} restart=${SLURM_RESTART_COUNT:-0} code=$ACG_CODE $(date) ==="
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || true
-exec "$SCR/acg-v2/env/bin/python" "$ACG_CODE/scripts/$1" "${@:2}"
+set +e
+"$SCR/acg-v2/env/bin/python" "$ACG_CODE/scripts/$1" "${@:2}"
+status=$?
+set -e
+if [[ $status -eq 3 ]]; then
+    echo "=== $(date) stopped before the time limit: requeueing ${SLURM_JOB_ID} ==="
+    scontrol requeue "$SLURM_JOB_ID"
+fi
+exit $status
