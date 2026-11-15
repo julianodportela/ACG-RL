@@ -1,6 +1,6 @@
 # ACG-RL v2 experiment log, November 15, 2026
 
-This is a running record of the v2 experiments. It covers why we rebuilt the pipeline, exactly what we ran on the Bouchet cluster, what we have learned so far, and what is still in flight. A lot of runs were still training or in their final evaluation when this was written, so some sections say "pending" and we will update them as results land. Every number below comes from files in the [v2 results bundle](../results/v2-2026-11-15/README.md), and every figure is in that bundle's `figures` folder.
+This is a running record of the v2 experiments. It covers why we rebuilt the pipeline, exactly what we ran on the Bouchet cluster, what we have learned so far, and what is still in flight. We first wrote it in the afternoon and updated it in the evening, once the final evaluations of the main Qwen3-1.7B comparison came in. Some runs are still training, so a few sections still say "pending" and we will keep updating them as results land. Every number below comes from files in the [v2 results bundle](../results/v2-2026-11-15/README.md), and every figure is in that bundle's `figures` folder.
 
 All results here are single training runs. The confidence intervals come from a paired bootstrap over evaluation puzzles, so they describe evaluation noise. They do not tell us how much a result would move if we retrained with a different seed. Please keep that in mind when reading the comparisons.
 
@@ -79,37 +79,58 @@ We hit the per user caps (6 running jobs each on B200 and H200) for most of the 
 
 ## What we ran
 
-At the time of writing, these were the runs. "Final eval" means the run reached its 100 million token budget and is evaluating.
+These were the runs as of the evening update. "Done" means the run used its full 100 million token budget and finished its final evaluation.
 
 | Model | Curriculum | LR | Tokens so far | Status |
 |---|---|---|---|---|
-| Qwen3-1.7B | uniform | 2e-5 | 95M | training, almost done |
-| Qwen3-1.7B | scalar | 2e-5 | 101M | final eval |
-| Qwen3-1.7B | factorized | 2e-5 | 100M | final eval |
-| Qwen3-1.7B | joint | 2e-5 | 100M | final eval |
-| Qwen3-1.7B | joint_lr | 2e-5 | 100M | final eval |
-| Qwen3-1.7B | joint with overlong masking | 2e-5 | 100M | final eval |
-| Qwen3-1.7B | static | 2e-5 | 47M | training |
-| Qwen3-1.7B | additive_lr | 2e-5 | 49M | training |
-| Qwen3-1.7B | size_lr | 2e-5 | 50M | training |
+| Qwen3-1.7B | uniform | 2e-5 | 101M | done |
+| Qwen3-1.7B | scalar | 2e-5 | 101M | done |
+| Qwen3-1.7B | factorized | 2e-5 | 100M | done |
+| Qwen3-1.7B | joint | 2e-5 | 100M | done |
+| Qwen3-1.7B | joint_lr | 2e-5 | 100M | done |
+| Qwen3-1.7B | joint with overlong masking | 2e-5 | 100M | done |
+| Qwen3-1.7B | static | 2e-5 | 79M | training |
+| Qwen3-1.7B | additive_lr | 2e-5 | 74M | training |
+| Qwen3-1.7B | size_lr | 2e-5 | 74M | training |
 | Qwen3-1.7B | joint_lr with 50 percent uniform | 2e-5 | 0 | queued |
-| Qwen3-1.7B | joint_lr | 1e-4 | 26M | training |
-| Qwen3-1.7B | uniform, scalar, factorized, joint | 1e-4 | 0 | queued |
-| Qwen3-4B | uniform | 2e-5 | 63M | training |
-| Qwen3-4B | joint | 2e-5 | 51M | training |
-| Qwen3-4B | joint_lr | 2e-5 | 49M | training |
-| Qwen3-8B | uniform | 2e-5 | 81M | training |
-| Qwen3-8B | joint | 2e-5 | 66M | training |
-| Qwen3-8B | joint_lr | 2e-5 | 43M | training |
-| Qwen3-8B | uniform, joint_lr | 1e-4 | 0 | queued |
+| Qwen3-1.7B | joint_lr | 1e-4 | 75M | unstable, see section 9 |
+| Qwen3-1.7B | uniform, joint_lr | 5e-5 | 0 | queued |
+| Qwen3-4B | uniform | 2e-5 | 93M | training, almost done |
+| Qwen3-4B | joint | 2e-5 | 70M | training |
+| Qwen3-4B | joint_lr | 2e-5 | 73M | training |
+| Qwen3-8B | uniform | 2e-5 | 100M | done |
+| Qwen3-8B | joint | 2e-5 | 88M | training, almost done |
+| Qwen3-8B | joint_lr | 2e-5 | 64M | training |
+| Qwen3-8B | uniform, joint_lr | 5e-5 | 0 | queued |
 | Qwen3-14B | uniform | 2e-5 | 30M | stopped after its step 40 eval |
-| Qwen3-14B | uniform, joint_lr | 1e-4 | 0 | queued |
-| Qwen3.5-4B | uniform | 2e-5 | 46M | training |
-| Qwen3.5-4B | joint_lr | 2e-5 | 42M | training |
+| Qwen3-14B | uniform, joint_lr | 5e-5 | 0 | queued |
+| Qwen3.5-4B | uniform | 2e-5 | 66M | training |
+| Qwen3.5-4B | joint_lr | 2e-5 | 62M | training |
 
 We also have base model screens for Qwen3-1.7B, 4B and 8B and Qwen3.5-4B. The Qwen3-14B screen is running. We abandoned the Qwen3.5-2B screen for reasons explained below.
 
 ## Results so far
+
+### The main result at 1.7B
+
+This is the comparison the project was built for. Each arm trained Qwen3-1.7B for 100 million sampled tokens at a learning rate of 2e-5, and the final evaluation used all 24 puzzles per cell with 4 samples each at a 16k cap. Every difference is paired over the same puzzles and sampling seeds, and the brackets are 95 percent intervals over puzzles. The base model scores 0.447 on the training cells and 0.375 on the held out cells.
+
+| Qwen3-1.7B, final | Training cells | Held out cells | Gain over base, training cells | Gain over base, held out cells | Difference from uniform, training cells | Difference from uniform, held out cells |
+|---|---|---|---|---|---|---|
+| uniform | 0.559 | 0.528 | +0.112 [+0.095, +0.129] | +0.153 [+0.108, +0.198] | | |
+| joint_lr | 0.552 | 0.516 | +0.105 [+0.087, +0.123] | +0.141 [+0.095, +0.184] | -0.007 [-0.024, +0.010] | -0.012 [-0.059, +0.033] |
+| scalar | 0.526 | 0.477 | +0.079 [+0.060, +0.096] | +0.102 [+0.050, +0.153] | -0.034 [-0.051, -0.016] | -0.050 [-0.095, -0.007] |
+| joint | 0.513 | 0.470 | +0.066 [+0.048, +0.084] | +0.095 [+0.056, +0.135] | -0.046 [-0.064, -0.029] | -0.057 [-0.101, -0.012] |
+| factorized | 0.499 | 0.472 | +0.052 [+0.035, +0.069] | +0.097 [+0.050, +0.146] | -0.060 [-0.077, -0.043] | -0.056 [-0.097, -0.012] |
+| joint with overlong masking | 0.356 | 0.325 | -0.091 [-0.110, -0.072] | -0.050 [-0.090, -0.009] | -0.203 [-0.222, -0.184] | -0.203 [-0.250, -0.156] |
+
+Every normal arm learned something real, and every one of them generalized to the six held out combinations it never trained on, with held out gains of 0.10 to 0.15. But at this model size no curriculum beat uniform sampling. Uniform is the best arm on both the training and the held out cells. Joint_lr is statistically tied with it, and scalar, joint and factorized are all significantly worse. So for Qwen3-1.7B, where 32 of the 42 cells are learnable for the base model, the extra informative groups the curricula produce (section 4) did not turn into better accuracy.
+
+The way a curriculum pools its evidence still matters a lot. Among the four adaptive arms the ranking is joint_lr, then scalar, then joint, then factorized, and joint_lr beats joint by +0.039 [+0.021, +0.056] and factorized by about 0.05 on the training cells. That ordering lines up with how well each difficulty model predicted the real rollouts (section 3). Joint_lr is the only curriculum that kept up with uniform.
+
+The gains are not just the model getting shorter. Uniform's gain over base is +0.076 within 8k tokens, +0.109 within 12k and +0.112 at the full 16k, and joint_lr's grows from +0.033 within 8k to +0.105 at 16k, so the trained models solve more puzzles when they are allowed to reason, rather than solving the same puzzles faster. Split by the base model's difficulty, uniform gained +0.126 on the cells that were learnable for the base model and +0.064 on the hard ones, the largest gains of any arm in both groups.
+
+We also evaluated the trained models on the extrapolation set, which has cells outside the training grid (7 or 8 symbols, or length 5). The base model scores 0.253 there. The uniform model scores 0.341 and the scalar model 0.308, so training transfers to bigger puzzles than any it saw, and uniform again transfers best. The other arms' extrapolation evaluations were still running at this update.
 
 ### 1. Difficulty depends on combinations of attributes
 
@@ -192,16 +213,18 @@ This is where the story stops being simple. More informative groups per token so
 
 At step 40, uniform had improved the most, and the two joint curricula were significantly behind it on the training cells. Even the static oracle, which knows the starting frontier exactly, was not better than uniform. The held out cells point the same way but only six cells are held out, so those intervals are wide and we do not lean on them.
 
-By step 80 every curriculum had caught up to a solid gain. Scalar reached 0.488 on the training cells (+0.086 over base), factorized and joint_lr reached 0.464 (+0.062), and joint reached 0.455 (+0.053), all with intervals well clear of zero. Uniform's step 80 evaluation had not finished when we wrote this. The full final evaluations, with 4.5 times more samples per cell and a 16k cap, are running now and will settle the comparison between arms.
+By step 80 every curriculum had a solid gain. Uniform reached 0.493 on the training cells (+0.091 over base), scalar 0.488 (+0.086), factorized and joint_lr 0.464 (+0.062), and joint 0.455 (+0.053), all with intervals well clear of zero. The final evaluations at the top of this section confirmed the step 40 picture with much tighter intervals, with the one change that joint_lr caught up with uniform once it was allowed 16k tokens.
 
 The larger models tell a different story at the same learning rate.
 
 | Step 40, gain over base on training cells | uniform | joint | joint_lr |
 |---|---|---|---|
 | Qwen3-4B | +0.011 [-0.016, +0.040] | +0.034 [+0.007, +0.062] | +0.022 [-0.005, +0.050] |
-| Qwen3-8B | -0.015 [-0.043, +0.014] | +0.008 [-0.020, +0.036] | not yet |
+| Qwen3-8B | -0.015 [-0.043, +0.014] | +0.008 [-0.020, +0.036] | +0.006 [-0.017, +0.030] |
 
-At 4B the joint curriculum shows a significant gain where uniform shows none, and on the cells that were learnable for the base model the joint gain is +0.052 [+0.002, +0.102]. The direct difference between joint and uniform is +0.023 and not significant yet. At 8B neither arm had moved by step 40, and uniform was still at the base level at step 80, although joint was ahead of uniform on the held out cells by +0.073 [+0.000, +0.146]. Our working hypothesis is a crossover. When most of the task distribution is still learnable for the model (Qwen3-1.7B), uniform's broad coverage is at least as good as targeting. When most of it is already solved (4B and up), targeting starts to pay off. The final evaluations and the higher learning rate runs are designed to confirm or kill this.
+At 4B the joint curriculum shows a significant gain at step 40 where uniform shows none, and on the cells that were learnable for the base model the joint gain is +0.052 [+0.002, +0.102]. The direct difference between joint and uniform is +0.023 and not significant. Uniform at 4B caught up later, reaching +0.032 on the training cells and +0.068 on the held out cells by step 80. At 8B no arm had moved by step 40, and uniform was still at the base level at step 80. By the end of training, though, uniform at 8B did improve. Its final evaluation gains +0.021 [+0.010, +0.033] on the training cells and +0.033 [+0.007, +0.059] on the held out cells, and all of that gain is on the cells that were learnable for the base model (+0.060 [+0.032, +0.088]), since the trivial cells stay at 0.98.
+
+Our working hypothesis is a crossover. When most of the task distribution is still learnable for the model, as for Qwen3-1.7B, uniform's broad coverage is at least as good as targeting, which is exactly what the final 1.7B comparison showed. When most of the distribution is already solved, as for 4B and up, targeting might start to pay off. The final evaluations of the 4B and 8B curricula and the 5e-5 runs will confirm or kill the second half of that idea.
 
 ### 6. Where the gains land
 
@@ -215,32 +238,36 @@ To understand the 1.7B result we split each arm's step 40 gain by the base model
 | joint | -0.003, 29 percent | +0.036, 60 percent | +0.005, 10 percent |
 | joint_lr | +0.009, 30 percent | +0.067, 60 percent | -0.026, 10 percent |
 
-The curricula put 55 to 68 percent of their samples on the middle cells, as designed. But uniform improved the middle cells just as much with only 40 percent of its samples there, and it also improved the easy and hard cells. So whatever the model is learning at this stage transfers across cells, and the lopsided groups on easy and hard cells (for example 7 right out of 8, where the one long failure gets a strong negative push) seem to be useful too. Part of this is about length. Uniform's evaluations were capped least often (49 percent against 51 to 52 percent for the joint curricula), and at a 12k cap concision directly turns into accuracy. The final evaluations at 16k with prefix scoring will tell us how much of the gap is concision and how much is solving ability.
+The curricula put 55 to 68 percent of their samples on the middle cells, as designed. But uniform improved the middle cells just as much with only 40 percent of its samples there, and it also improved the easy and hard cells. So whatever the model is learning at this stage transfers across cells, and the lopsided groups on easy and hard cells (for example 7 right out of 8, where the one long failure gets a strong negative push) seem to be useful too. We first suspected part of this was about length, since uniform's step 40 evaluations were capped least often (49 percent against 51 to 52 percent for the joint curricula) and at a 12k cap concision directly turns into accuracy. The final evaluations rule that out as the main story. At the full 16k budget uniform's lead over joint, scalar and factorized is about as large as it was within 12k (0.03 to 0.06 in both cases), and uniform still has the largest gains on both the learnable and the hard cells.
 
 This is what motivated the queued joint_lr run with 50 percent uniform mixing. If coverage is what matters, that run should keep most of the efficiency of the curriculum and match uniform's generalization.
 
 ### 7. Not penalizing truncation backfires at this budget
 
-The joint run with overlong masking is a clean ablation. Masking means a completion that runs out of tokens still counts toward the group baseline but gets no gradient of its own, so the model is never pushed away from rambling. Its capped fraction went from about 0.30 at step 20 to 0.70 at step 40 and was still 0.73 at step 60, while the unmasked arms sat between 0.35 and 0.45. Its step 40 evaluation was the worst of any arm (0.396 on training cells, no gain over base), and in its final evaluation it writes about 12.3k tokens per answer on cells where the base model writes about 8.4k. With a 12k cap, counting a truncated answer as wrong is what keeps the length under control.
+The joint run with overlong masking is a clean ablation. Masking means a completion that runs out of tokens still counts toward the group baseline but gets no gradient of its own, so the model is never pushed away from rambling. Its capped fraction went from about 0.30 at step 20 to 0.70 at step 40 and was still 0.73 at step 60, while the unmasked arms sat between 0.35 and 0.45. Its step 40 evaluation was the worst of any arm (0.396 on training cells, no gain over base). Its final evaluation is clearly worse than the untrained model, 0.356 on the training cells (-0.091 against base) and 0.325 on the held out cells (-0.050), and 20 points behind the same curriculum without masking. Its answers average about 13.8k tokens, 57 percent of them run into the 16k cap, and within 8k tokens it solves only 0.119 of the training cell puzzles against 0.272 for the base model. With a 12k training cap, counting a truncated answer as wrong is what keeps the length under control.
 
 ### 8. Qwen3.5
 
 Qwen3.5-2B could not be used in thinking mode. Under the same evaluation settings as Qwen3 it solved only 1 to 6 percent of the easiest cells, and 94 to 99 percent of its samples ran into the 16k cap, mostly in repetition loops. When it did finish, it was right 95 percent of the time. Under its recommended settings it stopped looping word for word but kept re-deriving the feedback rules without ever settling, and still solved almost nothing. Its model card warns about exactly this. We stopped that screen.
 
-Qwen3.5-4B behaves much better but is very verbose. Its base accuracy is 0.532 within 16k tokens but only 0.267 within 12k, 0.048 within 8k and essentially zero within 4k. RL changed that fast. At the first step of training 94 percent of its rollouts hit the 12k cap. By step 20 joint_lr was down to 5 percent capped with a training reward of 0.95, while uniform was at 40 percent capped and 0.60 reward, and uniform caught up to 17 percent capped by step 30. At step 40 the joint_lr run solves 0.894 of the training cell puzzles and 0.865 of the held out ones within the 12k cap, against 0.28 or so for the base model under the same cap and settings. That is a gain of about 0.62 on the training cells with a tight interval, and it is higher than the base model manages even with 16k tokens. The uniform run's step 40 evaluation was still running when we wrote this. In this regime, where the model mainly has to learn to stop overthinking, the curriculum clearly got there first in training reward and capping. Whether that holds on held out accuracy is the next thing to check.
+Qwen3.5-4B behaves much better but is very verbose. Its base accuracy is 0.532 within 16k tokens but only 0.267 within 12k, 0.048 within 8k and essentially zero within 4k. RL changed that fast. At the first step of training 94 percent of its rollouts hit the 12k cap. By step 20 joint_lr was down to 5 percent capped with a training reward of 0.95, while uniform was at 40 percent capped and 0.60 reward, and uniform caught up to 17 percent capped by step 30. At step 40 the joint_lr run solves 0.894 of the training cell puzzles and 0.865 of the held out ones within the 12k cap, against 0.28 or so for the base model under the same cap and settings. That is a gain of about 0.62 on the training cells with a tight interval, and it is higher than the base model manages even with 16k tokens. The uniform run reached exactly the same place. At step 40 it also solves 0.894 of the training cell puzzles and 0.854 of the held out ones, and the paired difference between the two arms is 0.000 [-0.023, +0.023] on the training cells and +0.010 [-0.021, +0.042] on the held out cells. So in this regime, where the model mainly has to learn to stop overthinking, the curriculum got there first in training reward and capping, but uniform caught up completely within 40 updates. We do not have a held out evaluation earlier than step 40, so we cannot say how big the head start was on held out puzzles.
 
-### 9. The learning rate was too low for the bigger models
+### 9. Learning rate, too low for the bigger models and 1e-4 is unstable
 
-At 2e-5, Qwen3-4B and 8B barely moved in their first 40 updates. With only about 85 to 110 updates in a 100 million token budget, the adapter changes very little at that rate. So we queued a second set at 1e-4, covering the five core 1.7B curricula and uniform against joint_lr at 8B and 14B. The first 1e-4 run (joint_lr at 1.7B) has been stable for over 20 steps, with the same gradient norms as the 2e-5 runs and slightly shorter answers. We stopped the 2e-5 run at 14B after its step 40 evaluation, since the higher learning rate is a better use of that compute.
+At 2e-5, Qwen3-4B and 8B barely moved in their first 40 updates. With only about 85 to 110 updates in a 100 million token budget, the adapter changes very little at that rate. So we tried 1e-4, starting with joint_lr at 1.7B, and queued 1e-4 copies of the five core 1.7B curricula and of uniform against joint_lr at 8B and 14B.
+
+The 1e-4 run tracked the 2e-5 run closely for about 15 steps and then drifted. Its capped fraction went from 0.32 to 0.71 by step 35, the average answer grew from 8.7k to 11.5k tokens, and the training reward fell from 0.59 to 0.26, while the 2e-5 run stayed flat at about 0.36 capped and 9k tokens over the same steps. The long answers are not degenerate loops. Their text is about as varied as normal reasoning, and when we read them the model has usually found the answer and then keeps re-checking every clue until it runs out of tokens. So the bigger steps over-reinforced a double checking habit that the cap then punishes. Its step 40 evaluation was well below the base model (0.332 on the training cells and 0.281 on the held out cells, with 64 percent capped). It partly recovered afterwards, back to 29 percent capped at step 50, so it oscillates rather than collapsing for good, but that is not something we want to build the larger runs on.
+
+We cancelled all the queued 1e-4 runs and replaced them with 5e-5, which sits between the stable 2e-5 and the unstable 1e-4. The 5e-5 set is uniform and joint_lr at 1.7B, 8B and 14B. The 1.7B pair goes first as a stability check, and if it drifts the same way we will stop the bigger runs before they start. We stopped the 2e-5 run at 14B after its step 40 evaluation, since a higher learning rate is a better use of that compute.
 
 ## What is still running and what we expect
 
-- The 1.7B final evaluations are running now. They will give the main equal budget comparison with paired intervals, including the breakdown by token budget.
-- The static, additive_lr and size_lr runs at 1.7B are halfway through. Together with joint_lr they answer two specific questions, whether adapting to the moving frontier matters (static versus the adaptive arms) and whether interaction terms matter at a fixed estimator (additive_lr versus joint_lr).
-- The 1e-4 runs will show whether a learning rate that actually moves the model changes the ranking of the curricula.
-- The 4B and 8B runs at 2e-5 and the 8B and 14B pairs at 1e-4 test the crossover idea from section 5.
-- The extrapolation evaluations on cells outside the training grid run after the final evaluations.
-- The Qwen3.5-4B pair will tell us whether the curriculum's head start in that sparse signal regime turns into better held out accuracy.
+- The static, additive_lr and size_lr runs at 1.7B are about three quarters through. Together with joint_lr they answer two specific questions, whether adapting to the moving frontier matters (static versus the adaptive arms) and whether interaction terms matter at a fixed estimator (additive_lr versus joint_lr).
+- The joint_lr run with 50 percent uniform mixing tests whether adding coverage to the best curriculum lets it beat uniform.
+- The 5e-5 runs will show whether a learning rate that moves the model further changes the ranking of the curricula.
+- The 4B and 8B curricula at 2e-5 and the 8B and 14B pairs at 5e-5 test the second half of the crossover idea from section 5.
+- The extrapolation evaluations for the remaining 1.7B arms, and then for 4B and 8B, are running on the development partition.
+- The Qwen3.5-4B pair finishes its 100 million tokens overnight.
 
 ## Caveats
 
@@ -248,7 +275,7 @@ At 2e-5, Qwen3-4B and 8B barely moved in their first 40 updates. With only about
 - The in training evaluations are small (8 puzzles and 2 samples per cell) and capped at 12k. The final evaluations are the ones to trust.
 - Training samples at temperature 1.0 while evaluation samples at 0.6 (Qwen3) or at Qwen3.5's own settings. Gains are always measured against the same model's screen under the same settings.
 - The budget equalizes sampled completion tokens, not wall clock time or GPU type. Runs on different GPU types differ only in speed.
-- The extrapolation set and the 14B screen are not analyzed yet.
+- The extrapolation results so far cover only the base model, uniform and scalar at 1.7B, and the 14B screen is not analyzed yet.
 
 ## How to inspect or reproduce
 

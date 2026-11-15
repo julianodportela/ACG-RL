@@ -1,6 +1,6 @@
 # v2 experiment artifacts, November 15, 2026
 
-This bundle is a snapshot of the v2 curriculum experiments taken in the afternoon of November 15, 2026. Many runs were still training or in their final evaluation when it was made, so treat it as a progress snapshot rather than a final record. The write-up that explains the setup and every number is in [the v2 experiment log](../../docs/v2-experiments-2026-11-15.md).
+This bundle is a snapshot of the v2 curriculum experiments taken on the evening of November 15, 2026. It includes the finished Qwen3-1.7B comparison, but several runs were still training when it was made, so treat it as a progress snapshot rather than a final record. The write-up that explains the setup and every number is in [the v2 experiment log](../../docs/v2-experiments-2026-11-15.md).
 
 `artifacts.tar.gz` holds everything needed to rerun the analyses without a GPU. Inside it, everything sits under a top level `v2` folder.
 
