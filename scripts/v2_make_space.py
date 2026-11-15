@@ -5,7 +5,14 @@ import json
 import time
 from pathlib import Path
 
-from acg_rl.v2.space import cell_name, code_space_size, make_eval_set, make_grid, save_eval_set
+from acg_rl.v2.space import (
+    cell_name,
+    code_space_size,
+    make_eval_set,
+    make_grid,
+    parse_cell,
+    save_eval_set,
+)
 
 
 def main():
@@ -17,11 +24,15 @@ def main():
     p.add_argument("--symbols", type=int, nargs="+", default=[3, 4, 5, 6])
     p.add_argument("--overlaps", type=float, nargs="+", default=[0.0, 0.8])
     p.add_argument("--max-clues", type=int, default=12)
+    p.add_argument("--cells", nargs="*", help="explicit cell names instead of the full grid")
     args = p.parse_args()
     if args.out.exists():
         raise SystemExit(f"Refusing to overwrite {args.out}")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    cells = make_grid(args.lengths, args.symbols, (True, False), args.overlaps, args.max_clues)
+    if args.cells:
+        cells = [parse_cell(name, args.max_clues) for name in args.cells]
+    else:
+        cells = make_grid(args.lengths, args.symbols, (True, False), args.overlaps, args.max_clues)
     started = time.monotonic()
     eval_set = make_eval_set(cells, args.per_cell, args.seed)
     meta = dict(
