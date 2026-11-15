@@ -37,6 +37,11 @@ def parse():
     p.add_argument("--lora-r", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--adv-scale", choices=["none", "std"], default="none")
+    p.add_argument(
+        "--mask-truncated",
+        action="store_true",
+        help="DAPO-style overlong filtering: drop capped completions from the loss",
+    )
     p.add_argument("--sel-temperature", type=float, default=0.15)
     p.add_argument("--sel-exploration", type=float, default=0.1)
     p.add_argument("--sel-decay", type=float, default=0.97)
@@ -299,8 +304,9 @@ def main():
                 for (token_ids, finished), adv in zip(
                     scored, group_advantages(rewards, args.adv_scale), strict=True
                 ):
-                    if adv == 0:
-                        continue
+                    if adv == 0 or (args.mask_truncated and not finished):
+                        continue  # overlong filtering: capped samples count in the
+                        # group baseline but contribute no gradient themselves
                     completion = list(token_ids)
                     if finished and (not completion or completion[-1] not in stops):
                         completion.append(stops[0])
