@@ -85,10 +85,10 @@ execution variability. The recorded pilot diverged before adaptive selection cha
 chosen configurations. Match initial weights, tasks, seeds, software and hardware; compare
 token IDs, rewards, optimizer state, adapter hashes and outputs. Document determinism limits.
 
-The `curriculum-v1` controller port reframes this step: paired gains come from a frozen
-feedback task set disjoint from every benchmark split, and dev is measured only at
-baseline and run end, with separate cost counters. Feedback detectability is now a
-question of fractional per-puzzle scores on that set rather than dev reuse.
+The in-flight `curriculum-v1` controller port reframes this step once merged: paired
+gains would come from a frozen feedback task set disjoint from every benchmark split,
+and dev would be measured only at baseline and run end, with separate cost counters.
+Until it lands, feedback reuse of dev data remains the recorded limitation.
 
 **Done when:** block feedback can distinguish useful updates from execution noise and
 the observed variability is understood well enough to support a curriculum comparison.
@@ -100,8 +100,9 @@ frontier as the solver improves. The [multi-configuration screen](screen-grid-v1
 the instrument for picking that range, including a completion-cap probe. Freeze that
 experiment's task space, prompts, truncation policy and evaluation before comparing
 joint and uniform selection; do not hand-adjust one arm's difficulty after results.
-The `curriculum-v1` port supplies the machinery (versioned protocol through dynamic
-batches, sampled batched evaluation, feedback data disjoint from dev). Use more
+The `curriculum-v1` port (in progress) is meant to supply the machinery: versioned
+protocol through dynamic batches, sampled batched evaluation, and feedback data
+disjoint from dev. Use more
 feedback opportunities, tightly matched actual training tokens, repeated seeds,
 and separate evaluation data. Report exposures, completion behavior, overshoot and
 total cost.
