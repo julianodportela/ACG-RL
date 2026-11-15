@@ -29,6 +29,12 @@ def main():
     p.add_argument("--temperature", type=float, default=0.6)
     p.add_argument("--top-p", type=float, default=0.95)
     p.add_argument("--top-k", type=int, default=20)
+    p.add_argument(
+        "--presence-penalty",
+        type=float,
+        default=0.0,
+        help="model-family eval protocol (e.g. Qwen3.5 thinking: 1.5); 0 for Qwen3",
+    )
     p.add_argument("--eval-seed", type=int, default=144)
     p.add_argument("--prefix-caps", type=int, nargs="*", default=[4096, 8192, 12288])
     p.add_argument("--gpu-mem", type=float, default=0.90)
@@ -69,6 +75,7 @@ def main():
         temperature=args.temperature,
         top_p=args.top_p,
         top_k=args.top_k,
+        presence_penalty=args.presence_penalty,
         eval_seed=args.eval_seed,
         protocol=VERSION,
         prompt_max_tokens=prompt_max,
@@ -77,8 +84,10 @@ def main():
     meta_path = args.out / "meta.json"
     if meta_path.exists():
         old = json.loads(meta_path.read_text())
-        for key in ("model", "adapter", "eval_set", "samples", "max_tokens", "temperature"):
-            if old.get(key) != meta.get(key):
+        keys = ("model", "adapter", "eval_set", "samples", "max_tokens", "temperature")
+        defaults = {"presence_penalty": 0.0}  # absent from meta files written before it existed
+        for key in (*keys, "top_p", "top_k", "presence_penalty"):
+            if old.get(key, defaults.get(key)) != meta.get(key):
                 raise SystemExit(f"Refusing to resume with a different setting: {key}")
     else:
         meta_path.write_text(json.dumps(meta, indent=2) + "\n")
@@ -105,6 +114,7 @@ def main():
             top_p=args.top_p,
             top_k=args.top_k,
             eval_seed=args.eval_seed,
+            presence_penalty=args.presence_penalty,
             lora=lora_request(args.adapter, 0) if args.adapter else None,
             chunk_cells=args.chunk_cells,
             save_text=not args.no_text,

@@ -58,6 +58,11 @@ def parse():
     p.add_argument("--final-eval-puzzles", type=int, default=24)
     p.add_argument("--final-eval-samples", type=int, default=4)
     p.add_argument("--final-eval-cap", type=int, default=16384)
+    # Evaluation sampling protocol (fixed per model family; defaults are the Qwen3 protocol).
+    p.add_argument("--eval-temperature", type=float, default=0.6)
+    p.add_argument("--eval-top-p", type=float, default=0.95)
+    p.add_argument("--eval-top-k", type=int, default=20)
+    p.add_argument("--eval-presence-penalty", type=float, default=0.0)
     p.add_argument("--ckpt-every", type=int, default=5)
     p.add_argument(
         "--max-seconds",
@@ -242,10 +247,11 @@ def main():
             out / "eval" / label,
             samples=samples,
             max_tokens=cap,
-            temperature=0.6,
-            top_p=0.95,
-            top_k=20,
+            temperature=args.eval_temperature,
+            top_p=args.eval_top_p,
+            top_k=args.eval_top_k,
             eval_seed=144,
+            presence_penalty=args.eval_presence_penalty,
             lora=lora,
             chunk_cells=chunk_cells or len(subset),
             save_text=save_text,

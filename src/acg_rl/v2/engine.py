@@ -118,7 +118,15 @@ def _text_only_architecture(model, revision):
 
 
 def sampling_params(
-    *, n, max_tokens, temperature, top_p=1.0, top_k=0, seed=None, stop_token_ids=None
+    *,
+    n,
+    max_tokens,
+    temperature,
+    top_p=1.0,
+    top_k=0,
+    seed=None,
+    stop_token_ids=None,
+    presence_penalty=0.0,
 ):
     from vllm import SamplingParams
 
@@ -130,7 +138,7 @@ def sampling_params(
         top_k=top_k,
         min_p=0.0,
         repetition_penalty=1.0,
-        presence_penalty=0.0,
+        presence_penalty=presence_penalty,
         frequency_penalty=0.0,
         seed=seed,
         stop_token_ids=stop_token_ids,
@@ -200,6 +208,7 @@ def evaluate(
     top_p: float,
     top_k: int,
     eval_seed: int,
+    presence_penalty: float = 0.0,
     lora=None,
     chunk_cells: int = 6,
     save_text: bool = True,
@@ -236,6 +245,7 @@ def evaluate(
                 top_p=top_p,
                 top_k=top_k,
                 seed=seed_of(eval_seed, task.id) % (2**31 - 1),
+                presence_penalty=presence_penalty,
                 stop_token_ids=stops,
             )
             for _, task in tasks
