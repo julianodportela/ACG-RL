@@ -195,16 +195,36 @@ def learning_value(
         raise ValueError("Expected per-puzzle scores within [0, 1]")
     deltas = [right[key] - left[key] for key in sorted(left)]
     gain = sum(deltas) / len(deltas)
-    # Paired bootstrap gives a noise diagnostic, not a multiple-testing guarantee.
-    rng = random.Random(0)
-    boot = sorted(sum(rng.choices(deltas, k=len(deltas))) / len(deltas) for _ in range(1000))
     return {
         "gain": gain,
-        "gain_ci95_bootstrap": [boot[25], boot[974]],
+        "gain_ci95_bootstrap": paired_bootstrap(deltas),
         "gain_per_1k_training_tokens": gain * 1000 / training_tokens,
         "training_tokens": training_tokens,
         "pairs": len(deltas),
         "dataset_sha256": before["dataset_sha256"],
+    }
+
+
+def paired_bootstrap(deltas, *, resamples=1000, seed=0):
+    """Paired bootstrap CI over matched items: a noise diagnostic, not a
+    multiple-testing guarantee."""
+    if resamples < 1:
+        raise ValueError("paired_bootstrap needs at least one resample")
+    rng = random.Random(seed)
+    boot = sorted(sum(rng.choices(deltas, k=len(deltas))) / len(deltas) for _ in range(resamples))
+    return [boot[int(0.025 * resamples)], boot[int(0.975 * resamples) - 1]]
+
+
+def paired_delta(left_scores: dict, right_scores: dict) -> dict:
+    """Mean right-minus-left difference over identical ID sets, with a paired
+    bootstrap interval. Inputs map puzzle ID to a fractional score."""
+    if not left_scores or left_scores.keys() != right_scores.keys():
+        raise ValueError("Paired deltas need identical nonempty ID sets")
+    deltas = [right_scores[key] - left_scores[key] for key in sorted(left_scores)]
+    return {
+        "delta": sum(deltas) / len(deltas),
+        "delta_ci95_bootstrap": paired_bootstrap(deltas),
+        "pairs": len(deltas),
     }
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from acg_rl.budget import generated_tokens
 from acg_rl.focused_calibration import clue_features
 from acg_rl.pilot import metrics, save_json
+from acg_rl.tasks import TaskConfig
 
 
 def adapter_digest(model):
@@ -208,6 +209,48 @@ def evaluate_live(
             raise RuntimeError("Evaluation modified model weights or optimizer progress")
         if trainer.token_budget.snapshot() != initial_budget:
             raise RuntimeError("Evaluation contaminated the training cost ledger")
+
+
+def cap_task_scores(directory, tokenizer, caps):
+    """Rescore every saved sample as if the completion were cut at each cap.
+
+    Returns {cap: {task_id: mean reward within the cap}} plus the full-cap
+    scores under key None. Separates "solves more" from "finishes faster".
+    """
+    from acg_rl.learning_protocol import LearningProtocol
+    from acg_rl.protocol import SolverProtocol
+
+    directory = Path(directory)
+    report = json.loads((directory / "report.json").read_text())
+    if report["status"] != "completed":
+        raise ValueError(f"Cannot rescore an incomplete evaluation: {report['stop_reason']}")
+    # Rebuild the class the run actually scored with; solver-pilot-v2 reports
+    # carry SolverProtocol fields that LearningProtocol's version gate rejects.
+    if report["protocol"]["version"] == "solver-pilot-v2":
+        protocol = SolverProtocol(**report["protocol"])
+    else:
+        protocol = LearningProtocol(**report["protocol"])
+    rows = [
+        json.loads(line)
+        for line in (directory / "samples.jsonl").read_text().splitlines()
+        if line.strip()
+    ]
+    grouped = defaultdict(list)
+    for row in rows:
+        grouped[row["task_id"]].append(row)
+    scores = {cap: defaultdict(list) for cap in [*caps, None]}
+    for task_id, group in grouped.items():
+        for row in group:
+            config = TaskConfig(**json.loads(row["config_key"]))
+            for cap in caps:
+                cut = row["completion_ids"][:cap]
+                text = tokenizer.decode(cut, skip_special_tokens=True)
+                scores[cap][task_id].append(protocol.score(text, row["answer"], config)["reward"])
+            scores[None][task_id].append(row["reward"])
+    return {
+        cap: {task_id: sum(values) / len(values) for task_id, values in per_task.items()}
+        for cap, per_task in scores.items()
+    }
 
 
 def paired_report(report_dir, *, split, dataset_sha256, metadata):
