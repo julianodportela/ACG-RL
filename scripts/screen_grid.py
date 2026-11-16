@@ -127,8 +127,8 @@ def main():
     protocol = LearningProtocol(version="screen-v1")
     if args.caps:
         caps = list(args.caps)
-        if any(cap < 1 for cap in caps):
-            parser.error("Caps must be positive")
+        if any(cap < 1 for cap in caps) or len(set(caps)) != len(caps):
+            parser.error("Caps must be positive and unique")
     else:
         caps = [protocol.max_completion_length]
         for cap in args.probe_caps:
