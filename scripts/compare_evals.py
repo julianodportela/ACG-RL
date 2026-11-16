@@ -33,12 +33,19 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, revision=args.tokenizer_revision)
     per_eval = {}
+    baseline_name = None
     for directory in args.evals:
-        per_eval[directory.name] = {
+        name = directory.name
+        if name in per_eval:
+            name = f"{directory.parent.name}/{directory.name}"
+        if name in per_eval:
+            parser.error(f"Evaluation directories collide on name: {directory}")
+        if baseline_name is None:
+            baseline_name = name
+        per_eval[name] = {
             "dir": str(directory),
             "scores": cap_task_scores(directory, tokenizer, args.caps),
         }
-    baseline_name = args.evals[0].name
     baseline = per_eval[baseline_name]["scores"]
     table, deltas = [], []
     for name, entry in per_eval.items():
