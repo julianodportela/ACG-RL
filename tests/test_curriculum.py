@@ -165,6 +165,14 @@ def test_deadline_stops_at_the_next_boundary_for_requeue(benchmarks):
     assert controller.events[-1]["stopped_for_time"] is True
 
 
+def test_natural_stop_after_deadline_is_not_mislabeled(benchmarks):
+    controller, backend, budget = setup(benchmarks, deadline=time.time() - 1, max_steps=1)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    step(controller, backend, budget)
+    assert controller.stopped and not controller.stopped_for_time
+    assert controller.summary()["stop_reason"] == "max_steps"
+
+
 def test_all_zero_gains_are_valid_and_do_not_hide_training_cost(benchmarks):
     controller, backend, budget = setup(benchmarks, scores=(0, 0, 0, 0))
     controller.start(backend.checkpoint(), backend.evaluate)

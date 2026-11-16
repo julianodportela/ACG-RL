@@ -461,13 +461,13 @@ class CurriculumController:
             raise ValueError("Consume every rollout before a curriculum optimizer boundary")
         self.cost = new_cost
         steps = self.cost["optimizer_steps"] - self.active["before_cost"]["optimizer_steps"]
-        if self.deadline is not None and time.time() >= self.deadline:
-            self.stopped_for_time = True
-        self.stopped = (
-            self.stopped_for_time
-            or self.cost["sampled_completion_tokens"] >= self.token_target
+        natural_stop = (
+            self.cost["sampled_completion_tokens"] >= self.token_target
             or self.cost["optimizer_steps"] >= self.max_steps
         )
+        if self.deadline is not None and time.time() >= self.deadline and not natural_stop:
+            self.stopped_for_time = True
+        self.stopped = natural_stop or self.stopped_for_time
         boundary_reached = (
             self.cost["sampled_completion_tokens"] >= (len(self.events) + 1) * self.tokens_per_block
             if self.tokens_per_block is not None
