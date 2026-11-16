@@ -2,6 +2,7 @@
 
 import copy
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -87,6 +88,7 @@ def setup(
     max_steps=3,
     token_target=100000,
     scores=(1, 2, 1, 1),
+    deadline=None,
 ):
     backend = FixtureBackend(benchmarks, scores)
     controller = CurriculumController(
@@ -97,6 +99,7 @@ def setup(
         max_steps=max_steps,
         token_target=token_target,
         protocol=backend.protocol,
+        deadline=deadline,
     )
     return controller, backend, TokenBudget(token_target)
 
@@ -151,6 +154,15 @@ def test_three_blocks_continue_solver_and_optimizer_and_attribute_dev_gain(bench
         assert events[1]["probabilities_before"] != events[1]["probabilities_after"]
     with pytest.raises(RuntimeError, match="restart"):
         controller.start(backend.checkpoint(), backend.evaluate)
+
+
+def test_deadline_stops_at_the_next_boundary_for_requeue(benchmarks):
+    controller, backend, budget = setup(benchmarks, deadline=time.time() - 1)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    step(controller, backend, budget)
+    assert controller.stopped and controller.stopped_for_time
+    assert controller.summary()["stop_reason"] == "deadline"
+    assert controller.events[-1]["stopped_for_time"] is True
 
 
 def test_all_zero_gains_are_valid_and_do_not_hide_training_cost(benchmarks):

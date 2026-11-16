@@ -56,6 +56,12 @@ def main():
     parser.add_argument("--evaluation-samples", type=int, default=2)
     parser.add_argument("--evaluation-seed", type=int, default=144)
     parser.add_argument("--eval-batch-size", type=int)
+    parser.add_argument(
+        "--deadline",
+        type=float,
+        help="Unix epoch; the run closes cleanly at the next recorded boundary "
+        "and exits 3 so a requeueing job can restart it",
+    )
     add_training_arguments(parser)
     parser.set_defaults(
         revision=MODEL_REVISION,
@@ -204,6 +210,7 @@ def main():
         data_mode=args.data_mode,
         tokens_per_block=args.tokens_per_block,
         feedback=feedback_set,
+        deadline=args.deadline,
     )
     holder["controller"] = controller
 
@@ -337,7 +344,7 @@ def main():
         trainer.save_state()
         if not controller.stopped or controller.active is not None:
             raise RuntimeError("Trainer stopped before completing the controller protocol")
-        status = "completed"
+        status = "stopped_for_time" if controller.stopped_for_time else "completed"
     except BaseException as exc:
         failure = f"{type(exc).__name__}: {exc}"
         raise
@@ -348,6 +355,10 @@ def main():
         )
     rows = [json.loads(line) for line in (args.out / "rollouts.jsonl").read_text().splitlines()]
     save_report(summarize_rollouts(rows), args.out / "rollout_summary.json")
+    if controller.stopped_for_time:
+        # Exit 3: the job wrapper requeues and restarts this arm from scratch
+        # (curriculum runs do not support mid-run resume yet).
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":

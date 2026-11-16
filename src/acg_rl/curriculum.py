@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import random
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -294,6 +295,7 @@ class CurriculumController:
         data_mode="fresh",
         tokens_per_block=None,
         feedback=None,
+        deadline=None,
     ):
         if selector.strategy not in {"uniform", "independent", "joint"}:
             raise ValueError("Controller supports uniform, independent and joint strategies")
@@ -324,12 +326,16 @@ class CurriculumController:
         )
         self.protocol = copy.deepcopy(protocol)
         self.event_sink = event_sink or (lambda event: None)
+        if deadline is not None and not isinstance(deadline, (int, float)):
+            raise ValueError("Deadline must be a Unix epoch timestamp")
+        self.deadline = deadline
         self.events = []
         self.cost = dict.fromkeys(self.COST_KEYS, 0)
         self.last_report = None
         self.active = None
         self.started = False
         self.stopped = False
+        self.stopped_for_time = False
         self.evaluation_count = 0
         self.evaluation_output_tokens = 0
         self.evaluation_input_tokens = 0
@@ -455,8 +461,11 @@ class CurriculumController:
             raise ValueError("Consume every rollout before a curriculum optimizer boundary")
         self.cost = new_cost
         steps = self.cost["optimizer_steps"] - self.active["before_cost"]["optimizer_steps"]
+        if self.deadline is not None and time.time() >= self.deadline:
+            self.stopped_for_time = True
         self.stopped = (
-            self.cost["sampled_completion_tokens"] >= self.token_target
+            self.stopped_for_time
+            or self.cost["sampled_completion_tokens"] >= self.token_target
             or self.cost["optimizer_steps"] >= self.max_steps
         )
         boundary_reached = (
@@ -506,6 +515,7 @@ class CurriculumController:
                 else None
             ),
             stopped=self.stopped,
+            stopped_for_time=self.stopped_for_time,
         )
         self.events.append(event)
         self.event_sink(copy.deepcopy(event))
@@ -554,7 +564,9 @@ class CurriculumController:
             },
             stopped=self.stopped,
             stop_reason=(
-                "token_target"
+                "deadline"
+                if self.stopped_for_time
+                else "token_target"
                 if self.cost["sampled_completion_tokens"] >= self.token_target
                 else "max_steps"
                 if self.stopped
