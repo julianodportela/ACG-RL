@@ -13,6 +13,7 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | [Experiment synthesis and proposed next phase](experiment-synthesis-2026-11-12.md) | Complete results through the frozen final test and recommended research direction |
 | [Isolated experiment record](isolated-experiments-2026-11-10.md) | Consolidated diagnostic results, evidence limits and decisions |
 | [Multi-configuration screen](screen-grid-v1.md) | Planned run: eight-cell task-space screen with cap probe (screen-v1) |
+| [Benchmark v2](benchmark-v2.md) | Five-role structure-disjoint data freeze for the next comparison |
 | [Frozen final-test comparison](solver-final-test-v3.md) | Current run: pinned base versus selected update-50 adapter |
 | [Solver pilot continuation](solver-pilot-extension.md) | Completed run: resume checkpoint 10 and train to update 50 |
 | [Ordinary GRPO learning pilot v3](solver-pilot-v3.md) | Completed ten-update protocol and final-answer reward contract |
