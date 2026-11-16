@@ -24,6 +24,9 @@ ARM_ARGS=(
     --steps-per-block 5
     --max-completion-length 16384
     --evaluation-samples 4
+    # 160 completions worst-case at the cap is ~2.6M tokens; keep the budget
+    # non-binding so both arms run the full 10 steps.
+    --target-completion-tokens 3000000
 )
 "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/train_curriculum.py \
     --out "$OUT/plain" "${ARM_ARGS[@]}" "$@"
