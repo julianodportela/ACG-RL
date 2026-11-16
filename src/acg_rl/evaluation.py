@@ -208,9 +208,11 @@ def learning_value(
 def paired_bootstrap(deltas, *, resamples=1000, seed=0):
     """Paired bootstrap CI over matched items: a noise diagnostic, not a
     multiple-testing guarantee."""
+    if resamples < 1:
+        raise ValueError("paired_bootstrap needs at least one resample")
     rng = random.Random(seed)
     boot = sorted(sum(rng.choices(deltas, k=len(deltas))) / len(deltas) for _ in range(resamples))
-    return [boot[25], boot[974]]
+    return [boot[int(0.025 * resamples)], boot[int(0.975 * resamples) - 1]]
 
 
 def paired_delta(left_scores: dict, right_scores: dict) -> dict:
