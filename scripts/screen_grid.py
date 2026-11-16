@@ -108,7 +108,12 @@ def main():
     parser.add_argument("--per-cell", type=int, default=8)
     parser.add_argument("--responses", type=int, default=4)
     parser.add_argument("--seed", type=int, default=70142)
+    parser.add_argument("--cells", nargs="*", help="Cell slugs to probe, e.g. l3-s4-norep")
+    parser.add_argument(
+        "--caps", type=int, nargs="+", help="Full cap list; overrides base+probe caps"
+    )
     parser.add_argument("--probe-caps", type=int, nargs="*", default=[4096])
+    parser.add_argument("--eval-batch-size", type=int, help="Prompts per batched generate call")
     parser.add_argument("--max-sampled-tokens", type=int, default=2_500_000)
     parser.add_argument("--max-seconds", type=int, default=12600)
     parser.add_argument("--prepare-only", action="store_true")
@@ -120,13 +125,26 @@ def main():
         parser.error("Use a fresh output directory and positive counts and limits")
 
     protocol = LearningProtocol(version="screen-v1")
-    caps = [protocol.max_completion_length]
-    for cap in args.probe_caps:
-        if cap < 1 or cap in caps:
-            parser.error("Probe caps must be positive and differ from the base cap")
-        caps.append(cap)
+    if args.caps:
+        caps = list(args.caps)
+        if any(cap < 1 for cap in caps):
+            parser.error("Caps must be positive")
+    else:
+        caps = [protocol.max_completion_length]
+        for cap in args.probe_caps:
+            if cap < 1 or cap in caps:
+                parser.error("Probe caps must be positive and differ from the base cap")
+            caps.append(cap)
 
     configs = screen_cells()
+    if args.cells is not None:
+        wanted = set(args.cells)
+        configs = [c for c in configs if cell_slug(c) in wanted]
+        missing = wanted - {cell_slug(c) for c in configs}
+        if missing or not configs:
+            parser.error(f"Unknown screen cells: {sorted(missing)}")
+    if args.eval_batch_size is not None and args.eval_batch_size < 1:
+        parser.error("Evaluation batch size must be positive")
     cells = prepare_cells(configs, args.per_cell, args.seed)
     all_tasks = [task for tasks in cells.values() for task in tasks]
     args.out.mkdir(parents=True)
@@ -237,6 +255,7 @@ def main():
                     condition="clues",
                     deadline=deadline,
                     token_limit=args.max_sampled_tokens - state["sampled_tokens"],
+                    batch_size=args.eval_batch_size,
                 )
                 evaluations[(cap, config.key)] = dict(
                     tasks=cells[config.key],

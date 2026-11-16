@@ -44,6 +44,11 @@ python scripts/screen_grid.py --out runs/screen-plan --prepare-only
 
 `--per-cell`, `--responses`, `--seed`, `--probe-caps`, `--max-sampled-tokens`
 (default 2,500,000) and `--max-seconds` (default 12,600) are overridable.
+`--cells <slugs>` restricts the run to named cells (e.g.
+`--cells l3-s4-norep l3-s3-rep l3-s4-rep`), `--caps <n>...` replaces the whole
+cap list, and `--eval-batch-size N` enables batched generation. Because
+`prepare_cells` is seeded, a subset re-run with the same seed regenerates the
+identical puzzles — useful for paired cap probes on selected cells.
 Screen puzzles are generated for measurement only; the frozen benchmark v2 gets
 its own puzzle support.
 
