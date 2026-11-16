@@ -218,12 +218,18 @@ def cap_task_scores(directory, tokenizer, caps):
     scores under key None. Separates "solves more" from "finishes faster".
     """
     from acg_rl.learning_protocol import LearningProtocol
+    from acg_rl.protocol import SolverProtocol
 
     directory = Path(directory)
     report = json.loads((directory / "report.json").read_text())
     if report["status"] != "completed":
         raise ValueError(f"Cannot rescore an incomplete evaluation: {report['stop_reason']}")
-    protocol = LearningProtocol(**report["protocol"])
+    # Rebuild the class the run actually scored with; solver-pilot-v2 reports
+    # carry SolverProtocol fields that LearningProtocol's version gate rejects.
+    if report["protocol"]["version"] == "solver-pilot-v2":
+        protocol = SolverProtocol(**report["protocol"])
+    else:
+        protocol = LearningProtocol(**report["protocol"])
     rows = [
         json.loads(line)
         for line in (directory / "samples.jsonl").read_text().splitlines()
