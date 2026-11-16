@@ -54,7 +54,11 @@ run_arm() {
     name="$1"
     shift
     dir="$OUT/$name"
-    if [[ -f "$dir/curriculum_summary.json" ]]; then
+    # Summaries also exist for deadline-stopped and failed arms: skip only a
+    # run whose recorded status is "completed".
+    if [[ -f "$dir/curriculum_summary.json" ]] && "$UV_PROJECT_ENVIRONMENT/bin/python" -c \
+        'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("status") == "completed" else 1)' \
+        "$dir/curriculum_summary.json"; then
         echo "=== arm $name already finished; skipping ==="
         return 0
     fi
