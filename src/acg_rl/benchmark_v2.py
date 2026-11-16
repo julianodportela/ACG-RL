@@ -12,7 +12,7 @@ import json
 from collections import defaultdict
 
 from acg_rl.curriculum import Benchmarks, FeedbackSet
-from acg_rl.data import digest
+from acg_rl.data import digest, read_tasks
 from acg_rl.focused_calibration import structure_id
 from acg_rl.pilot import descriptions
 from acg_rl.screen import cell_slug, screen_cells
@@ -149,10 +149,20 @@ def prepare_benchmark_v2(
         partition = _partition(pool, effective, seed)
         for role in ROLE_ORDER:
             splits[role].extend(partition[role])
+    ood_pool = generate_pool(
+        ood_config,
+        max(pool_per_cell, counts["test_ood"] * 2),
+        seed,
+        allow_short=True,
+    )
+    pool_sizes[cell_slug(ood_config)] = len(ood_pool)
+    if len(ood_pool) < counts["test_ood"]:
+        raise RuntimeError(
+            f"OOD cell {cell_slug(ood_config)} supports only {len(ood_pool)} distinct "
+            f"puzzles but {counts['test_ood']} were requested"
+        )
     splits["test_ood"].extend(
-        _partition(
-            generate_pool(ood_config, pool_per_cell, seed), {"test_ood": counts["test_ood"]}, seed
-        )["test_ood"]
+        _partition(ood_pool, {"test_ood": counts["test_ood"]}, seed)["test_ood"]
     )
 
     artifacts = {}
@@ -169,6 +179,7 @@ def prepare_benchmark_v2(
             "pool_per_cell": pool_per_cell,
             "pool_sizes": pool_sizes,
             "counts": counts,
+            "cell_counts": cell_counts,
             "cells": sorted(cell_slug(c) for c in cells),
             "ood_holdout": [json.loads(ood_config.key)],
         },
@@ -184,8 +195,17 @@ def prepare_benchmark_v2(
 def validate_benchmark_v2(out):
     """Re-validate a frozen directory end to end; raises on any deviation."""
     benchmarks = Benchmarks.load(out)
-    FeedbackSet.load(out / "feedback.jsonl", benchmarks)
     manifest = json.loads((out / "manifest.json").read_text())
+    # Benchmarks.load checks only the four standard splits; verify the
+    # feedback artifact's checksum and row count against the manifest too.
+    entry = manifest["artifacts"]["feedback"]
+    feedback_path = out / entry["file"]
+    if entry["file"] != "feedback.jsonl" or digest(feedback_path) != entry["sha256"]:
+        raise ValueError("Benchmark checksum mismatch: feedback")
+    label, feedback_tasks = read_tasks(feedback_path)
+    if label != "feedback" or len(feedback_tasks) != entry["count"]:
+        raise ValueError("Benchmark split/configuration mismatch: feedback")
+    FeedbackSet.load(feedback_path, benchmarks)
     structures = {role: set() for role in STRUCTURAL_ROLES}
     for role in STRUCTURAL_ROLES:
         path = out / manifest["artifacts"][role]["file"]

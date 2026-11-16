@@ -109,6 +109,29 @@ def test_validate_benchmark_v2_runs_on_frozen_dir(tmp_path):
     manifest = json.loads((out / "manifest.json").read_text())
     assert manifest["config"]["pool_sizes"]
 
+    # A tampered feedback file must fail checksum/count validation.
+    lines = (out / "feedback.jsonl").read_text().splitlines()
+    (out / "feedback.jsonl").write_text("\n".join(lines[:-1]) + "\n")
+    with pytest.raises(ValueError, match="feedback"):
+        validate_benchmark_v2(out)
+
+
+def test_manifest_records_cell_count_overrides(tmp_path):
+    out = tmp_path / "v2"
+    overrides = {"l2-s3-rep": {"train": 6}}
+    prepare_benchmark_v2(
+        out,
+        _cells(["l2-s3-rep"]),
+        _cells(["l3-s4-rep"])[0],
+        counts={"train": 4, "hard_dev": 2, "feedback": 2, "test_id": 2, "test_ood": 2},
+        cell_counts=overrides,
+        seed=3,
+        pool_per_cell=20,
+    )
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["config"]["cell_counts"] == overrides
+    assert manifest["artifacts"]["train"]["count"] == 6
+
 
 def test_generate_pool_bounds_and_determinism():
     config = _cells(["l2-s3-rep"])[0]
