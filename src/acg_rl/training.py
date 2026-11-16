@@ -188,7 +188,7 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
         gradient_checkpointing=True,
         disable_dropout=True,
         remove_unused_columns=False,
-        mask_truncated_completions=args.mask_truncated_completions,
+        mask_truncated_completions=getattr(args, "mask_truncated_completions", False),
         num_iterations=1,
         **settings,
     )
@@ -311,10 +311,14 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
             loss = super()._compute_loss(model, inputs)
             if not torch.isfinite(loss).all():
                 raise RuntimeError("Non-finite GRPO loss")
+            # Charge generated lengths, not mask sums: with
+            # mask_truncated_completions the loss mask is shorter than what
+            # was sampled, but the sampled cost still counts.
+            ids = inputs["acg_rollout_ids"].detach().cpu().tolist()
             budget.record_consumption(
-                inputs["acg_rollout_ids"].detach().cpu().tolist(),
+                ids,
                 int(inputs["prompt_mask"].sum().item()),
-                int(inputs["completion_mask"].sum().item()),
+                sum(budget.generated[i][1] for i in ids),
             )
             return loss
 
