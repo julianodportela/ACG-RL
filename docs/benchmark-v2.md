@@ -1,7 +1,7 @@
 # Benchmark v2: five disjoint data roles over selected cells
 
-Status: implemented (data machinery); the freeze happens once the 16384-cap
-probe picks the v2 cell list.
+Status: frozen at `data/benchmark-v2/` — cells l2-s3-rep, l2-s4-norep,
+l2-s4-rep, l3-s3-rep, l3-s4-norep (cap 16384), OOD holdout l3-s4-rep.
 
 `scripts/prepare_benchmark_v2.py` freezes a benchmark directory shaped like
 `data/calibration-v1` but with five roles instead of four:
@@ -63,5 +63,6 @@ new folder. The manifest records the seed, cells, counts, per-cell pool sizes
 and per-artifact coverage descriptions (structures, secret balance, realized
 clue counts, zero-feedback patterns).
 
-The freeze is deferred until the 16384-cap probe decides whether l3-s4
-frontier cells join the task space.
+The frozen set uses cap 16384 for training and evaluation: the probe showed
+the l3-s4 frontier cells are cap-starved at 8192 (28% accuracy, ~70% capped)
+but trainable at 16384 (47-59%, ~20-38% capped).
