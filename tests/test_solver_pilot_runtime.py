@@ -375,7 +375,8 @@ def test_prompt_check_pairs_samples_and_keeps_duplicate_closes_invalid(
 
     class PromptTokenizer(Tokenizer):
         def __call__(self, prompt, **kwargs):
-            self.explicit = "</think>" in prompt
+            texts = prompt if isinstance(prompt, list) else [prompt]
+            self.explicit = any("</think>" in text for text in texts)
             return super().__call__(prompt, **kwargs)
 
         def decode(self, ids, **kwargs):

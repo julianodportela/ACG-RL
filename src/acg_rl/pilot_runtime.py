@@ -8,6 +8,7 @@ import time
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import asdict
+from pathlib import Path
 
 from acg_rl.budget import generated_tokens
 from acg_rl.focused_calibration import clue_features
@@ -58,8 +59,22 @@ def task_seed(protocol, task_id, condition):
     return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16)
 
 
+def batch_seed(protocol, batch_index, condition):
+    key = f"{protocol.evaluation_seed}:batch:{batch_index}:{condition}"
+    return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16)
+
+
 def evaluate_live(
-    trainer, tokenizer, protocol, tasks, out, *, condition="clues", deadline=None, token_limit=None
+    trainer,
+    tokenizer,
+    protocol,
+    tasks,
+    out,
+    *,
+    condition="clues",
+    deadline=None,
+    token_limit=None,
+    batch_size=None,
 ):
     import torch
     from transformers import set_seed
@@ -93,7 +108,11 @@ def evaluate_live(
             checkpoint_adapter_sha256=before,
             task_ids=[t.id for t in tasks],
             evaluation_seed=protocol.evaluation_seed,
-            evaluation_batching=f"one prompt, {protocol.evaluation_samples} sampled responses",
+            evaluation_batching=(
+                f"{batch_size} prompts, {protocol.evaluation_samples} sampled responses each"
+                if batch_size
+                else f"one prompt, {protocol.evaluation_samples} sampled responses"
+            ),
             elapsed_seconds=time.monotonic() - started,
             metrics=metrics(rows),
             per_structure={s: metrics(g) for s, g in sorted(by_structure.items())},
@@ -104,9 +123,19 @@ def evaluate_live(
         return report
 
     save()
+    padding_side = None
+    if batch_size is not None:
+        if type(batch_size) is not int or batch_size < 1:
+            raise ValueError("Evaluation batch size must be a positive integer")
+        if tokenizer.pad_token_id is None:
+            raise ValueError("Batched evaluation requires a tokenizer pad token")
+        padding_side = tokenizer.padding_side
+        tokenizer.padding_side = "left"
     try:
+        size = batch_size or 1
+        batches = [tasks[index : index + size] for index in range(0, len(tasks), size)]
         with evaluation_scope(model):
-            for task in tasks:
+            for batch_index, batch in enumerate(batches):
                 if deadline is not None and time.monotonic() >= deadline:
                     status, reason = "incomplete", "walltime_limit"
                     return save()
@@ -115,46 +144,56 @@ def evaluate_live(
                 ):
                     status, reason = "incomplete", "sampled_token_limit"
                     return save()
-                prompt = protocol.render(task, tokenizer, condition)
-                encoded = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(
-                    trainer.accelerator.device
-                )
-                input_length = encoded["input_ids"].shape[1]
-                if input_length > trainer.args.max_prompt_length:
+                prompts = [protocol.render(task, tokenizer, condition) for task in batch]
+                encoded = tokenizer(
+                    prompts,
+                    return_tensors="pt",
+                    padding=True,
+                    add_special_tokens=False,
+                ).to(trainer.accelerator.device)
+                widths = [sum(mask) for mask in encoded["attention_mask"].tolist()]
+                if any(length > trainer.args.max_prompt_length for length in widths):
                     raise ValueError("Evaluation prompt would be truncated")
-                set_seed(task_seed(protocol, task.id, condition))
+                if batch_size:
+                    set_seed(batch_seed(protocol, batch_index, condition))
+                else:
+                    set_seed(task_seed(protocol, batch[0].id, condition))
+                done = len(rows) // protocol.evaluation_samples
                 print(
-                    f"Evaluation {out.name}: "
-                    f"{len(rows) // protocol.evaluation_samples + 1}/{len(tasks)}",
+                    f"Evaluation {out.name}: {done + 1}-{done + len(batch)}/{len(tasks)}",
                     flush=True,
                 )
+                prompt_width = encoded["input_ids"].shape[1]
                 with torch.inference_mode():
                     outputs = model.generate(**encoded, generation_config=generation)
-                ids = outputs[:, input_length:].detach().cpu().tolist()
-                if len(ids) != protocol.evaluation_samples:
+                ids = outputs[:, prompt_width:].detach().cpu().tolist()
+                if len(ids) != len(batch) * protocol.evaluation_samples:
                     raise ValueError("Evaluation returned an unexpected sample count")
+                position = 0
                 with (out / "samples.jsonl").open("a") as stream:
-                    for sample, tokens in enumerate(ids):
-                        tokens = generated_tokens(tokens, tokenizer.eos_token_id)
-                        text = tokenizer.decode(tokens, skip_special_tokens=True)
-                        row = dict(
-                            task_id=task.id,
-                            config_key=task.config.key,
-                            answer=list(task.answer),
-                            sample_index=sample,
-                            condition=condition,
-                            prompt=prompt,
-                            text=text,
-                            completion_ids=tokens,
-                            input_tokens=input_length,
-                            output_tokens=len(tokens),
-                            eos_observed=tokenizer.eos_token_id in tokens,
-                            token_limit_hit=len(tokens) == protocol.max_completion_length,
-                            **clue_features(task),
-                            **protocol.score(text, task.answer, task.config),
-                        )
-                        rows.append(row)
-                        stream.write(json.dumps(row) + "\n")
+                    for task, prompt, input_length in zip(batch, prompts, widths, strict=True):
+                        for sample in range(protocol.evaluation_samples):
+                            tokens = generated_tokens(ids[position], tokenizer.eos_token_id)
+                            position += 1
+                            text = tokenizer.decode(tokens, skip_special_tokens=True)
+                            row = dict(
+                                task_id=task.id,
+                                config_key=task.config.key,
+                                answer=list(task.answer),
+                                sample_index=sample,
+                                condition=condition,
+                                prompt=prompt,
+                                text=text,
+                                completion_ids=tokens,
+                                input_tokens=input_length,
+                                output_tokens=len(tokens),
+                                eos_observed=tokenizer.eos_token_id in tokens,
+                                token_limit_hit=len(tokens) == protocol.max_completion_length,
+                                **clue_features(task),
+                                **protocol.score(text, task.answer, task.config),
+                            )
+                            rows.append(row)
+                            stream.write(json.dumps(row) + "\n")
                 save()
         status, reason = "completed", "all_planned_samples"
         return save()
@@ -163,10 +202,57 @@ def evaluate_live(
         save()
         raise
     finally:
+        if padding_side is not None:
+            tokenizer.padding_side = padding_side
         if adapter_digest(model) != before or trainer.state.global_step != initial_step:
             raise RuntimeError("Evaluation modified model weights or optimizer progress")
         if trainer.token_budget.snapshot() != initial_budget:
             raise RuntimeError("Evaluation contaminated the training cost ledger")
+
+
+def paired_report(report_dir, *, split, dataset_sha256, metadata):
+    """Collapse a completed evaluate_live run into one fractional row per puzzle.
+
+    This is the controller-facing paired-feedback shape: `score` is the mean
+    protocol reward across that puzzle's sampled responses.
+    """
+    directory = Path(report_dir)
+    report = json.loads((directory / "report.json").read_text())
+    if report["status"] != "completed":
+        raise ValueError(
+            f"Incomplete evaluation cannot feed the controller: {report['stop_reason']}"
+        )
+    rows = [
+        json.loads(line)
+        for line in (directory / "samples.jsonl").read_text().splitlines()
+        if line.strip()
+    ]
+    grouped = defaultdict(list)
+    for row in rows:
+        grouped[row["task_id"]].append(row)
+    results = [
+        dict(
+            id=task_id,
+            score=sum(row["reward"] for row in group) / len(group),
+            samples=len(group),
+            correct=sum(row["reward"] for row in group),
+            config_key=group[0]["config_key"],
+        )
+        for task_id, group in sorted(grouped.items())
+    ]
+    return dict(
+        split=split,
+        dataset_sha256=dataset_sha256,
+        metadata=dict(
+            metadata,
+            protocol_sha256=report["protocol_sha256"],
+            evaluation_seed=report["evaluation_seed"],
+            evaluation_batching=report["evaluation_batching"],
+        ),
+        input_tokens=sum(row["input_tokens"] for row in rows),
+        output_tokens=sum(row["output_tokens"] for row in rows),
+        results=results,
+    )
 
 
 def compare_reports(before, after):

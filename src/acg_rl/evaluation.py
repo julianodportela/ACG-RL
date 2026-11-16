@@ -149,14 +149,20 @@ def evaluate(path: Path, solver: Solver, metadata: dict | None = None) -> dict:
     }
 
 
-def learning_value(before: dict, after: dict, training_tokens: int) -> dict:
-    """Paired hard-dev accuracy change; training rewards cannot be supplied here.
+def learning_value(
+    before: dict, after: dict, training_tokens: int, *, allowed_splits=("hard_dev",)
+) -> dict:
+    """Paired accuracy change on a frozen split; training rewards cannot be supplied here.
 
     This measures association with the intervening solver update, not a causal
     counterfactual advantage over another curriculum.
     """
-    if before["split"] != "hard_dev" or after["split"] != "hard_dev":
-        raise ValueError("Selector reward must come from hard_dev, never train or final tests")
+    if before["split"] not in allowed_splits or after["split"] not in allowed_splits:
+        raise ValueError(
+            f"Selector reward must come from {sorted(allowed_splits)}, never train or final tests"
+        )
+    if before["split"] != after["split"]:
+        raise ValueError("Paired evaluations must use the same split")
     if before["dataset_sha256"] != after["dataset_sha256"]:
         raise ValueError("Paired evaluations must use exactly the same frozen dataset")
     # Checkpoints necessarily change across training; the decoding protocol must not.
@@ -182,8 +188,11 @@ def learning_value(before: dict, after: dict, training_tokens: int) -> dict:
         raise ValueError("Paired evaluations must contain identical nonempty puzzle IDs")
     if len(left) != len(before["results"]) or len(right) != len(after["results"]):
         raise ValueError("Duplicate puzzle IDs in evaluation")
-    if any(score not in (0, 1) for score in [*left.values(), *right.values()]):
-        raise ValueError("Expected binary exact-verifier rewards")
+    if any(
+        not isinstance(score, (int, float)) or not 0 <= score <= 1
+        for score in [*left.values(), *right.values()]
+    ):
+        raise ValueError("Expected per-puzzle scores within [0, 1]")
     deltas = [right[key] - left[key] for key in sorted(left)]
     gain = sum(deltas) / len(deltas)
     # Paired bootstrap gives a noise diagnostic, not a multiple-testing guarantee.

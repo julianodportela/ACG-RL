@@ -101,7 +101,7 @@ def setup(
     return controller, backend, TokenBudget(token_target)
 
 
-def step(controller, backend, budget):
+def step(controller, backend, budget, evaluator=None, dev_evaluator=None):
     tasks = controller.training_batch(4)
     rows = [
         dict(task_id=t.id, input_tokens=2, output_tokens=3, reward=1)
@@ -112,7 +112,12 @@ def step(controller, backend, budget):
     budget.record_consumption(ids, 32, 48)
     backend.update()
     cost = budget.finish_step(backend.state.global_step)
-    return controller.optimizer_step(cost, backend.checkpoint, backend.evaluate)
+    return controller.optimizer_step(
+        cost,
+        backend.checkpoint,
+        evaluator or backend.evaluate,
+        dev_evaluator=dev_evaluator,
+    )
 
 
 @pytest.mark.parametrize("strategy", ["uniform", "independent", "joint"])
@@ -235,6 +240,40 @@ def test_duplicate_source_and_exhausted_space_fail_instead_of_leaking(benchmarks
     controller.active["config"] = reserved[0].config
     controller.stream = SimpleNamespace(batch=lambda *_: [reserved[0]])
     with pytest.raises(ValueError, match="exclude benchmark"):
+        controller.training_batch(1)
+
+
+def test_fresh_stream_reserves_feedback_ids(benchmarks, monkeypatch):
+    from acg_rl.tasks import generate
+
+    task = generate(benchmarks.configs[0], 42)
+    monkeypatch.setattr("acg_rl.curriculum.generate", lambda *_: task)
+    stream = FreshTaskStream(benchmarks, 43, max_attempts=2, reserved_ids={task.id})
+    with pytest.raises(RuntimeError, match="exhausted"):
+        stream.batch(task.config, 1)
+
+
+def test_training_batch_rejects_feedback_ids(benchmarks, feedback_path):
+    from acg_rl.curriculum import FeedbackSet
+
+    feedback = FeedbackSet.load(feedback_path, benchmarks)
+    backend = FixtureBackend(benchmarks, ())
+    controller = CurriculumController(
+        benchmarks,
+        Selector(benchmarks.configs, "joint", seed=43),
+        FreshTaskStream(benchmarks, seed=1043),
+        steps_per_block=1,
+        max_steps=2,
+        token_target=100000,
+        protocol=backend.protocol,
+        feedback=feedback,
+    )
+    paired = SetEvaluator(backend, "feedback", feedback.sha256, feedback.ids, (3, 5, 2))
+    controller.start(backend.checkpoint(), paired)
+    leaked = read_tasks(feedback_path)[1][0]
+    controller.active["config"] = leaked.config
+    controller.stream = SimpleNamespace(batch=lambda *_: [leaked])
+    with pytest.raises(ValueError, match="feedback"):
         controller.training_batch(1)
 
 
@@ -488,3 +527,205 @@ def test_smoke_subset_is_balanced_and_does_not_change_training(calibration, tmp_
     assert not {t.id for t in smoke.training_tasks} & calibration.development_ids
     with pytest.raises(FileExistsError):
         module.prepare(calibration.directory, target)
+
+
+@pytest.fixture
+def feedback_path(benchmarks, tmp_path):
+    from acg_rl.tasks import generate
+
+    tasks = []
+    for seed in range(9000, 9040):
+        task = generate(benchmarks.configs[seed % len(benchmarks.configs)], seed)
+        if task.id not in benchmarks.excluded_ids and task.id not in {t.id for t in tasks}:
+            tasks.append(task)
+        if len(tasks) == 6:
+            break
+    path = tmp_path / "feedback.jsonl"
+    path.write_text(
+        "".join(json.dumps(dict(split="feedback", **t.to_dict())) + "\n" for t in tasks)
+    )
+    return path
+
+
+def test_feedback_set_requires_label_disjoint_ids_and_legal_configs(benchmarks, feedback_path):
+    from acg_rl.curriculum import FeedbackSet
+
+    feedback = FeedbackSet.load(feedback_path, benchmarks)
+    assert feedback.ids and not feedback.ids & benchmarks.excluded_ids
+    raw = json.loads(feedback_path.read_text().splitlines()[0])
+    dev = benchmarks.directory / "hard_dev.jsonl"
+    bad = tmp_path / "bad.jsonl" if (tmp_path := feedback_path.parent) else None
+    bad.write_text(json.dumps(dict(raw, split="train")) + "\n")
+    with pytest.raises(ValueError, match="split 'feedback'"):
+        FeedbackSet.load(bad, benchmarks)
+    _, dev_tasks = read_tasks(dev)
+    bad.write_text(json.dumps(dict(split="feedback", **dev_tasks[0].to_dict())) + "\n")
+    with pytest.raises(ValueError, match="disjoint"):
+        FeedbackSet.load(bad, benchmarks)
+    ood = TaskConfig(**json.loads(next(iter(benchmarks.ood_keys))))
+    from acg_rl.tasks import generate
+
+    bad.write_text(json.dumps(dict(split="feedback", **generate(ood, 9100).to_dict())) + "\n")
+    with pytest.raises(ValueError, match="legal"):
+        FeedbackSet.load(bad, benchmarks)
+
+
+class SetEvaluator:
+    """Deterministic per-puzzle fractional scores for one frozen task set."""
+
+    def __init__(self, backend, split, sha256, ids, scores):
+        self.backend, self.split, self.sha256 = backend, split, sha256
+        self.ids, self.scores = sorted(ids), scores
+        self.calls = []
+
+    def __call__(self, checkpoint):
+        index = len(self.calls)
+        self.calls.append(checkpoint)
+        correct = self.scores[index]
+        return dict(
+            split=self.split,
+            dataset_sha256=self.sha256,
+            metadata=dict(
+                checkpoint_id=checkpoint["id"], controller_protocol=self.backend.protocol
+            ),
+            input_tokens=10,
+            output_tokens=100,
+            results=[
+                dict(id=task_id, score=float(i < correct)) for i, task_id in enumerate(self.ids)
+            ],
+        )
+
+
+def test_feedback_set_decouples_selector_feedback_from_development(benchmarks, feedback_path):
+    from acg_rl.curriculum import FeedbackSet
+
+    feedback = FeedbackSet.load(feedback_path, benchmarks)
+    backend = FixtureBackend(benchmarks, ())
+    controller = CurriculumController(
+        benchmarks,
+        Selector(benchmarks.configs, "joint", seed=43),
+        FreshTaskStream(benchmarks, seed=1043),
+        steps_per_block=1,
+        max_steps=2,
+        token_target=100000,
+        protocol=backend.protocol,
+        feedback=feedback,
+    )
+    paired = SetEvaluator(backend, "feedback", feedback.sha256, feedback.ids, (3, 5, 2))
+    dev = SetEvaluator(
+        backend, "hard_dev", benchmarks.development_sha256, benchmarks.development_ids, (1, 1)
+    )
+    budget = TokenBudget(100000)
+    controller.start(backend.checkpoint(), paired, dev_evaluator=dev)
+    step(controller, backend, budget, evaluator=paired)
+    step(controller, backend, budget, evaluator=paired, dev_evaluator=dev)
+    for event in controller.events:
+        assert event["before_report"]["split"] == event["after_report"]["split"] == "feedback"
+        assert event["before_report"]["dataset_sha256"] == feedback.sha256
+        assert {r["id"] for r in event["after_report"]["results"]} == feedback.ids
+    assert controller.evaluation_count == 3
+    assert controller.evaluation_output_tokens == 300
+    assert controller.dev_evaluation_count == 2
+    assert controller.dev_evaluation_output_tokens == 200
+    summary = controller.summary()
+    assert summary["feedback_set"]["puzzle_count"] == len(feedback.ids)
+    assert set(summary["dev_reports"]) == {"baseline", "final"}
+    assert summary["dev_reports"]["baseline"]["mean_score"] == 1 / len(benchmarks.development_ids)
+    legacy, legacy_backend, _ = setup(benchmarks)
+    with pytest.raises(ValueError, match="separate feedback set"):
+        legacy.start(legacy_backend.checkpoint(), lambda _: None, dev_evaluator=lambda _: None)
+
+
+def test_paired_feedback_gain_uses_fractional_scores(benchmarks, feedback_path):
+    from acg_rl.curriculum import FeedbackSet
+
+    feedback = FeedbackSet.load(feedback_path, benchmarks)
+    backend = FixtureBackend(benchmarks, ())
+    controller = CurriculumController(
+        benchmarks,
+        Selector(benchmarks.configs, "uniform", seed=43),
+        FreshTaskStream(benchmarks, seed=1043),
+        steps_per_block=1,
+        max_steps=1,
+        token_target=100000,
+        protocol=backend.protocol,
+        feedback=feedback,
+    )
+
+    def fraction(score):
+        def call(checkpoint):
+            return dict(
+                split="feedback",
+                dataset_sha256=feedback.sha256,
+                metadata=dict(checkpoint_id=checkpoint["id"], controller_protocol=backend.protocol),
+                input_tokens=10,
+                output_tokens=100,
+                results=[dict(id=tid, score=score) for tid in feedback.ids],
+            )
+
+        return call
+
+    controller.start(backend.checkpoint(), fraction(0.25))
+    step(controller, backend, budget=TokenBudget(100000), evaluator=fraction(0.75))
+    assert controller.events[0]["learning_value"]["gain"] == pytest.approx(0.5)
+
+
+def test_online_training_examples_render_protocol_prompts(benchmarks):
+    from acg_rl.learning_protocol import LearningProtocol
+
+    class StubTokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            return messages[0]["content"]
+
+        def __call__(self, text, **kwargs):
+            return {"input_ids": [0] * len(text.split())}
+
+    controller, backend, _ = setup(benchmarks)
+    controller.start(backend.checkpoint(), backend.evaluate)
+    protocol = LearningProtocol(version="curriculum-v1")
+    inputs = [{"task_id": "placeholder"}] * 16
+    rows = online_training_examples(inputs, controller.training_batch, StubTokenizer(), protocol)
+    assert len(rows) == 16
+    assert all("tagged code in your final response" in row["prompt"] for row in rows)
+    plain = online_training_examples(inputs, controller.training_batch, StubTokenizer())
+    assert all("tagged code in your final response" not in row["prompt"] for row in plain)
+    assert rows[0]["task_config"] == plain[0]["task_config"]
+
+
+def test_paired_report_collapses_samples_to_fractional_scores(tmp_path):
+    import json as jsonlib
+
+    from acg_rl.pilot_runtime import paired_report
+
+    out = tmp_path / "eval"
+    out.mkdir()
+    (out / "report.json").write_text(
+        jsonlib.dumps(
+            dict(
+                status="completed",
+                protocol_sha256="p",
+                evaluation_seed=144,
+                evaluation_batching="one prompt, 2 sampled responses",
+            )
+        )
+    )
+    rows = [
+        dict(task_id="a", config_key="c", reward=1.0, input_tokens=5, output_tokens=10),
+        dict(task_id="a", config_key="c", reward=0.0, input_tokens=5, output_tokens=12),
+        dict(task_id="b", config_key="c", reward=0.0, input_tokens=6, output_tokens=8),
+        dict(task_id="b", config_key="c", reward=0.0, input_tokens=6, output_tokens=9),
+    ]
+    (out / "samples.jsonl").write_text("".join(jsonlib.dumps(r) + "\n" for r in rows))
+    report = paired_report(
+        out, split="feedback", dataset_sha256="d", metadata=dict(checkpoint_id="ck")
+    )
+    by_id = {r["id"]: r for r in report["results"]}
+    assert by_id["a"]["score"] == 0.5 and by_id["a"]["samples"] == 2
+    assert by_id["b"]["score"] == 0.0
+    assert report["output_tokens"] == 39 and report["input_tokens"] == 22
+    assert report["metadata"]["evaluation_seed"] == 144
+    (out / "report.json").write_text(
+        jsonlib.dumps(dict(status="incomplete", stop_reason="sampled_token_limit"))
+    )
+    with pytest.raises(ValueError, match="Incomplete evaluation"):
+        paired_report(out, split="feedback", dataset_sha256="d", metadata={})
