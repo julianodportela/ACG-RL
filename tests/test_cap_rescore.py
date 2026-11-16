@@ -5,9 +5,10 @@ from dataclasses import asdict
 
 import pytest
 
-from acg_rl.evaluation import paired_delta
+from acg_rl.evaluation import paired_bootstrap, paired_delta
 from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.pilot_runtime import cap_task_scores
+from acg_rl.protocol import SolverProtocol
 from acg_rl.tasks import TaskConfig
 
 
@@ -18,9 +19,9 @@ class FakeTokenizer:
         return "".join(self.table[i] for i in ids)
 
 
-def write_eval(directory, rows):
+def write_eval(directory, rows, protocol=None):
     directory.mkdir()
-    protocol = LearningProtocol(version="curriculum-v1")
+    protocol = protocol or LearningProtocol(version="curriculum-v1")
     (directory / "report.json").write_text(
         json.dumps({"status": "completed", "protocol": asdict(protocol)})
     )
@@ -56,6 +57,22 @@ def test_cap_rescoring_rejects_incomplete_evaluations(tmp_path):
     (directory / "report.json").write_text(json.dumps(report))
     with pytest.raises(ValueError, match="incomplete"):
         cap_task_scores(directory, FakeTokenizer(), [1])
+
+
+def test_cap_rescoring_rebuilds_solver_pilot_v2_protocols(tmp_path):
+    directory = tmp_path / "eval"
+    write_eval(directory, [row("t1", [1, 2], 1)], protocol=SolverProtocol())
+    scores = cap_task_scores(directory, FakeTokenizer(), [1, 2])
+    assert scores[1]["t1"] == 0
+    assert scores[2]["t1"] == 1
+
+
+def test_paired_bootstrap_scales_indices_with_resamples():
+    deltas = [0.0, 0.5, 1.0]
+    lo, hi = paired_bootstrap(deltas, resamples=100)
+    assert 0.0 <= lo <= hi <= 1.0
+    with pytest.raises(ValueError, match="resample"):
+        paired_bootstrap(deltas, resamples=0)
 
 
 def test_paired_delta_needs_identical_ids_and_returns_interval():
