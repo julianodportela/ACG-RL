@@ -30,6 +30,8 @@ def test_training_budget_is_shared_and_configurable():
     )
     assert args.target_completion_tokens == 400000
     assert args.lr_scheduler_type == "constant"
+    assert args.mask_truncated_completions is False
+    assert parser.parse_args(["--mask-truncated-completions"]).mask_truncated_completions is True
     with pytest.raises(ValueError):
         rollout_settings(parser.parse_args(["--target-completion-tokens", "0"]))
 

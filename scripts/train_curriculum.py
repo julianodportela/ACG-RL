@@ -77,6 +77,7 @@ def main():
         version=args.protocol_version,
         evaluation_samples=args.evaluation_samples,
         evaluation_seed=args.evaluation_seed,
+        max_completion_length=args.max_completion_length,
     )
     for key in ("temperature", "top_p", "top_k", "max_completion_length"):
         if getattr(args, key) != getattr(protocol_obj, key):
