@@ -6,7 +6,9 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-data/
+data/*
+!data/calibration-v1/
+!data/benchmark-v2/
 runs/
 checkpoints/
 .cache
