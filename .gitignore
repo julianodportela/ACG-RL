@@ -16,3 +16,6 @@ checkpoints/
 .env.*
 !.env.example
 .DS_Store
+*.tar.gz
+slurm-*.out
+.ipynb_checkpoints/
