@@ -128,3 +128,53 @@ def test_summarize_screen_aggregates_caps_and_cells():
     assert set(screen["cells"]) == {"4096", "8192"}
     assert screen["completions"] == 8
     assert screen["sampled_completion_tokens"] == 800
+
+
+def test_screen_grid_cells_caps_and_batch_flags(tmp_path, monkeypatch):
+    import importlib.util
+    import json
+    import sys
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "screen_grid_runner", Path(__file__).resolve().parents[1] / "scripts/screen_grid.py"
+    )
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    out = tmp_path / "probe"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "screen_grid.py",
+            "--out",
+            str(out),
+            "--cells",
+            "l3-s4-norep",
+            "l3-s3-rep",
+            "--caps",
+            "16384",
+            "--eval-batch-size",
+            "8",
+            "--prepare-only",
+        ],
+    )
+    runner.main()
+    plan = json.loads((out / "plan.json").read_text())
+    assert plan["caps"] == [16384]
+    assert set(plan["grid"]) == {"l3-s4-norep", "l3-s3-rep"}
+    assert plan["maximum_planned_completions"] == 64
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "screen_grid.py",
+            "--out",
+            str(tmp_path / "bad"),
+            "--cells",
+            "nope",
+            "--prepare-only",
+        ],
+    )
+    with pytest.raises(SystemExit):
+        runner.main()
