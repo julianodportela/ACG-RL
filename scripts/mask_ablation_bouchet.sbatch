@@ -45,6 +45,10 @@ ARM_ARGS=(
     --steps-per-block 5
     --max-completion-length 16384
     --evaluation-samples 4
+    # 16k-token completions make the fp32 loss logits the memory wall at
+    # micro-batch 4 (~14 GiB observed OOM on a 44 GiB a40). One sequence per
+    # forward fits any Bouchet GPU; the effective batch is unchanged.
+    --train-micro-batch-size 1
     # 160 completions worst-case at the cap is ~2.6M tokens; keep the budget
     # non-binding so both arms run the full 10 steps.
     --target-completion-tokens 3000000
