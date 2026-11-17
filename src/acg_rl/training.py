@@ -37,7 +37,9 @@ def add_training_arguments(parser):
         default=4,
         help="Per-forward batch in the loss pass; the effective batch stays the "
         "16-completion generation batch via gradient accumulation. Lower it to fit "
-        "long completions in GPU memory",
+        "long completions in GPU memory. Note: under TRL's default bnpo loss the "
+        "token normalization denominator is per micro-batch, so changing this also "
+        "changes gradient weighting — keep the default when run-to-run parity matters",
     )
 
 
