@@ -42,8 +42,12 @@ paired reports, cap rates and informative-group rates either way.
 ## Run
 
 ```bash
-sbatch --account=pi_ref4 --partition=gpu scripts/mask_ablation_bouchet.sbatch
+sbatch --account=pi_ref4 scripts/mask_ablation_bouchet.sbatch
 ```
+
+The script pins `--partition=gpu_h200 --gpus=h200:1` itself: at the 16384 cap
+the loss's fp32 logits need ~38 GiB per micro-batch, which only the H200
+nodes fit without changing the training objective.
 
 Output: `runs/mask-ablation-$SLURM_JOB_ID/{plain,masked}/` with the standard
 run bundle (run_config.json, rollouts.jsonl, evaluations/, summary.json).
