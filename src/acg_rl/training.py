@@ -31,6 +31,16 @@ def add_training_arguments(parser):
         action="store_true",
         help="Exclude completions truncated at the cap from the loss (they still fail at eval)",
     )
+    parser.add_argument(
+        "--train-micro-batch-size",
+        type=int,
+        default=4,
+        help="Per-forward batch in the loss pass; the effective batch stays the "
+        "16-completion generation batch via gradient accumulation. Lower it to fit "
+        "long completions in GPU memory. Note: under TRL's default bnpo loss the "
+        "token normalization denominator is per micro-batch, so changing this also "
+        "changes gradient weighting — keep the default when run-to-run parity matters",
+    )
 
 
 def rollout_settings(args):
@@ -168,14 +178,18 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
     model = AutoModelForCausalLM.from_pretrained(
         args.model, revision=args.revision, torch_dtype="auto"
     )
+    micro_batch = getattr(args, "train_micro_batch_size", 4)
+    generation_batch = 16
+    if micro_batch < 1 or generation_batch % micro_batch:
+        raise ValueError("--train-micro-batch-size must divide the 16-completion generation batch")
     config = GRPOConfig(
         output_dir=str(args.out),
         max_steps=args.steps,
         seed=args.seed,
         data_seed=args.seed,
-        per_device_train_batch_size=4,
-        gradient_accumulation_steps=4,
-        generation_batch_size=16,
+        per_device_train_batch_size=micro_batch,
+        gradient_accumulation_steps=generation_batch // micro_batch,
+        generation_batch_size=generation_batch,
         max_prompt_length=1024,
         learning_rate=1e-5,
         lr_scheduler_type=args.lr_scheduler_type,

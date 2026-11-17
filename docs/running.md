@@ -129,6 +129,11 @@ Pass caps explicitly when comparing generic reports.
 Inspect each script's `--help` before a new run. Accepted comparison runs require a clean,
 committed source checkout and their frozen inputs. Adaptive runs require a fresh output
 directory, the pinned Qwen model, a 2,048-token cap and constant learning rate.
+`--train-micro-batch-size` (default 4) shrinks the per-forward batch in the loss pass
+for long completions; gradient accumulation keeps the effective batch fixed. Under the
+default `bnpo` loss this also changes token weighting, so runs that must stay comparable
+to earlier records should keep the default and pin a GPU with enough memory instead
+(the 16k cap needs an H200 at the default).
 The entrypoint does not support interrupted-run resume. Generated token targets are soft
 boundaries; whole optimizer updates can overshoot. Record actual costs and failed work.
 

@@ -6,7 +6,13 @@
 # completed arms are skipped and the interrupted arm restarts from scratch
 # (curriculum runs do not support mid-run resume yet).
 #SBATCH --job-name=acg-mask-ablation
-#SBATCH --gpus=1
+# The bnpo loss materializes fp32 logits for a micro-batch of 4 sequences;
+# at the 16k cap that is ~38 GiB alone, so the run needs an H200 (~141 GiB)
+# rather than changing the objective via a smaller micro-batch. H200 nodes
+# live in the gpu_h200 partition on Bouchet, so submit with
+# --partition=gpu_h200 (or accept this default).
+#SBATCH --partition=gpu_h200
+#SBATCH --gpus=h200:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
