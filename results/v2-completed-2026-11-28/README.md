@@ -2,6 +2,8 @@
 
 Verified 24 completed training runs and 96,768 final response records against the frozen puzzle IDs and saved summaries. The historical archive includes base screens, training ledgers, compact rollout and evaluation rows, model configs, adapter identities, source hashes and scheduler records.
 
+An additional audit rescored all 96,768 final answers from their original completion text, model chat templates and recorded generation-stop flags. It found 0 terminal scoring discrepancies. The full response chunks, training journals and loadable adapters are preserved on Bouchet under `runs/v2-completed-2026-11-28/raw/`. [Text-rescoring record](text-rescore.json)
+
 The ledger also contains 2 partially trained runs and 9 submitted arms with no recorded training steps.
 
 The 26 available rollout journals contain 17,852 distinct training puzzle IDs. All were disjoint from the 1,248 original evaluation and extrapolation puzzles. Every logged training cell belonged to its run's allowed split.
@@ -77,6 +79,8 @@ PYTHONPATH=src python scripts/v2_closeout.py --bundle results/v2-completed-2026-
 ```
 
 To render the figure with Matplotlib, run `python scripts/v2_figures.py --closeout results/v2-completed-2026-11-28`. Figure preparation used the scientific-visualization procedure in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
+
+The full-text check uses the pinned local tokenizers. On Bouchet, pass the original v2 run directory to `--raw-runs` and the durable copy destination to `--raw-out` when running `scripts/v2_rescore_texts.py --bundle results/v2-completed-2026-11-28`.
 
 The [mixed-group replay](mixed-groups.md) scores online forecasts for the same high-learning-rate policies from the archived training groups.
 

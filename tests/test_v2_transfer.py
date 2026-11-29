@@ -306,3 +306,36 @@ def test_preservation_checks_report_and_archive_before_copy(tmp_path):
     with pytest.raises(ValueError, match="differs"):
         preserve(source, dest)
     assert (dest / "results.json").read_bytes() == files["results.json"]
+
+
+def test_raw_preservation_copies_finished_chunks_and_waits_for_final_training_state(tmp_path):
+    from v2_rescore_texts import preserve_production
+
+    name = "transfer28-rep-8b-uniform"
+    runs, out = tmp_path / "runs", tmp_path / "raw"
+    run = runs / name
+    chunks = run / "eval/final/chunks"
+    chunks.mkdir(parents=True)
+    chunk = chunks / "000.jsonl.gz"
+    chunk.write_bytes(b"finalized raw response chunk")
+    (run / "train_log.jsonl").write_text("first update\n")
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps({"production": {name: {}}}))
+    assert not preserve_production(runs, ledger, out)
+    assert (out / name / "eval/final/chunks/000.jsonl.gz").read_bytes() == chunk.read_bytes()
+    assert not (out / name / "train_log.jsonl").exists()
+    (run / "final_adapter").mkdir()
+    for filename in (
+        "DONE",
+        "config.json",
+        "rollouts.jsonl.gz",
+        "eval/final/summary.json",
+        "final_adapter/adapter_model.safetensors",
+        "final_adapter/adapter_config.json",
+    ):
+        (run / filename).write_bytes(b"completed")
+    assert preserve_production(runs, ledger, out)
+    assert json.loads((out / "inventory.json").read_text())["complete"]
+    chunk.write_bytes(b"changed source")
+    with pytest.raises(ValueError, match="Existing copy differs"):
+        preserve_production(runs, ledger, out)

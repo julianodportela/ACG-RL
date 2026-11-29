@@ -231,12 +231,25 @@ def ci(x):
     return f"{100 * x['estimate']:+.2f} [{100 * x['lo']:+.2f}, {100 * x['hi']:+.2f}]"
 
 
-def render(report):
+def render(report, text_check=None):
     runs, pairs = report["completed"], report["matched_pairs"]
     responses = sum(r["checked_final_rows"] for r in runs.values())
     other = report["incomplete"]
     partially_trained = sum(r["steps"] > 0 for r in other.values())
     audit = report["training_overlap_audit"]
+    raw_note = []
+    if text_check is not None:
+        if text_check["terminal_responses"] != responses:
+            raise ValueError("Full-text audit covers a different number of final responses")
+        raw_note = [
+            f"An additional audit rescored all {responses:,} final answers from their original "
+            "completion text, model chat templates and recorded generation-stop flags. "
+            f"It found {text_check['terminal_mismatches']} terminal scoring discrepancies. "
+            "The full response chunks, training journals and loadable adapters are preserved "
+            "on Bouchet under `runs/v2-completed-2026-11-28/raw/`. "
+            "[Text-rescoring record](text-rescore.json)",
+            "",
+        ]
     lines = [
         "# Completed November seed-0 runs",
         "",
@@ -245,6 +258,7 @@ def render(report):
         "base screens, training ledgers, compact rollout and evaluation rows, model configs, "
         "adapter identities, source hashes and scheduler records.",
         "",
+        *raw_note,
         f"The ledger also contains {partially_trained} partially trained runs and "
         f"{len(other) - partially_trained} submitted arms with no recorded training steps.",
         "",
@@ -358,6 +372,10 @@ def render(report):
         "Figure preparation used the scientific-visualization procedure in "
         "[Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).",
         "",
+        "The full-text check uses the pinned local tokenizers. On Bouchet, pass the original "
+        "v2 run directory to `--raw-runs` and the durable copy destination to `--raw-out` "
+        "when running `scripts/v2_rescore_texts.py --bundle results/v2-completed-2026-11-28`.",
+        "",
         "The [mixed-group replay](mixed-groups.md) scores online forecasts for the same "
         "high-learning-rate policies from the archived training groups.",
         "",
@@ -375,7 +393,9 @@ if __name__ == "__main__":
         verified_unpack(args.bundle, Path(temp))
         report = aggregate(Path(temp) / "v2")
     (args.bundle / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    (args.bundle / "README.md").write_text(render(report))
+    audit_path = args.bundle / "text-rescore.json"
+    text_check = json.loads(audit_path.read_text()) if audit_path.exists() else None
+    (args.bundle / "README.md").write_text(render(report, text_check))
     print(
         f"{len(report['completed'])} completed runs, {len(report['matched_pairs'])} matched pairs"
     )

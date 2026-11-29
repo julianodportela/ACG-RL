@@ -33,6 +33,8 @@ A subsequent [8B mixed-group comparison](mixed-comparison.md) uses the same unif
 
 The [submission ledger](submissions.json) records the production jobs and their code revisions. Once both collectors finish, the preservation job checks their report and archive hashes and writes the compact evidence to the shared project checkout under `runs/transfer-20261128/primary/` and `runs/transfer-20261128/direct/`. These directories also hold interim reports while the GPUs are working.
 
+Full evaluation response chunks, raw training journals and loadable final adapters are separately preserved under `runs/transfer-20261128/raw/` on the shared project filesystem. Its inventory records individual file sizes and SHA-256 digests. An interim copy contains committed evaluation chunks. The final copy runs after the production collectors.
+
 An inspection of the first committed child checkpoints verified all 392 AdamW parameter step counters in each of the six children against the parent and its new training ledger. The [optimizer continuity record](optimizer-continuity.json) gives the exact sampled-token and update counts at inspection.
 
 Two CPU reports are produced as soon as the corresponding GPU measurements terminate. They appear under `runs/transfer-20261128/checkpoint-interventions/` and `runs/transfer-20261128/saved-adapters/`, so the independent-seed training runs can continue while those results are available.
