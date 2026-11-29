@@ -74,9 +74,11 @@ def seed_of(*parts) -> int:
     return int(hashlib.sha256(":".join(map(str, parts)).encode()).hexdigest()[:16], 16)
 
 
-def make_eval_set(cells, per_cell: int, seed: int, max_attempts: int = 5000) -> dict:
+def make_eval_set(
+    cells, per_cell: int, seed: int, max_attempts: int = 5000, *, exclude_ids=()
+) -> dict:
     """Deterministic, globally unique held-out puzzles per cell."""
-    used, out = set(), {}
+    used, out = set(exclude_ids), {}
     for config in cells:
         tasks = []
         for attempt in range(max_attempts):

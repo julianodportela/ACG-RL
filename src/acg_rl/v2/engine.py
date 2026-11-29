@@ -185,14 +185,17 @@ def _score_row(task, cell, sample, token_ids, text, finished, tokenizer, prefix_
         outcome=outcome(result),
         **result,
     )
-    at = {}
+    at, outcomes = {}, {}
     for cap in prefix_caps:
         if len(token_ids) <= cap:
-            at[str(cap)] = result["correct"]
+            prefix_result = result
         else:
             decoded = tokenizer.decode(token_ids[:cap], skip_special_tokens=True)
-            at[str(cap)] = score(prefix + decoded, task, False)["correct"]
+            prefix_result = score(prefix + decoded, task, False)
+        at[str(cap)] = prefix_result["correct"]
+        outcomes[str(cap)] = outcome(prefix_result)
     row["correct_at_cap"] = at
+    row["outcome_at_cap"] = outcomes
     return row
 
 
@@ -276,9 +279,20 @@ def evaluate(
             f"tokens={tokens} {seconds:.0f}s ({tokens / seconds:.0f} tok/s)"
         )
     rows = read_rows(out_dir)
+    expected = {
+        (name, task.id, index)
+        for name, tasks in eval_set.items()
+        for task in tasks
+        for index in range(samples)
+    }
+    actual = {(row["cell"], row["task_id"], row["sample"]) for row in rows}
+    if actual != expected or len(rows) != len(expected):
+        raise ValueError(f"{out_dir}: evaluation rows differ from the requested puzzles or samples")
     summary = summarize(rows, prefix_caps)
     summary["elapsed_seconds_this_session"] = time.monotonic() - started
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    tmp = out_dir / "summary.json.tmp"
+    tmp.write_text(json.dumps(summary, indent=2) + "\n")
+    tmp.replace(out_dir / "summary.json")
     return summary
 
 
