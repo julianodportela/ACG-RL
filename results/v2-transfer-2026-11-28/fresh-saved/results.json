@@ -122,10 +122,144 @@
         "hi": 0.012152777777777776
       },
       "rows_sha256": "805d15101765b51c777cb6ab5c9457b362d94de5e12a70e91be3685024e570bf"
+    },
+    "14b-joint_lr": {
+      "scores": {
+        "4096": {
+          "correct": 339,
+          "attempts": 576,
+          "accuracy": 0.5885416666666666,
+          "cell_correct": {
+            "L2S5NO8": 95,
+            "L2S6RO0": 95,
+            "L3S4NO8": 82,
+            "L3S5RO0": 36,
+            "L4S4RO8": 7,
+            "L4S5NO0": 24
+          },
+          "outcomes": {
+            "correct": 339,
+            "wrong": 0,
+            "capped": 237,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 4191.822916666667,
+          "hit_generation_limit": 0
+        },
+        "8192": {
+          "correct": 538,
+          "attempts": 576,
+          "accuracy": 0.9340277777777778,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 91,
+            "L4S4RO8": 79,
+            "L4S5NO0": 80
+          },
+          "outcomes": {
+            "correct": 538,
+            "wrong": 2,
+            "capped": 36,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 4191.822916666667,
+          "hit_generation_limit": 0
+        },
+        "12288": {
+          "correct": 566,
+          "attempts": 576,
+          "accuracy": 0.9826388888888888,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 95,
+            "L4S4RO8": 91,
+            "L4S5NO0": 92
+          },
+          "outcomes": {
+            "correct": 566,
+            "wrong": 2,
+            "capped": 8,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 4191.822916666667,
+          "hit_generation_limit": 0
+        },
+        "16384": {
+          "correct": 570,
+          "attempts": 576,
+          "accuracy": 0.9895833333333334,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 95,
+            "L4S4RO8": 94,
+            "L4S5NO0": 93
+          },
+          "outcomes": {
+            "correct": 570,
+            "wrong": 2,
+            "capped": 4,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 4191.822916666667,
+          "hit_generation_limit": 0
+        },
+        "24576": {
+          "correct": 572,
+          "attempts": 576,
+          "accuracy": 0.9930555555555555,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 95,
+            "L4S4RO8": 94,
+            "L4S5NO0": 95
+          },
+          "outcomes": {
+            "correct": 572,
+            "wrong": 4,
+            "capped": 0,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 4191.822916666667,
+          "hit_generation_limit": 0
+        }
+      },
+      "capped_at_16384_then": {
+        "correct": 2,
+        "wrong": 2,
+        "capped": 0,
+        "invalid": 0
+      },
+      "extra_tokens_after_16384": 13109,
+      "accuracy_change_16k_to_24k": {
+        "estimate": 0.003472222222222222,
+        "lo": 0.0,
+        "hi": 0.008680555555555556
+      },
+      "rows_sha256": "e8f63818f4a3c7498893fd2d2d070d6059f453fe29b6bb31fe652c640aaecab4"
     }
   },
   "contrasts": {},
   "contrast_change_16k_to_24k": {},
+  "structure_cluster_bootstrap": {
+    "distinct": 129,
+    "per_cell": {
+      "L2S5NO8": 16,
+      "L2S6RO0": 22,
+      "L3S4NO8": 19,
+      "L3S5RO0": 24,
+      "L4S4RO8": 24,
+      "L4S5NO0": 24
+    },
+    "contrasts": {}
+  },
   "structurally_unexposed": {
     "puzzles_per_cell": {
       "L2S5NO8": 6,
@@ -140,6 +274,11 @@
         "correct": 403,
         "attempts": 436,
         "accuracy": 0.9420289855072465
+      },
+      "14b-joint_lr": {
+        "correct": 430,
+        "attempts": 436,
+        "accuracy": 0.9893568840579711
       }
     },
     "contrasts": {},

@@ -174,6 +174,12 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
     assert contrast([(1, later), (-1, high)], panel, 8, baseline_cap=4) == dict(
         estimate=0.25, lo=0.0, hi=0.5
     )
+    clusters = {"p1": "shared structure", "p2": "shared structure", "p3": "other structure"}
+    assert contrast([(1, later), (-1, high)], panel, 8, clusters=clusters) == dict(
+        estimate=0.25, lo=0.25, hi=0.25
+    )
+    with pytest.raises(ValueError, match="more than one cell"):
+        contrast([(1, high)], panel, 8, clusters=dict.fromkeys(clusters, "same structure"))
     # Both caps resample the same puzzles, so an identical effect cancels on every draw.
     assert contrast([(1, later), (-1, later)], panel, 8, baseline_cap=4) == dict(
         estimate=0.0, lo=0.0, hi=0.0

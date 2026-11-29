@@ -112,8 +112,10 @@ def describe(ev, cells, cap):
     )
 
 
-def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None, baseline_cap=None):
-    """Resample the same puzzles across policies, seed blocks and optional paired token budgets."""
+def contrast(
+    terms, cells, cap, *, reps=4000, terminal_outcome=None, baseline_cap=None, clusters=None
+):
+    """Pair policies and budgets. Optionally resample whole puzzle structures within each cell."""
     import numpy as np
 
     rng = np.random.default_rng(0)
@@ -123,6 +125,13 @@ def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None, baseline_ca
         raise ValueError("Terminal outcomes require the full generation budget")
     if baseline_cap is not None and (terminal_outcome is not None or baseline_cap >= cap):
         raise ValueError("Budget changes require accuracy and a smaller baseline cap")
+    if clusters is not None:
+        owners = {}
+        for cell in cells:
+            for task in ref["panel"][cell]:
+                group = clusters[task]
+                if owners.setdefault(group, cell) != cell:
+                    raise ValueError("A bootstrap cluster spans more than one cell")
     for c in sorted(cells):
         ids = sorted(ref["panel"][c])
         d = np.zeros(len(ids))
@@ -137,7 +146,14 @@ def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None, baseline_ca
                 counts -= [ev["scores"][baseline_cap][c][i] for i in ids]
             d += weight * (counts / ev["samples"])
         point += d.mean()
-        boot += d[rng.integers(0, len(d), size=(reps, len(d)))].mean(axis=1)
+        if clusters is None:
+            boot += d[rng.integers(0, len(d), size=(reps, len(d)))].mean(axis=1)
+        else:
+            labels = [clusters[i] for i in ids]
+            _, indices, counts = np.unique(labels, return_inverse=True, return_counts=True)
+            totals = np.bincount(indices, weights=d)
+            draw = rng.integers(0, len(counts), size=(reps, len(counts)))
+            boot += totals[draw].sum(axis=1) / counts[draw].sum(axis=1)
     lo, hi = np.percentile(boot / len(cells), [2.5, 97.5])
     return dict(estimate=float(point / len(cells)), lo=float(lo), hi=float(hi))
 

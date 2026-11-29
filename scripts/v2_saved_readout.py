@@ -147,6 +147,14 @@ def readout(study, history, out, runs=None):
     result["contrast_change_16k_to_24k"] = {
         k: contrast(pair, fresh, 24576, baseline_cap=16384) for k, pair in terms.items()
     }
+    structures = {i: audited["puzzles"][i]["structure"] for ids in fresh.values() for i in ids}
+    result["structure_cluster_bootstrap"] = dict(
+        distinct=len(set(structures.values())),
+        per_cell={c: len({structures[i] for i in ids}) for c, ids in fresh.items()},
+        contrasts={
+            k: contrast(pair, fresh, 16384, clusters=structures) for k, pair in terms.items()
+        },
+    )
     result["structurally_unexposed"] = sensitivity(evaluated, audited["eligible"]["fresh"])
     result["complete"] = set(evaluated) == set(SAVED)
     return result
@@ -179,6 +187,17 @@ def markdown(result):
             lines.append(
                 f"- {k} at 16,384 tokens {ci(v['16384'])} and at 24,576 tokens {ci(v['24576'])}."
             )
+    groups = result["structure_cluster_bootstrap"]
+    lines += [
+        "",
+        f"The 144 puzzles span {groups['distinct']} distinct structures under symbol and position "
+        "relabeling. A supplementary 16,384-token interval resamples whole structures within each "
+        "cell, keeping all member puzzles together and preserving the accuracy estimand.",
+    ]
+    if groups["contrasts"]:
+        lines.append("")
+        for k, value in groups["contrasts"].items():
+            lines.append(f"- {k}, {ci(value)} with structure resampling.")
     lines += [
         "",
         "## What happened to the responses capped at 16,384 tokens?",
@@ -196,9 +215,9 @@ def markdown(result):
         )
     lines += [
         "",
-        "Extra tokens and accuracy gains use all responses. The paired budget-change analysis "
-        "was added after the first uniform result and before either within-size effect "
-        "was available.",
+        "Extra tokens and accuracy gains use all responses. The paired budget-change and "
+        "structure-resampling analyses were added after the first uniform result and before "
+        "either within-size effect was available.",
     ]
     if result["contrast_change_16k_to_24k"]:
         lines.append("")
