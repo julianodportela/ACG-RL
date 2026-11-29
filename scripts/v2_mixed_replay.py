@@ -45,6 +45,8 @@ def replay(run, panel):
     success = make_selector("joint_lr", list(cells.values()), **settings)
     mixed = make_selector("mixed_lr", list(cells.values()), **settings)
     losses, predicted = Counter(), Counter()
+    first_losses, past_tasks = Counter(), set()
+    first_groups = 0
     n_groups = n_mixed = steps = 0
     past_yes = past_n = 0.0
     with gzip.open(run / "rollout_outcomes.jsonl.gz", "rt") as rows:
@@ -57,7 +59,9 @@ def replay(run, panel):
                 raise ValueError(f"{run}: uncommitted rollout data at {step}")
             est_p = dict(zip(names, success.estimates(), strict=True))
             est_mix = dict(zip(names, mixed.estimates(), strict=True))
-            outcomes, step_yes = [], 0
+            # MixedGroupLR also retains its raw decayed Beta(1, 1) counts for each cell.
+            est_cell = {name: mixed.cell_counts.mean(name) for name in names}
+            outcomes, step_tasks, step_yes = [], set(), 0
             for i in range(0, len(batch), g):
                 chunk = batch[i : i + g]
                 name, task = chunk[0]["cell"], chunk[0]["task_id"]
@@ -74,11 +78,18 @@ def replay(run, panel):
                 forecasts = dict(
                     binomial=1 - p**g - (1 - p) ** g,
                     pooled=(past_yes + 1) / (past_n + 2),
+                    tabular=est_cell[name],
                     direct=est_mix[name],
                 )
+                first = task not in past_tasks
                 for method, prob in forecasts.items():
-                    losses[method] += (prob - y) ** 2
+                    loss = (prob - y) ** 2
+                    losses[method] += loss
                     predicted[method] += prob
+                    if first:
+                        first_losses[method] += loss
+                first_groups += first
+                step_tasks.add(task)
                 outcomes.append((cells[name], rewards))
                 step_yes += y
             if step_yes != log[step]["informative_groups"]:
@@ -97,6 +108,7 @@ def replay(run, panel):
                     raise ValueError(f"{run}: historical selector replay diverged at {step}")
             past_yes = cfg["sel_decay"] * past_yes + step_yes
             past_n = cfg["sel_decay"] * past_n + len(outcomes)
+            past_tasks.update(step_tasks)
             n_groups += len(outcomes)
             n_mixed += step_yes
     if set(log) != set(range(1, steps + 1)):
@@ -108,6 +120,11 @@ def replay(run, panel):
         observed=n_mixed / n_groups,
         brier={k: v / n_groups for k, v in losses.items()},
         mean_prediction={k: v / n_groups for k, v in predicted.items()},
+        no_prior_update=dict(
+            groups=first_groups,
+            brier={k: v / first_groups for k, v in first_losses.items()},
+        ),
+        distinct_puzzles=len(past_tasks),
         frozen_heldout=frozen_mixing(ev, cfg["ood_cells"]),
     )
 
@@ -116,7 +133,16 @@ def render(results):
     n = sum(d["groups"] for d in results.values())
     averages = {
         k: sum(d["groups"] * d["brier"][k] for d in results.values()) / n
-        for k in ("binomial", "pooled", "direct")
+        for k in ("binomial", "pooled", "tabular", "direct")
+    }
+    first_n = sum(d["no_prior_update"]["groups"] for d in results.values())
+    first_averages = {
+        k: sum(
+            d["no_prior_update"]["groups"] * d["no_prior_update"]["brier"][k]
+            for d in results.values()
+        )
+        / first_n
+        for k in averages
     }
     lines = [
         "# Predicting which puzzles produce mixed rollout groups",
@@ -126,32 +152,57 @@ def render(results):
         "update's rewards. The original adaptive logits are reproduced to the precision "
         "of the saved training log. Lower Brier scores indicate better forecasts.",
         "",
-        "| Run | Mixed / total groups | Binomial Brier | Pooled Brier | Direct Brier |",
-        "|---|---:|---:|---:|---:|",
+        "| Run | Mixed / total groups | Binomial Brier | Pooled Brier | Per-cell Brier | "
+        "Direct logistic Brier |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
     for name, d in results.items():
         b = d["brier"]
         lines.append(
             f"| {name} | {d['mixed_groups']} / {d['groups']} | {b['binomial']:.4f} "
-            f"| {b['pooled']:.4f} | {b['direct']:.4f} |"
+            f"| {b['pooled']:.4f} | {b['tabular']:.4f} | {b['direct']:.4f} |"
         )
     lines.extend(
         [
             "",
             f"Across {n:,} observed groups, the sample-weighted Brier scores were "
             f"{averages['binomial']:.4f} for the binomial forecast, "
-            f"{averages['pooled']:.4f} for the pooled forecast and "
-            f"{averages['direct']:.4f} for the direct forecast.",
+            f"{averages['pooled']:.4f} for the pooled forecast, {averages['tabular']:.4f} "
+            f"for per-cell counts and {averages['direct']:.4f} for direct logistic regression.",
+            "",
+            f"For {first_n:,} groups, no earlier training update in that run had seen the "
+            "puzzle ID. On those groups, the four Brier scores in the same order were "
+            f"{first_averages['binomial']:.4f}, {first_averages['pooled']:.4f}, "
+            f"{first_averages['tabular']:.4f} and {first_averages['direct']:.4f}.",
         ]
     )
     lines += [
         "",
         "The binomial model uses the existing logistic success estimate for each cell "
         "and the exact eight-draw formula. The pooled model predicts from the decayed "
-        "global mixed rate. The direct model uses the same attribute interactions as the "
+        "global mixed rate. The per-cell comparison uses one mixed-group label per puzzle, "
+        "independent counts per cell, the same decay and a Beta(1, 1) prior. "
+        "The direct logistic model uses the same attribute interactions as the "
         "existing logistic selector, with one mixed-group label per puzzle. All models "
         "start from empty training evidence. The analysis measures forecasting performance "
         "under the recorded policies. A change in held-out solving requires a training comparison.",
+        "",
+        "If independent attempts on a given puzzle succeed with probability q, a group of "
+        "eight is mixed with probability g(q) = 1 − q⁸ − (1 − q)⁸. This function is concave. "
+        "Across puzzles with different success probabilities, g applied to the cell mean "
+        "therefore gives an upper bound on the mean probability of a mixed group. "
+        "Forecast error can also reflect changes in the policy and estimation error.",
+        "",
+        "DAPO filters groups after sampling their rewards. GRESO uses the reward history "
+        "of a particular prompt to filter before rollout. Aperture uses a probe model to "
+        "estimate split probabilities for a prompt pool. Here the generator supplies fresh "
+        "puzzles and both direct models learn from earlier puzzles with shared attributes. "
+        "The 8B follow-up tests whether selecting those attributes changes held-out solving at "
+        "a fixed sampled-token budget. [DAPO](https://papers.nips.cc/paper_files/paper/2025/"
+        "file/a4277440d50f1f15d2cb4c14f7e0c0d2-Paper-Conference.pdf) · "
+        "[GRESO](https://proceedings.neurips.cc/paper_files/paper/2025/file/"
+        "b42fb82fc3ffb88b872c4714f093875d-Paper-Conference.pdf) · "
+        "[Aperture](https://arxiv.org/abs/2610.25325)",
         "",
         "## Within-cell variation at the final checkpoint",
         "",
