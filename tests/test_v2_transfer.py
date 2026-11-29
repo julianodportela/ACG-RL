@@ -229,3 +229,25 @@ def test_exchangeable_mixed_rate_conditions_on_the_cell_success_total():
 
     ev = dict(samples=4, caps=[16], scores={16: {"c": {"always-fails": 0, "always-solves": 4}}})
     assert frozen_mixing(ev, ["c"]) == pytest.approx(dict(observed=0, exchangeable=1 - 2 / 70))
+
+
+def test_preservation_checks_report_and_archive_before_copy(tmp_path):
+    from v2_export import write_archive
+    from v2_preserve_transfer import preserve
+
+    source, dest = tmp_path / "collector", tmp_path / "project"
+    source.mkdir()
+    files = {
+        "results.md": b"summary\n",
+        "results.json": b'{"complete":true}\n',
+        "accounting.tsv": b"JobIDRaw|State\n1|COMPLETED\n",
+    }
+    for name, data in files.items():
+        (source / name).write_bytes(data)
+    write_archive(source, {f"study/{k}": v for k, v in files.items()}, "test")
+    assert preserve(source, dest)
+    assert (dest / "results.json").read_bytes() == files["results.json"]
+    (source / "results.json").write_text('{"complete":false}')
+    with pytest.raises(ValueError, match="differs"):
+        preserve(source, dest)
+    assert (dest / "results.json").read_bytes() == files["results.json"]
