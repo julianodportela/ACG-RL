@@ -1,5 +1,22 @@
 # Transfer and learning progress on Mastermind
 
+## Fresh-puzzle results for the four saved policies
+
+At the prespecified 16,384-token endpoint, joint logistic selection raised 14B accuracy by 1.91 percentage points and lowered 8B accuracy by 3.30 points relative to uniform training. The 14B minus 8B difference was **+5.21 points** with a paired 95% puzzle-bootstrap interval of **+1.91 to +8.85**. These four seed-0 policies also produced the +8.51-point difference on the original held-out panel. All 144 fresh puzzles have new IDs. The two panels measure generalization across puzzles for the same learned weights. [Historical results](../v2-completed-2026-11-28/README.md) · [Fresh response records and paired intervals](fresh-saved/README.md)
+
+| Model | Uniform correct / 576 | Adaptive correct / 576 | Adaptive minus uniform, points [95% interval] |
+|---|---:|---:|---:|
+| Qwen3-8B | 543 | 524 | −3.30 [−5.90, −0.69] |
+| Qwen3-14B | 559 | 570 | +1.91 [+0.52, +3.47] |
+
+![Paired effects on fresh puzzles. Adaptive training improves 14B accuracy and lowers 8B accuracy at every measured answer budget.](fresh-saved/budget-effects.png)
+
+Bars show pointwise 95% intervals from 4,000 paired, cell-stratified puzzle resamples. On the 109 puzzles whose structure was absent from all four training histories, the primary interaction was +4.95 [+1.62, +8.45] points. On all 144 puzzles, resampling the 129 distinct structures together with their member puzzles gave +5.21 [+1.77, +8.85]. [Vector figure](fresh-saved/budget-effects.pdf) · [Fixed structural subset](structure-overlap.md)
+
+At 16,384 tokens the four policies differed by 30 net correct responses in the interaction. The change in responses capped without a parseable answer accounted for 29, and the change in parseable wrong answers accounted for one. Extending the same generations to 24,576 tokens used another 341,941 tokens. Of the 83 responses capped without an answer at 16,384, 16 became correct, 56 ended wrong and 11 were still capped. The interaction at 24,576 was +4.17 [+1.04, +7.47] points. The paired change between budgets was −1.04 [−2.60, +0.35] points. [Per-policy outcomes](fresh-saved/README.md)
+
+To regenerate the figure from the compact scored rows, run `PYTHONPATH=src python scripts/v2_saved_readout.py --require-complete` and then `python scripts/v2_figures.py --fresh results/v2-transfer-2026-11-28/fresh-saved`.
+
 ## Prospective design
 
 The historical seed-0 screen selected the 8B and 14B comparison. We fix the following analyses before generating responses on the new panels. Every uniform and adaptive result enters the report.

@@ -1,5 +1,12 @@
 # Project status and evidence
 
+**November 29, 2026.** On 144 fresh puzzles the saved adaptive policy gained 1.91
+percentage points at 14B and lost 3.30 points at 8B against uniform training. The
+prespecified difference between these effects was +5.21 points, with a 95% paired
+puzzle-bootstrap interval of +1.91 to +8.85. The four original trained policies
+supplied 2,304 fresh responses. Independent-seed training is underway.
+[Fresh results and response records](../results/v2-transfer-2026-11-28/README.md)
+
 **November 28, 2026.** On the 42-cell Mastermind grid, the 24 completed seed-0 training
 runs yielded 96,768 verified final responses. At a 16,384-token answer budget, joint
 logistic selection gained 3.47 percentage points at 14B and lost 5.03 points at 8B
@@ -56,7 +63,7 @@ unestablished. The project is at the diagnosis and controlled-replication stage.
 Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
-structural equivalence, limits and the cluster environment fix. The current full suite has
+structural equivalence, limits and the cluster environment fix. The November 15 suite had
 **202 passing tests** in a CPU environment with training dependencies, including matrix
 planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer

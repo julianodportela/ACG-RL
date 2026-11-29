@@ -5,7 +5,7 @@ dynamics_<model>.png     informative-group rate and training reward vs sampled t
 allocation_<model>.png   where each curriculum spent its samples, over training
 curves_<model>.png       held-out macro accuracy vs sampled tokens (periodic evals)
 gains_<model>.png        per-cell final accuracy minus base accuracy, per arm
-budget-effects.png/.pdf  paired seed-0 accuracy differences from a verified closeout
+budget-effects.png/.pdf  paired seed-0 accuracy differences on the original or fresh puzzles
 """
 
 import argparse
@@ -123,16 +123,24 @@ def rolling(values, k=5):
     return np.concatenate([head, np.convolve(values, kernel, mode="valid")])
 
 
-def budget_effects(bundle):
+def budget_effects(bundle, *, fresh=False):
     """Show every recorded answer budget for the two high-LR model-size contrasts."""
-    report = json.loads((bundle / "report.json").read_text())
-    pairs = {
-        p["model"]: p["contrasts"]
-        for p in report["matched_pairs"]
-        if p["seed"] == 0 and p["lr"] == 5e-5
-    }
-    budgets = sorted(int(cap) for cap in report["exploratory_interaction"])
-    title = "Adaptive curriculum effects across answer budgets"
+    if fresh:
+        report = json.loads((bundle / "results.json").read_text())
+        if not report["complete"]:
+            raise ValueError("The fresh comparison requires all four saved policies")
+        pairs = {f"Qwen/Qwen3-{size}": report["contrasts"][size.lower()] for size in ("8B", "14B")}
+        budgets = sorted(map(int, report["contrasts"]["14b minus 8b"]))
+        title = "Adaptive curriculum effects on fresh Mastermind puzzles"
+    else:
+        report = json.loads((bundle / "report.json").read_text())
+        pairs = {
+            p["model"]: p["contrasts"]
+            for p in report["matched_pairs"]
+            if p["seed"] == 0 and p["lr"] == 5e-5
+        }
+        budgets = sorted(map(int, report["exploratory_interaction"]))
+        title = "Adaptive curriculum effects across answer budgets"
     with plt.rc_context({"font.size": 10, "pdf.fonttype": 42, "savefig.facecolor": "white"}):
         fig, ax = plt.subplots(figsize=(6.8, 3.7), layout="constrained")
         ax.set_axisbelow(True)
@@ -169,7 +177,7 @@ def budget_effects(bundle):
             )
         ax.set_xticks(budgets, [f"{cap:,}" for cap in budgets])
         ax.set_yticks(np.arange(-15, 16, 5))
-        ax.set_xlim(budgets[0] - 1100, budgets[-1] + 3200)
+        ax.set_xlim(budgets[0] - 1100, budgets[-1] + (5600 if fresh else 3200))
         ax.margins(y=0.08)
         ax.set_xlabel("Answer budget (generated tokens)")
         ax.set_ylabel("Adaptive minus uniform accuracy\n(percentage points)")
@@ -191,10 +199,12 @@ def budget_effects(bundle):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=SCRATCH / "figures")
-    p.add_argument("--closeout", type=Path, help="Render the budget comparison in this bundle")
+    panel = p.add_mutually_exclusive_group()
+    panel.add_argument("--closeout", type=Path, help="Render the original budget comparison")
+    panel.add_argument("--fresh", type=Path, help="Render a completed fresh-saved comparison")
     args = p.parse_args()
-    if args.closeout:
-        budget_effects(args.closeout)
+    if args.closeout or args.fresh:
+        budget_effects(args.closeout or args.fresh, fresh=bool(args.fresh))
         return
     args.out.mkdir(parents=True, exist_ok=True)
 

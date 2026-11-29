@@ -1,0 +1,30 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "adapter": "/nfs/roberts/scratch/pi_jks79/yd456/acg-v2/runs/v2-8b-lr5e5-joint_lr/final_adapter",
+  "eval_set": "/nfs/roberts/scratch/pi_jks79/yd456/acg-v2/transfer-20261128/panels/transfer.jsonl",
+  "samples": 4,
+  "max_tokens": 24576,
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "presence_penalty": 0.0,
+  "eval_seed": 144,
+  "eval_sha256": "70f504c942053715e6771251b2630f836ac6a68d61a18a92121f9fbcb6d4c1a4",
+  "adapter_sha256": "7d1d3599c8b49fd9c4a43a0ad616629ca8b4866fa80fcfa7786518711bf31ae3",
+  "source_chunks_sha256": {
+    "000.jsonl.gz": "7295bed8ba2643d11f38c79f1caa67c4dcce0eaedd73420ddb6d905c738b65e5",
+    "002.jsonl.gz": "946510066d7efee41c9fe0345d5fe2f5eedeac0ab3a3299482fd2477f7aaabf8",
+    "004.jsonl.gz": "60ff247b618d168fc2e11e1f84e2069db4f6e22a6cb140249d37e1664f4b1c2e",
+    "005.jsonl.gz": "a4035d4c5d75991854e56213ef9c61f273cc0dc123d9e2083ec37b0ef80577f3"
+  },
+  "terminal_texts_checked": 576,
+  "selected_cells": [
+    "L2S5NO8",
+    "L2S6RO0",
+    "L3S4NO8",
+    "L3S5RO0",
+    "L4S4RO8",
+    "L4S5NO0"
+  ]
+}
