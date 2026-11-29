@@ -177,5 +177,13 @@
         "reason": "Allow shorter scheduler backfill after two preemptions. The original L40S request, panel, seeds and completed chunks are retained."
       }
     ]
+  },
+  "raw_preservation": {
+    "id": "35016895",
+    "source": "7a4f17129d6d3f4532d3f9b50267e661de5b938a",
+    "dependencies": [
+      "35014001"
+    ],
+    "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/raw"
   }
 }
