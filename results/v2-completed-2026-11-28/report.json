@@ -22,7 +22,7 @@
         "optimizer_updates": 83,
         "samples": 10624,
         "mixed_groups": 0.7876506024096386,
-        "generation_hours": 7.54422222222222,
+        "generation_hours": 7.544222222222222,
         "optimizer_hours": 2.0785,
         "evaluation_completion_tokens": 54951117,
         "device": "NVIDIA H100 80GB HBM3",
@@ -67,7 +67,7 @@
         "12288": {
           "correct": 250,
           "attempts": 576,
-          "accuracy": 0.4340277777777777,
+          "accuracy": 0.43402777777777773,
           "cell_correct": {
             "L2S5NO8": 64,
             "L2S6RO0": 65,
@@ -127,7 +127,7 @@
         "samples": 10368,
         "mixed_groups": 0.7592592592592593,
         "generation_hours": 4.00125,
-        "optimizer_hours": 1.4546944444444438,
+        "optimizer_hours": 1.4546944444444443,
         "evaluation_completion_tokens": 54777515,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 0,
@@ -155,7 +155,7 @@
         "8192": {
           "correct": 180,
           "attempts": 576,
-          "accuracy": 0.31250000000000006,
+          "accuracy": 0.3125,
           "cell_correct": {
             "L2S5NO8": 60,
             "L2S6RO0": 62,
@@ -210,7 +210,7 @@
       "extrapolation": {
         "correct": 280,
         "attempts": 960,
-        "accuracy": 0.2916666666666667,
+        "accuracy": 0.29166666666666663,
         "cell_correct": {
           "L2S7RO0": 74,
           "L2S8RO0": 61,
@@ -255,7 +255,7 @@
         "optimizer_updates": 84,
         "samples": 10752,
         "mixed_groups": 0.7671130952380952,
-        "generation_hours": 3.962472222222223,
+        "generation_hours": 3.962472222222222,
         "optimizer_hours": 1.4961944444444446,
         "evaluation_completion_tokens": 57544687,
         "device": "NVIDIA B200",
@@ -268,7 +268,7 @@
         "4096": {
           "correct": 54,
           "attempts": 576,
-          "accuracy": 0.09375000000000001,
+          "accuracy": 0.09375,
           "cell_correct": {
             "L2S5NO8": 20,
             "L2S6RO0": 20,
@@ -316,7 +316,7 @@
         "16384": {
           "correct": 271,
           "attempts": 576,
-          "accuracy": 0.47048611111111116,
+          "accuracy": 0.4704861111111111,
           "cell_correct": {
             "L2S5NO8": 83,
             "L2S6RO0": 72,
@@ -339,7 +339,7 @@
       "extrapolation": {
         "correct": 275,
         "attempts": 960,
-        "accuracy": 0.2864583333333333,
+        "accuracy": 0.28645833333333337,
         "cell_correct": {
           "L2S7RO0": 74,
           "L2S8RO0": 67,
@@ -385,7 +385,7 @@
         "samples": 9728,
         "mixed_groups": 0.7779605263157895,
         "generation_hours": 4.073944444444445,
-        "optimizer_hours": 0.6667222222222223,
+        "optimizer_hours": 0.6667222222222222,
         "evaluation_completion_tokens": 62738888,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 0,
@@ -413,7 +413,7 @@
         "8192": {
           "correct": 54,
           "attempts": 576,
-          "accuracy": 0.09374999999999999,
+          "accuracy": 0.09375,
           "cell_correct": {
             "L2S5NO8": 16,
             "L2S6RO0": 16,
@@ -429,7 +429,7 @@
         "12288": {
           "correct": 128,
           "attempts": 576,
-          "accuracy": 0.22222222222222224,
+          "accuracy": 0.2222222222222222,
           "cell_correct": {
             "L2S5NO8": 42,
             "L2S6RO0": 32,
@@ -445,7 +445,7 @@
         "16384": {
           "correct": 187,
           "attempts": 576,
-          "accuracy": 0.32465277777777773,
+          "accuracy": 0.3246527777777778,
           "cell_correct": {
             "L2S5NO8": 58,
             "L2S6RO0": 51,
@@ -513,8 +513,8 @@
         "optimizer_updates": 84,
         "samples": 10752,
         "mixed_groups": 0.7976190476190477,
-        "generation_hours": 3.9283888888888896,
-        "optimizer_hours": 1.5621944444444447,
+        "generation_hours": 3.928388888888889,
+        "optimizer_hours": 1.5621944444444444,
         "evaluation_completion_tokens": 59299418,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 0,
@@ -574,7 +574,7 @@
         "16384": {
           "correct": 297,
           "attempts": 576,
-          "accuracy": 0.5156249999999999,
+          "accuracy": 0.515625,
           "cell_correct": {
             "L2S5NO8": 75,
             "L2S6RO0": 82,
@@ -642,8 +642,8 @@
         "optimizer_updates": 82,
         "samples": 10496,
         "mixed_groups": 0.725609756097561,
-        "generation_hours": 5.329611111111113,
-        "optimizer_hours": 1.7380277777777775,
+        "generation_hours": 5.32961111111111,
+        "optimizer_hours": 1.7380277777777777,
         "evaluation_completion_tokens": 55794160,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -655,7 +655,7 @@
         "4096": {
           "correct": 32,
           "attempts": 576,
-          "accuracy": 0.05555555555555556,
+          "accuracy": 0.05555555555555555,
           "cell_correct": {
             "L2S5NO8": 15,
             "L2S6RO0": 5,
@@ -687,7 +687,7 @@
         "12288": {
           "correct": 267,
           "attempts": 576,
-          "accuracy": 0.4635416666666666,
+          "accuracy": 0.4635416666666667,
           "cell_correct": {
             "L2S5NO8": 78,
             "L2S6RO0": 70,
@@ -746,8 +746,8 @@
         "optimizer_updates": 87,
         "samples": 11136,
         "mixed_groups": 0.7794540229885057,
-        "generation_hours": 3.9292222222222213,
-        "optimizer_hours": 1.5092500000000002,
+        "generation_hours": 3.9292222222222226,
+        "optimizer_hours": 1.50925,
         "evaluation_completion_tokens": 50683643,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 0,
@@ -807,7 +807,7 @@
         "16384": {
           "correct": 200,
           "attempts": 576,
-          "accuracy": 0.34722222222222215,
+          "accuracy": 0.34722222222222227,
           "cell_correct": {
             "L2S5NO8": 68,
             "L2S6RO0": 66,
@@ -850,7 +850,7 @@
         "optimizer_updates": 87,
         "samples": 11136,
         "mixed_groups": 0.694683908045977,
-        "generation_hours": 5.155555555555554,
+        "generation_hours": 5.155555555555556,
         "optimizer_hours": 1.6235277777777777,
         "evaluation_completion_tokens": 46804063,
         "device": "NVIDIA H200",
@@ -954,8 +954,8 @@
         "optimizer_updates": 86,
         "samples": 11008,
         "mixed_groups": 0.7790697674418605,
-        "generation_hours": 3.9363055555555553,
-        "optimizer_hours": 1.5384444444444438,
+        "generation_hours": 3.9363055555555557,
+        "optimizer_hours": 1.5384444444444443,
         "evaluation_completion_tokens": 57997059,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 1,
@@ -983,7 +983,7 @@
         "8192": {
           "correct": 155,
           "attempts": 576,
-          "accuracy": 0.2690972222222222,
+          "accuracy": 0.26909722222222227,
           "cell_correct": {
             "L2S5NO8": 56,
             "L2S6RO0": 50,
@@ -999,7 +999,7 @@
         "12288": {
           "correct": 240,
           "attempts": 576,
-          "accuracy": 0.41666666666666674,
+          "accuracy": 0.4166666666666667,
           "cell_correct": {
             "L2S5NO8": 72,
             "L2S6RO0": 72,
@@ -1038,7 +1038,7 @@
       "extrapolation": {
         "correct": 296,
         "attempts": 960,
-        "accuracy": 0.30833333333333335,
+        "accuracy": 0.3083333333333333,
         "cell_correct": {
           "L2S7RO0": 70,
           "L2S8RO0": 61,
@@ -1084,7 +1084,7 @@
         "samples": 10496,
         "mixed_groups": 0.7789634146341463,
         "generation_hours": 7.519749999999999,
-        "optimizer_hours": 2.0596944444444447,
+        "optimizer_hours": 2.0596944444444443,
         "evaluation_completion_tokens": 56494565,
         "device": "NVIDIA H100 80GB HBM3",
         "replayed_logged_steps": 0,
@@ -1112,7 +1112,7 @@
         "8192": {
           "correct": 149,
           "attempts": 576,
-          "accuracy": 0.2586805555555555,
+          "accuracy": 0.2586805555555556,
           "cell_correct": {
             "L2S5NO8": 50,
             "L2S6RO0": 46,
@@ -1187,7 +1187,7 @@
         "optimizer_updates": 89,
         "samples": 11392,
         "mixed_groups": 0.7963483146067416,
-        "generation_hours": 7.30177777777778,
+        "generation_hours": 7.301777777777779,
         "optimizer_hours": 2.168888888888889,
         "evaluation_completion_tokens": 57067809,
         "device": "NVIDIA H100 80GB HBM3",
@@ -1232,7 +1232,7 @@
         "12288": {
           "correct": 229,
           "attempts": 576,
-          "accuracy": 0.3975694444444445,
+          "accuracy": 0.3975694444444444,
           "cell_correct": {
             "L2S5NO8": 67,
             "L2S6RO0": 78,
@@ -1248,7 +1248,7 @@
         "16384": {
           "correct": 264,
           "attempts": 576,
-          "accuracy": 0.45833333333333326,
+          "accuracy": 0.4583333333333333,
           "cell_correct": {
             "L2S5NO8": 69,
             "L2S6RO0": 79,
@@ -1291,8 +1291,8 @@
         "optimizer_updates": 83,
         "samples": 10624,
         "mixed_groups": 0.6242469879518072,
-        "generation_hours": 5.3759722222222255,
-        "optimizer_hours": 1.4906111111111113,
+        "generation_hours": 5.375972222222222,
+        "optimizer_hours": 1.490611111111111,
         "evaluation_completion_tokens": 56914938,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -1336,7 +1336,7 @@
         "12288": {
           "correct": 269,
           "attempts": 576,
-          "accuracy": 0.4670138888888889,
+          "accuracy": 0.46701388888888884,
           "cell_correct": {
             "L2S5NO8": 73,
             "L2S6RO0": 76,
@@ -1420,8 +1420,8 @@
         "optimizer_updates": 93,
         "samples": 11904,
         "mixed_groups": 0.6202956989247311,
-        "generation_hours": 12.949805555555555,
-        "optimizer_hours": 6.992361111111112,
+        "generation_hours": 12.949805555555557,
+        "optimizer_hours": 6.992361111111111,
         "evaluation_completion_tokens": 22671709,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -1524,8 +1524,8 @@
         "optimizer_updates": 143,
         "samples": 18688,
         "mixed_groups": 0.2478595890410959,
-        "generation_hours": 10.857444444444441,
-        "optimizer_hours": 4.064138888888888,
+        "generation_hours": 10.857444444444445,
+        "optimizer_hours": 4.0641388888888885,
         "evaluation_completion_tokens": 30866853,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -1628,8 +1628,8 @@
         "optimizer_updates": 87,
         "samples": 11136,
         "mixed_groups": 0.6810344827586207,
-        "generation_hours": 8.041861111111114,
-        "optimizer_hours": 3.5603888888888884,
+        "generation_hours": 8.04186111111111,
+        "optimizer_hours": 3.560388888888889,
         "evaluation_completion_tokens": 35696719,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -1657,7 +1657,7 @@
         "8192": {
           "correct": 373,
           "attempts": 576,
-          "accuracy": 0.6475694444444445,
+          "accuracy": 0.6475694444444444,
           "cell_correct": {
             "L2S5NO8": 94,
             "L2S6RO0": 83,
@@ -1757,7 +1757,7 @@
         "optimizer_updates": 83,
         "samples": 10624,
         "mixed_groups": 0.6634036144578314,
-        "generation_hours": 8.100361111111113,
+        "generation_hours": 8.100361111111111,
         "optimizer_hours": 3.381222222222222,
         "evaluation_completion_tokens": 37426876,
         "device": "NVIDIA H200",
@@ -1770,7 +1770,7 @@
         "4096": {
           "correct": 212,
           "attempts": 576,
-          "accuracy": 0.3680555555555555,
+          "accuracy": 0.3680555555555556,
           "cell_correct": {
             "L2S5NO8": 86,
             "L2S6RO0": 71,
@@ -1786,7 +1786,7 @@
         "8192": {
           "correct": 338,
           "attempts": 576,
-          "accuracy": 0.5868055555555555,
+          "accuracy": 0.5868055555555556,
           "cell_correct": {
             "L2S5NO8": 93,
             "L2S6RO0": 93,
@@ -1886,8 +1886,8 @@
         "optimizer_updates": 120,
         "samples": 15360,
         "mixed_groups": 0.38177083333333334,
-        "generation_hours": 6.8353888888888905,
-        "optimizer_hours": 2.5746666666666678,
+        "generation_hours": 6.83538888888889,
+        "optimizer_hours": 2.5746666666666664,
         "evaluation_completion_tokens": 38784107,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -1970,7 +1970,7 @@
       "extrapolation": {
         "correct": 658,
         "attempts": 960,
-        "accuracy": 0.6854166666666666,
+        "accuracy": 0.6854166666666667,
         "cell_correct": {
           "L2S7RO0": 95,
           "L2S8RO0": 88,
@@ -2015,7 +2015,7 @@
         "optimizer_updates": 80,
         "samples": 10240,
         "mixed_groups": 0.66171875,
-        "generation_hours": 6.797305555555556,
+        "generation_hours": 6.797305555555555,
         "optimizer_hours": 3.415027777777778,
         "evaluation_completion_tokens": 36226845,
         "device": "NVIDIA B200",
@@ -2144,8 +2144,8 @@
         "optimizer_updates": 79,
         "samples": 10112,
         "mixed_groups": 0.6685126582278481,
-        "generation_hours": 9.211249999999998,
-        "optimizer_hours": 4.436805555555557,
+        "generation_hours": 9.21125,
+        "optimizer_hours": 4.436805555555556,
         "evaluation_completion_tokens": 33490404,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -2189,7 +2189,7 @@
         "12288": {
           "correct": 472,
           "attempts": 576,
-          "accuracy": 0.8194444444444443,
+          "accuracy": 0.8194444444444445,
           "cell_correct": {
             "L2S5NO8": 96,
             "L2S6RO0": 96,
@@ -2353,7 +2353,7 @@
         "samples": 16384,
         "mixed_groups": 0.3017578125,
         "generation_hours": 7.722722222222222,
-        "optimizer_hours": 2.8767500000000004,
+        "optimizer_hours": 2.87675,
         "evaluation_completion_tokens": 33474628,
         "device": "NVIDIA H200",
         "replayed_logged_steps": 0,
@@ -2456,8 +2456,8 @@
         "optimizer_updates": 115,
         "samples": 14720,
         "mixed_groups": 0.33260869565217394,
-        "generation_hours": 5.734972222222219,
-        "optimizer_hours": 2.2791388888888893,
+        "generation_hours": 5.734972222222223,
+        "optimizer_hours": 2.279138888888889,
         "evaluation_completion_tokens": 37254138,
         "device": "NVIDIA B200",
         "replayed_logged_steps": 0,
@@ -2540,7 +2540,7 @@
       "extrapolation": {
         "correct": 769,
         "attempts": 960,
-        "accuracy": 0.8010416666666664,
+        "accuracy": 0.8010416666666667,
         "cell_correct": {
           "L2S7RO0": 96,
           "L2S8RO0": 94,
@@ -2585,8 +2585,8 @@
         "optimizer_updates": 98,
         "samples": 12544,
         "mixed_groups": 0.5255102040816326,
-        "generation_hours": 8.483805555555554,
-        "optimizer_hours": 4.275194444444442,
+        "generation_hours": 8.483805555555556,
+        "optimizer_hours": 4.275194444444445,
         "evaluation_completion_tokens": 22349092,
         "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
         "replayed_logged_steps": 0,
@@ -2598,7 +2598,7 @@
         "4096": {
           "correct": 363,
           "attempts": 576,
-          "accuracy": 0.6302083333333333,
+          "accuracy": 0.6302083333333334,
           "cell_correct": {
             "L2S5NO8": 94,
             "L2S6RO0": 94,
@@ -2614,7 +2614,7 @@
         "8192": {
           "correct": 539,
           "attempts": 576,
-          "accuracy": 0.935763888888889,
+          "accuracy": 0.9357638888888888,
           "cell_correct": {
             "L2S5NO8": 95,
             "L2S6RO0": 96,
@@ -2689,8 +2689,8 @@
         "optimizer_updates": 112,
         "samples": 14464,
         "mixed_groups": 0.3053097345132743,
-        "generation_hours": 8.914222222222225,
-        "optimizer_hours": 2.850916666666667,
+        "generation_hours": 8.914222222222222,
+        "optimizer_hours": 2.8509166666666665,
         "evaluation_completion_tokens": 25961446,
         "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
         "replayed_logged_steps": 0,
@@ -2702,7 +2702,7 @@
         "4096": {
           "correct": 305,
           "attempts": 576,
-          "accuracy": 0.5295138888888888,
+          "accuracy": 0.529513888888889,
           "cell_correct": {
             "L2S5NO8": 91,
             "L2S6RO0": 87,
@@ -2750,7 +2750,7 @@
         "16384": {
           "correct": 563,
           "attempts": 576,
-          "accuracy": 0.9774305555555557,
+          "accuracy": 0.9774305555555555,
           "cell_correct": {
             "L2S5NO8": 96,
             "L2S6RO0": 96,
@@ -2870,7 +2870,7 @@
         "at_full_cap": {
           "correct": 1761,
           "attempts": 4032,
-          "accuracy": 0.43675595238095244,
+          "accuracy": 0.4367559523809524,
           "cell_correct": {
             "L2S3RO0": 85,
             "L2S3RO8": 81,
@@ -2943,7 +2943,7 @@
         "at_full_cap": {
           "correct": 243,
           "attempts": 960,
-          "accuracy": 0.25312499999999993,
+          "accuracy": 0.253125,
           "cell_correct": {
             "L2S7RO0": 67,
             "L2S8RO0": 54,
@@ -3128,7 +3128,7 @@
         "at_full_cap": {
           "correct": 3248,
           "attempts": 4032,
-          "accuracy": 0.8055555555555558,
+          "accuracy": 0.8055555555555556,
           "cell_correct": {
             "L2S3RO0": 96,
             "L2S3RO8": 96,
@@ -3201,7 +3201,7 @@
         "at_full_cap": {
           "correct": 703,
           "attempts": 960,
-          "accuracy": 0.7322916666666666,
+          "accuracy": 0.7322916666666667,
           "cell_correct": {
             "L2S7RO0": 95,
             "L2S8RO0": 96,
@@ -3276,7 +3276,7 @@
         "at_full_cap": {
           "correct": 3480,
           "attempts": 4032,
-          "accuracy": 0.8630952380952379,
+          "accuracy": 0.8630952380952381,
           "cell_correct": {
             "L2S3RO0": 96,
             "L2S3RO8": 96,

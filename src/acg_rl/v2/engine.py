@@ -5,6 +5,7 @@ vLLM is imported lazily so the CPU-only parts of the package stay importable.
 
 import gzip
 import json
+import math
 import os
 import time
 from collections import defaultdict
@@ -361,11 +362,11 @@ def summarize(rows, prefix_caps=()):
     return dict(
         cells=cells,
         n_cells=len(cells),
-        macro_acc=sum(accs) / len(accs) if accs else None,
+        macro_acc=math.fsum(accs) / len(accs) if accs else None,
         rows=len(rows),
         completion_tokens=sum(r["n_tokens"] for r in rows),
         macro_acc_at_cap={
-            str(cap): sum(c["acc_at_cap"][str(cap)] for c in cells.values()) / len(cells)
+            str(cap): math.fsum(c["acc_at_cap"][str(cap)] for c in cells.values()) / len(cells)
             for cap in prefix_caps
         }
         if cells

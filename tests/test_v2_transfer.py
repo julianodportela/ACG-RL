@@ -132,7 +132,7 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
 
     panel = {"a": {"p1", "p2"}, "b": {"p3"}}
 
-    def make(name, successes, capped=()):
+    def make(name, successes, capped=(), late=()):
         folder = tmp_path / name
         folder.mkdir()
         rows = []
@@ -149,10 +149,10 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
                             sample=sample,
                             outcome=kind,
                             correct=ok,
-                            n_tokens=8 if puzzle in capped else 3,
+                            n_tokens=8 if puzzle in capped or puzzle in late else 3,
                             capped=puzzle in capped,
-                            correct_at_cap={"4": ok},
-                            outcome_at_cap={"4": kind},
+                            correct_at_cap={"4": ok and puzzle not in late},
+                            outcome_at_cap={"4": "capped" if puzzle in late else kind},
                         )
                     )
         (folder / "summary.json").write_text(json.dumps(summarize(rows, [4])))
@@ -170,6 +170,16 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
         estimate=0.0, lo=0.0, hi=0.0
     )
     assert contrast([(1, high), (-1, low)], panel, 8)["estimate"] == 0.5
+    _, _, later = make("later", {"p1", "p3"}, late={"p1"})
+    assert contrast([(1, later), (-1, high)], panel, 8, baseline_cap=4) == dict(
+        estimate=0.25, lo=0.0, hi=0.5
+    )
+    # Both caps resample the same puzzles, so an identical effect cancels on every draw.
+    assert contrast([(1, later), (-1, later)], panel, 8, baseline_cap=4) == dict(
+        estimate=0.0, lo=0.0, hi=0.0
+    )
+    with pytest.raises(ValueError, match="smaller baseline"):
+        contrast([(1, later)], panel, 4, baseline_cap=8)
     _, _, some_capped = make("some_capped", {"p3"}, capped={"p1"})
     fewer_failures = [(1, low), (-1, some_capped)]
     components = {
@@ -339,3 +349,24 @@ def test_raw_preservation_copies_finished_chunks_and_waits_for_final_training_st
     chunk.write_bytes(b"changed source")
     with pytest.raises(ValueError, match="Existing copy differs"):
         preserve_production(runs, ledger, out)
+
+
+def test_saved_fresh_readout_waits_for_every_cell_and_replays_the_captured_rows(tmp_path):
+    from v2_saved_readout import HISTORY, STUDY, capture, readout
+
+    source, dest = tmp_path / "partial", tmp_path / "captured"
+    (source / "chunks").mkdir(parents=True)
+    (source / "layout.json").write_text('{"cells": ["a", "b"], "chunk_cells": 1}')
+    (source / "chunks/000.jsonl.gz").touch()
+    cells = {"a": {"p1"}, "b": {"p2"}}
+    assert not capture(source, dest, cells, cells, {}, "", {}, "unused")
+    assert not dest.exists()
+    out = STUDY / "fresh-saved"
+    result = readout(STUDY, HISTORY, out)
+    assert json.loads((out / "results.json").read_text()) == result
+    first = result["policies"]["8b-uniform"]
+    assert first["scores"]["16384"]["attempts"] == 576
+    assert (
+        sum(first["capped_at_16384_then"].values())
+        == first["scores"]["16384"]["outcomes"]["capped"]
+    )

@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import itertools
 import json
+import math
 import tempfile
 from collections import defaultdict
 from pathlib import Path
@@ -60,7 +61,9 @@ def sensitivity(evaluations, eligible):
         result["policies"][key] = dict(
             correct=sum(counts.values()),
             attempts=sum(map(len, selected.values())) * ev["samples"],
-            accuracy=sum(counts[c] / (len(ids) * ev["samples"]) for c, ids in selected.items())
+            accuracy=math.fsum(
+                counts[c] / (len(ids) * ev["samples"]) for c, ids in selected.items()
+            )
             / len(selected),
         )
     differences = {}

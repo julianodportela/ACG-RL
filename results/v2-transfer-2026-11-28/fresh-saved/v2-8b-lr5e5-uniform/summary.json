@@ -1,0 +1,134 @@
+{
+  "cells": {
+    "L2S5NO8": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 1.0,
+      "wrong": 0.0,
+      "capped": 0.0,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.0,
+      "informative_group_rate": 0.0,
+      "mean_tokens": 2454.625,
+      "p50_tokens": 2262,
+      "p90_tokens": 3718,
+      "acc_at_cap": {
+        "4096": 0.9895833333333334,
+        "8192": 1.0,
+        "12288": 1.0,
+        "16384": 1.0
+      }
+    },
+    "L2S6RO0": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 1.0,
+      "wrong": 0.0,
+      "capped": 0.0,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.0,
+      "informative_group_rate": 0.0,
+      "mean_tokens": 3072.4270833333335,
+      "p50_tokens": 2675,
+      "p90_tokens": 4190,
+      "acc_at_cap": {
+        "4096": 0.8958333333333334,
+        "8192": 0.96875,
+        "12288": 1.0,
+        "16384": 1.0
+      }
+    },
+    "L3S4NO8": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 1.0,
+      "wrong": 0.0,
+      "capped": 0.0,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.0,
+      "informative_group_rate": 0.0,
+      "mean_tokens": 3471.7604166666665,
+      "p50_tokens": 3089,
+      "p90_tokens": 5218,
+      "acc_at_cap": {
+        "4096": 0.78125,
+        "8192": 0.9791666666666666,
+        "12288": 1.0,
+        "16384": 1.0
+      }
+    },
+    "L3S5RO0": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 0.9479166666666666,
+      "wrong": 0.052083333333333336,
+      "capped": 0.0,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.16666666666666666,
+      "informative_group_rate": 0.16666666666666666,
+      "mean_tokens": 6928.6875,
+      "p50_tokens": 5924,
+      "p90_tokens": 12085,
+      "acc_at_cap": {
+        "4096": 0.15625,
+        "8192": 0.75,
+        "12288": 0.875,
+        "16384": 0.9479166666666666
+      }
+    },
+    "L4S4RO8": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 0.8229166666666666,
+      "wrong": 0.15625,
+      "capped": 0.020833333333333332,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.5416666666666666,
+      "informative_group_rate": 0.5,
+      "mean_tokens": 10219.5625,
+      "p50_tokens": 8632,
+      "p90_tokens": 18463,
+      "acc_at_cap": {
+        "4096": 0.052083333333333336,
+        "8192": 0.46875,
+        "12288": 0.7083333333333334,
+        "16384": 0.8020833333333334
+      }
+    },
+    "L4S5NO0": {
+      "n": 96,
+      "puzzles": 24,
+      "acc": 0.9166666666666666,
+      "wrong": 0.08333333333333333,
+      "capped": 0.0,
+      "invalid": 0.0,
+      "solved_any": 1.0,
+      "mixed_group_rate": 0.25,
+      "informative_group_rate": 0.25,
+      "mean_tokens": 7459.875,
+      "p50_tokens": 6598,
+      "p90_tokens": 13887,
+      "acc_at_cap": {
+        "4096": 0.1875,
+        "8192": 0.6770833333333334,
+        "12288": 0.8541666666666666,
+        "16384": 0.90625
+      }
+    }
+  },
+  "n_cells": 6,
+  "macro_acc": 0.9479166666666666,
+  "rows": 576,
+  "completion_tokens": 3226266,
+  "macro_acc_at_cap": {
+    "4096": 0.5104166666666666,
+    "8192": 0.8072916666666666,
+    "12288": 0.90625,
+    "16384": 0.9427083333333334
+  }
+}

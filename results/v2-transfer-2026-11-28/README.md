@@ -13,6 +13,8 @@ The historical seed-0 screen selected the 8B and 14B comparison. We fix the foll
 
 The frozen panels, exact parent hashes, training cell assignments, and job order are in [the design manifest](panels/design.json). The historical seed-0 evidence is a separate analysis. The design and statistical workflow used the experimental-design and statistical-analysis procedures in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
 
+The [fresh-panel readout](fresh-saved/README.md) reports a saved policy as soon as all 576 primary-panel responses are available. It includes each scored row and the eventual answer for responses that reached 16,384 tokens without a parseable answer.
+
 ## Running on Bouchet
 
 The frozen panels are part of the repository. For a fresh reconstruction from the historical rollout records, run `PYTHONPATH=src python scripts/v2_transfer_design.py`. The command checks the existing panel bytes and parent hashes. The production launcher takes one phase at a time and records Slurm job IDs in the existing v2 jobs ledger.

@@ -1,0 +1,149 @@
+{
+  "transfer_sha256": "70f504c942053715e6771251b2630f836ac6a68d61a18a92121f9fbcb6d4c1a4",
+  "policies": {
+    "8b-uniform": {
+      "scores": {
+        "4096": {
+          "correct": 294,
+          "attempts": 576,
+          "accuracy": 0.5104166666666666,
+          "cell_correct": {
+            "L2S5NO8": 95,
+            "L2S6RO0": 86,
+            "L3S4NO8": 75,
+            "L3S5RO0": 15,
+            "L4S4RO8": 5,
+            "L4S5NO0": 18
+          },
+          "outcomes": {
+            "correct": 294,
+            "wrong": 0,
+            "capped": 282,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 5601.15625,
+          "hit_generation_limit": 2
+        },
+        "8192": {
+          "correct": 465,
+          "attempts": 576,
+          "accuracy": 0.8072916666666666,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 93,
+            "L3S4NO8": 94,
+            "L3S5RO0": 72,
+            "L4S4RO8": 45,
+            "L4S5NO0": 65
+          },
+          "outcomes": {
+            "correct": 465,
+            "wrong": 1,
+            "capped": 110,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 5601.15625,
+          "hit_generation_limit": 2
+        },
+        "12288": {
+          "correct": 522,
+          "attempts": 576,
+          "accuracy": 0.90625,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 84,
+            "L4S4RO8": 68,
+            "L4S5NO0": 82
+          },
+          "outcomes": {
+            "correct": 522,
+            "wrong": 4,
+            "capped": 50,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 5601.15625,
+          "hit_generation_limit": 2
+        },
+        "16384": {
+          "correct": 543,
+          "attempts": 576,
+          "accuracy": 0.9427083333333334,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 91,
+            "L4S4RO8": 77,
+            "L4S5NO0": 87
+          },
+          "outcomes": {
+            "correct": 543,
+            "wrong": 10,
+            "capped": 23,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 5601.15625,
+          "hit_generation_limit": 2
+        },
+        "24576": {
+          "correct": 546,
+          "attempts": 576,
+          "accuracy": 0.9479166666666666,
+          "cell_correct": {
+            "L2S5NO8": 96,
+            "L2S6RO0": 96,
+            "L3S4NO8": 96,
+            "L3S5RO0": 91,
+            "L4S4RO8": 79,
+            "L4S5NO0": 88
+          },
+          "outcomes": {
+            "correct": 546,
+            "wrong": 28,
+            "capped": 2,
+            "invalid": 0
+          },
+          "mean_completion_tokens": 5601.15625,
+          "hit_generation_limit": 2
+        }
+      },
+      "capped_at_16384_then": {
+        "correct": 3,
+        "wrong": 18,
+        "capped": 2,
+        "invalid": 0
+      },
+      "extra_tokens_after_16384": 65534,
+      "accuracy_change_16k_to_24k": {
+        "estimate": 0.005208333333333333,
+        "lo": 0.0,
+        "hi": 0.012152777777777776
+      },
+      "rows_sha256": "805d15101765b51c777cb6ab5c9457b362d94de5e12a70e91be3685024e570bf"
+    }
+  },
+  "contrasts": {},
+  "contrast_change_16k_to_24k": {},
+  "structurally_unexposed": {
+    "puzzles_per_cell": {
+      "L2S5NO8": 6,
+      "L2S6RO0": 21,
+      "L3S4NO8": 11,
+      "L3S5RO0": 24,
+      "L4S4RO8": 24,
+      "L4S5NO0": 23
+    },
+    "policies": {
+      "8b-uniform": {
+        "correct": 403,
+        "attempts": 436,
+        "accuracy": 0.9420289855072465
+      }
+    },
+    "contrasts": {},
+    "complete": false
+  },
+  "complete": false
+}

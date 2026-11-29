@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -96,9 +97,9 @@ def evaluation(folder, panel, samples, full_cap):
 def describe(ev, cells, cap):
     count = sum(len(ev["panel"][c]) * ev["samples"] for c in cells)
     cell_correct = {c: sum(ev["scores"][cap][c].values()) for c in cells}
-    acc = sum(v / (len(ev["panel"][c]) * ev["samples"]) for c, v in cell_correct.items()) / len(
-        cells
-    )
+    acc = math.fsum(
+        v / (len(ev["panel"][c]) * ev["samples"]) for c, v in cell_correct.items()
+    ) / len(cells)
     kinds = sum((ev["outcomes"][cap][c] for c in cells), Counter())
     return dict(
         correct=sum(cell_correct.values()),
@@ -111,8 +112,8 @@ def describe(ev, cells, cap):
     )
 
 
-def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None):
-    """A weighted contrast, using the same resampled puzzles for every policy and seed block."""
+def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None, baseline_cap=None):
+    """Resample the same puzzles across policies, seed blocks and optional paired token budgets."""
     import numpy as np
 
     rng = np.random.default_rng(0)
@@ -120,6 +121,8 @@ def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None):
     ref = terms[0][1]
     if terminal_outcome is not None and any(cap != ev["caps"][-1] for _, ev in terms):
         raise ValueError("Terminal outcomes require the full generation budget")
+    if baseline_cap is not None and (terminal_outcome is not None or baseline_cap >= cap):
+        raise ValueError("Budget changes require accuracy and a smaller baseline cap")
     for c in sorted(cells):
         ids = sorted(ref["panel"][c])
         d = np.zeros(len(ids))
@@ -129,7 +132,10 @@ def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None):
             scores = (
                 ev["scores"][cap] if terminal_outcome is None else ev["terminal"][terminal_outcome]
             )
-            d += weight * np.array([scores[c][i] / ev["samples"] for i in ids])
+            counts = np.array([scores[c][i] for i in ids])
+            if baseline_cap is not None:
+                counts -= [ev["scores"][baseline_cap][c][i] for i in ids]
+            d += weight * (counts / ev["samples"])
         point += d.mean()
         boot += d[rng.integers(0, len(d), size=(reps, len(d)))].mean(axis=1)
     lo, hi = np.percentile(boot / len(cells), [2.5, 97.5])
@@ -171,11 +177,12 @@ def cost(run, cfg):
         optimizer_updates=sum(r["trained_tokens"] > 0 for r in rows),
         samples=state["samples"],
         mixed_groups=sum(r["informative_groups"] for r in rows) / prompts,
-        generation_hours=sum(r["gen_seconds"] for r in rows) / 3600,
-        optimizer_hours=sum(r["train_seconds"] for r in rows) / 3600,
+        generation_hours=math.fsum(r["gen_seconds"] for r in rows) / 3600,
+        optimizer_hours=math.fsum(r["train_seconds"] for r in rows) / 3600,
         evaluation_completion_tokens=sum(e["tokens"] for e in state["evals"].values()),
         device=cfg["gpu"],
         replayed_logged_steps=len(replayed),
         replayed_logged_tokens=sum(r["step_tokens"] for r in replayed),
-        replayed_logged_hours=sum(r["gen_seconds"] + r["train_seconds"] for r in replayed) / 3600,
+        replayed_logged_hours=math.fsum(r["gen_seconds"] + r["train_seconds"] for r in replayed)
+        / 3600,
     )
