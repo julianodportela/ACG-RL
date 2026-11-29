@@ -30,19 +30,18 @@ def jsonl_gz(rows):
     return buffer.getvalue()
 
 
-def read_gz_lines(path):
-    rows = []
+def read_gz_lines(path, *, allow_incomplete=False):
     with gzip.open(path, "rt") as stream:
         try:
             for line in stream:
                 if line.strip():
-                    rows.append(json.loads(line))
-        except (EOFError, json.JSONDecodeError):  # still being appended by a live run
-            pass
-    return rows
+                    yield json.loads(line)
+        except (EOFError, json.JSONDecodeError):
+            if not allow_incomplete:
+                raise
 
 
-def collect(scratch: Path):
+def collect(scratch: Path, *, historical=False):
     """Return {archive path: bytes}."""
     files = {}
 
@@ -52,11 +51,19 @@ def collect(scratch: Path):
 
     for path in sorted((scratch / "space").glob("*")):
         add_file(path, f"v2/space/{path.name}")
-    add_file(scratch / "jobs.tsv", "v2/jobs.tsv")
-    add_file(scratch / "report.json", "v2/report.json")
-    for path in sorted((scratch / "analysis").glob("*")):
-        add_file(path, f"v2/analysis/{path.name}")
+    if historical:
+        records = (scratch / "jobs.tsv").read_text().splitlines(keepends=True)
+        files["v2/jobs.tsv"] = "".join(
+            row for row in records if not row.split("\t")[2].startswith("transfer28-")
+        ).encode()
+    else:
+        add_file(scratch / "jobs.tsv", "v2/jobs.tsv")
+        add_file(scratch / "report.json", "v2/report.json")
+        for path in sorted((scratch / "analysis").glob("*")):
+            add_file(path, f"v2/analysis/{path.name}")
     for run in sorted(p for p in (scratch / "runs").iterdir() if p.is_dir()):
+        if historical and not run.name.startswith(("v2-", "screen-", "devel-")):
+            continue
         base = f"v2/runs/{run.name}"
         for name in ("config.json", "DONE", "train_log.jsonl", "plan.txt"):
             add_file(run / name, f"{base}/{name}")
@@ -64,17 +71,35 @@ def collect(scratch: Path):
             add_file(log, f"{base}/logs/{log.name}")
         for snapshot in sorted(run.glob("code-*")):
             add_file(snapshot / "GIT.txt", f"{base}/provenance/{snapshot.name}.GIT.txt")
+            if historical:
+                hashes = {
+                    str(p.relative_to(snapshot)): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for folder in ("scripts", "src")
+                    for p in sorted((snapshot / folder).rglob("*.py"))
+                }
+                files[f"{base}/provenance/{snapshot.name}.source.json"] = json.dumps(
+                    hashes, sort_keys=True
+                ).encode()
+        if historical and (run / "DONE").exists():
+            with (run / "final_adapter/adapter_model.safetensors").open("rb") as stream:
+                files[f"{base}/final_adapter.sha256"] = (
+                    hashlib.file_digest(stream, "sha256").hexdigest() + "\n"
+                ).encode()
         rollouts = run / "rollouts.jsonl.gz"
         if rollouts.exists():
             keep = ("step", "cell", "task_id", "sample", "reward", "outcome", "n_tokens")
-            rows = [{k: r.get(k) for k in keep} for r in read_gz_lines(rollouts)]
+            rows = (
+                {k: r.get(k) for k in keep}
+                for r in read_gz_lines(rollouts, allow_incomplete=not (run / "DONE").exists())
+            )
             files[f"{base}/rollout_outcomes.jsonl.gz"] = jsonl_gz(rows)
-        for eval_dir in (
-            sorted(p for p in (run / "eval").glob("*") if p.is_dir())
-            if (run / "eval").exists()
-            else []
-        ):
-            edest = f"{base}/eval/{eval_dir.name}"
+        eval_dirs = {
+            path.parent
+            for path in run.glob("**/chunks")
+            if path.is_dir() and not any(s.startswith("code") for s in path.relative_to(run).parts)
+        }
+        for eval_dir in sorted(eval_dirs):
+            edest = f"{base}/{eval_dir.relative_to(run)}"
             for name in ("summary.json", "meta.json", "layout.json"):
                 add_file(eval_dir / name, f"{edest}/{name}")
             rows = []
@@ -82,6 +107,8 @@ def collect(scratch: Path):
                 for r in read_gz_lines(chunk):
                     row = {k: r.get(k) for k in ROW_KEYS}
                     row["correct_at_cap"] = r.get("correct_at_cap", {})
+                    if "outcome_at_cap" in r:
+                        row["outcome_at_cap"] = r["outcome_at_cap"]
                     rows.append(row)
             if rows:
                 files[f"{edest}/rows.jsonl.gz"] = jsonl_gz(rows)
@@ -92,8 +119,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True, help="e.g. results/v2-2026-11-15")
     p.add_argument("--scratch", type=Path, default=SCRATCH)
+    p.add_argument("--historical", action="store_true", help="freeze the November seed-0 cohort")
     args = p.parse_args()
-    files = collect(args.scratch)
+    files = collect(args.scratch, historical=args.historical)
     args.out.mkdir(parents=True, exist_ok=True)
     archive = args.out / "artifacts.tar.gz"
     buffer = io.BytesIO()
@@ -118,9 +146,10 @@ def main():
     figures = args.out / "figures"
     if figures.exists():
         shutil.rmtree(figures)
-    figures.mkdir()
-    for png in sorted((args.scratch / "figures").glob("*.png")):
-        shutil.copyfile(png, figures / png.name)
+    if not args.historical:
+        figures.mkdir()
+        for png in sorted((args.scratch / "figures").glob("*.png")):
+            shutil.copyfile(png, figures / png.name)
     total = sum(len(d) for d in files.values())
     print(
         f"{len(files)} files ({total / 2**20:.1f} MiB raw) -> {archive} "
