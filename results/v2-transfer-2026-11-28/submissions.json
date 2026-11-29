@@ -175,6 +175,15 @@
         "35010379"
       ],
       "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/fresh-saved"
+    },
+    "full-saved": {
+      "id": "35033042",
+      "source": "1a74106bc419a19033ebef8991ceff04447d34cb",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/full-saved"
     }
   },
   "resource_updates": {

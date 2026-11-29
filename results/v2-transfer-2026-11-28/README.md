@@ -62,7 +62,7 @@ An inspection of the first committed child checkpoints verified all 392 AdamW pa
 
 Two CPU reports are produced as soon as the corresponding GPU measurements terminate. They appear under `runs/transfer-20261128/checkpoint-interventions/` and `runs/transfer-20261128/saved-adapters/`, so the independent-seed training runs can continue while those results are available.
 
-The full-panel report checks every terminal answer against the original text and verifies each model identity. It computes paired curriculum and trained-versus-base effects on all 384 puzzles.
+The full-panel report checks every terminal answer against the original text and verifies each model identity. It computes paired curriculum and trained-versus-base effects on all 384 puzzles. After both H100 workers finish, the full report, scheduler accounting and replayable archive are written to `runs/transfer-20261128/full-saved/` on the shared project filesystem.
 
 ```bash
 export PYTHONPATH=src
