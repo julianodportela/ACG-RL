@@ -1,0 +1,39 @@
+{
+  "parent": "v2-1.7b-uniform",
+  "parent_updates": [
+    83
+  ],
+  "optimizer_parameters": 392,
+  "children": {
+    "transfer28-block-11-easy": {
+      "rollout_steps": 2,
+      "additional_optimizer_updates": 2,
+      "sampled_tokens": 1714654
+    },
+    "transfer28-block-11-frontier": {
+      "rollout_steps": 1,
+      "additional_optimizer_updates": 1,
+      "sampled_tokens": 1356694
+    },
+    "transfer28-block-11-hard": {
+      "rollout_steps": 1,
+      "additional_optimizer_updates": 1,
+      "sampled_tokens": 1526699
+    },
+    "transfer28-block-29-easy": {
+      "rollout_steps": 2,
+      "additional_optimizer_updates": 2,
+      "sampled_tokens": 1595688
+    },
+    "transfer28-block-29-frontier": {
+      "rollout_steps": 1,
+      "additional_optimizer_updates": 1,
+      "sampled_tokens": 1333830
+    },
+    "transfer28-block-29-hard": {
+      "rollout_steps": 1,
+      "additional_optimizer_updates": 1,
+      "sampled_tokens": 1523162
+    }
+  }
+}

@@ -30,3 +30,7 @@ The collector starts after the 13 GPU jobs terminate. It validates the raw respo
 The matched replication uses explicit per-prompt rollout seeds to make a resumed update reproducible. The historical trainer used an engine-level training seed. Current within-seed comparisons share identical generation logic. Resume restores the policy, AdamW, selector and puzzle stream and discards speculative log suffixes at the last committed checkpoint. The 8M interventions finish the last complete puzzle group, bounding overshoot below 98,304 tokens. The replication preserves the original full-update stopping rule.
 
 A subsequent [8B mixed-group comparison](mixed-comparison.md) uses the same uniform and joint controls and one additional production arm. Its analysis and collector have their own output directory.
+
+The [submission ledger](submissions.json) records the production jobs and their code revisions. Once both collectors finish, the preservation job checks their report and archive hashes and writes the compact evidence to the shared project checkout under `runs/transfer-20261128/primary/` and `runs/transfer-20261128/direct/`. These directories also hold interim reports while the GPUs are working.
+
+An inspection of the first committed child checkpoints verified all 392 AdamW parameter step counters in each of the six children against the parent and its new training ledger. The [optimizer continuity record](optimizer-continuity.json) gives the exact sampled-token and update counts at inspection.
