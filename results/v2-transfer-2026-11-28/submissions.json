@@ -157,6 +157,25 @@
         "35010379"
       ],
       "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/saved-adapters"
+    },
+    "structural-sensitivity": {
+      "id": "35015944",
+      "source": "5339beff62e6fe40ec0350eef6f5736a6599a9c0",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/structural-sensitivity"
     }
+  },
+  "resource_updates": {
+    "35010380": [
+      {
+        "local_date": "2026-11-28",
+        "remaining_chunks": 1,
+        "time_limit": "01:30:00",
+        "reason": "Allow shorter scheduler backfill after two preemptions. The original L40S request, panel, seeds and completed chunks are retained."
+      }
+    ]
   }
 }
