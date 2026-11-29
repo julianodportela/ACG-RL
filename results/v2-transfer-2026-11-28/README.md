@@ -9,7 +9,7 @@ At the prespecified 16,384-token endpoint, joint logistic selection raised 14B a
 | Qwen3-8B | 504 | 543 | 524 | −3.30 [−5.90, −0.69] |
 | Qwen3-14B | 522 | 559 | 570 | +1.91 [+0.52, +3.47] |
 
-All four trained policies improved on their own base model under the same decoding protocol. At 8B, uniform training gained +6.77 [+3.65, +10.07] points over base and adaptive training gained +3.47 [+0.69, +6.42]. At 14B the corresponding gains were +6.42 [+3.99, +9.20] and +8.33 [+5.56, +11.46].
+All four trained policies improved on their own base model under the same decoding protocol. At 8B, uniform training gained +6.77 [+3.65, +10.07] points over base and adaptive training gained +3.47 [+0.69, +6.42]. At 14B the corresponding gains were +6.42 [+3.99, +9.20] and +8.33 [+5.56, +11.46]. [Full comparison including both base models](saved-transfer/results.md)
 
 ![Paired effects on fresh puzzles. Adaptive training improves 14B accuracy and lowers 8B accuracy at every measured answer budget.](fresh-saved/budget-effects.png)
 
@@ -22,6 +22,8 @@ To regenerate the figure from the compact scored rows, run `PYTHONPATH=src pytho
 ## Transfer outside the training grid
 
 The secondary panel contains 240 previously defined puzzles in ten combinations with lengths or alphabet sizes outside historical training. At 16,384 tokens, adaptive selection scored 918/960 at 14B versus 876/960 for uniform, a gain of +4.38 [+2.19, +6.56] points. At 8B the counts were 810/960 versus 813/960, a difference of −0.31 [−3.12, +2.40]. The size interaction was +4.69 [+1.25, +8.54] points. At 24,576 tokens the extrapolation interaction was +1.25 [−1.98, +4.69] points. The corresponding fresh-puzzle interaction at that longer budget remained +4.17 [+1.04, +7.47]. The two panels support different conclusions about how far the size effect persists as the answer budget grows.
+
+The untrained bases scored 746/960 at 8B and 830/960 at 14B on extrapolation. Both trained 8B policies gained over six points relative to base. At 14B the gains over base were +4.79 [+2.29, +7.40] points with uniform training and +9.17 [+6.77, +11.56] with adaptive training. Across both panels the six policies generated 69,019,900 tokens in 9,216 responses. All 9,216 terminal outcomes were verified from their original text. The archive contains the compact scored rows for both panels, model and decoding metadata, source chunk digests and completed H100 job accounting. [Scored results](saved-transfer/results.md) · [Replayable archive](saved-transfer/artifacts.tar.gz) · [Checksums](saved-transfer/inventory.json)
 
 ## Prospective design
 

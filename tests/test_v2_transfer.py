@@ -387,3 +387,22 @@ def test_saved_fresh_readout_waits_for_every_cell_and_replays_the_captured_rows(
         sum(first["capped_at_16384_then"].values())
         == first["scores"]["16384"]["outcomes"]["capped"]
     )
+
+
+def test_full_saved_archive_replays_both_base_controls_and_all_paired_contrasts(tmp_path):
+    from v2_closeout import verified_unpack
+    from v2_transfer_results import report
+
+    bundle = PANELS.parent / "saved-transfer"
+    verified_unpack(bundle, tmp_path)
+    published = json.loads((bundle / "results.json").read_text())
+    assert published == json.loads((tmp_path / "study/results.json").read_text())
+    replay = report(tmp_path / "study/panels", tmp_path / "study/runs", saved_only=True)
+    assert replay["complete"] and len(replay["evaluations"]) == 6
+    assert len(replay["contrasts"]) == 7 and replay["contrasts"] == published["contrasts"]
+    for key, policy in replay["evaluations"].items():
+        assert policy["panels"] == published["evaluations"][key]["panels"]
+        meta = policy["metadata"]
+        assert meta["terminal_texts_checked"] == policy["rows"] == 1536
+        assert len(meta["source_chunks_sha256"]) == 8
+        assert (meta["adapter"] is None) == key.endswith("-base")
