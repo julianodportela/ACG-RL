@@ -216,6 +216,11 @@ def test_pending_report_keeps_every_planned_arm(tmp_path):
     assert len(result["evaluations"]) == 17
     assert {row["status"] for row in result["evaluations"].values()} == {"pending"}
     assert not result["contrasts"] and not result["interventions"]
+    saved = report(PANELS, tmp_path, saved_only=True)
+    assert set(saved["evaluations"]) == {
+        f"saved-{size}-{arm}" for size in ("8b", "14b") for arm in ("uniform", "joint_lr", "base")
+    }
+    assert not saved["complete"] and not saved["contrasts"]
 
 
 def test_direct_group_selector_distinguishes_equal_accuracy_cells():
@@ -367,6 +372,12 @@ def test_saved_fresh_readout_waits_for_every_cell_and_replays_the_captured_rows(
     cells = {"a": {"p1"}, "b": {"p2"}}
     assert not capture(source, dest, cells, cells, {}, "", {}, "unused")
     assert not dest.exists()
+    (source / "chunks/001.jsonl.gz").touch()
+    # An adapter path on a purported base policy must be rejected even without an adapter digest.
+    (source / "meta.json").write_text(json.dumps(dict(model="m", revision="r", adapter="/weights")))
+    base = dict(model="m", revision="r", adapter_sha256=None)
+    with pytest.raises(ValueError, match="source policy differs"):
+        capture(source, dest, cells, cells, {}, "", base, "unused")
     out = STUDY / "fresh-saved"
     result = readout(STUDY, HISTORY, out)
     assert json.loads((out / "results.json").read_text()) == result

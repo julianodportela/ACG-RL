@@ -17,6 +17,10 @@ At 16,384 tokens the four policies differed by 30 net correct responses in the i
 
 To regenerate the figure from the compact scored rows, run `PYTHONPATH=src python scripts/v2_saved_readout.py --require-complete` and then `python scripts/v2_figures.py --fresh results/v2-transfer-2026-11-28/fresh-saved`.
 
+## Transfer outside the training grid
+
+The secondary panel contains 240 previously defined puzzles in ten combinations with lengths or alphabet sizes outside historical training. At 16,384 tokens, adaptive selection scored 918/960 at 14B versus 876/960 for uniform, a gain of +4.38 [+2.19, +6.56] points. At 8B the counts were 810/960 versus 813/960, a difference of −0.31 [−3.12, +2.40]. The size interaction was +4.69 [+1.25, +8.54] points. At 24,576 tokens the extrapolation interaction was +1.25 [−1.98, +4.69] points. The corresponding fresh-puzzle interaction at that longer budget remained +4.17 [+1.04, +7.47]. The two panels support different conclusions about how far the size effect persists as the answer budget grows.
+
 ## Prospective design
 
 The historical seed-0 screen selected the 8B and 14B comparison. We fix the following analyses before generating responses on the new panels. Every uniform and adaptive result enters the report.
@@ -57,6 +61,14 @@ Full evaluation response chunks, raw training journals and loadable final adapte
 An inspection of the first committed child checkpoints verified all 392 AdamW parameter step counters in each of the six children against the parent and its new training ledger. The [optimizer continuity record](optimizer-continuity.json) gives the exact sampled-token and update counts at inspection.
 
 Two CPU reports are produced as soon as the corresponding GPU measurements terminate. They appear under `runs/transfer-20261128/checkpoint-interventions/` and `runs/transfer-20261128/saved-adapters/`, so the independent-seed training runs can continue while those results are available.
+
+The full-panel report checks every terminal answer against the original text and verifies each model identity. It computes paired curriculum and trained-versus-base effects on all 384 puzzles.
+
+```bash
+export PYTHONPATH=src
+python scripts/v2_saved_readout.py --full-transfer --runs RAW_RUNS --out VERIFIED_RUNS --require-complete
+python scripts/v2_transfer_results.py --saved-only --runs VERIFIED_RUNS --out REPORT_DIR --archive
+```
 
 ## Structural transfer sensitivity
 

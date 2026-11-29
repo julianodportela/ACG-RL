@@ -8,6 +8,7 @@ from pathlib import Path
 
 from v2_closeout import ci
 from v2_export import ROW_KEYS, jsonl_gz, read_gz_lines
+from v2_rescore_texts import copy_checked
 from v2_structure_overlap import SAVED, sensitivity
 from v2_transfer_design import ROOT, sha
 from v2_transfer_results import record, write_atomic
@@ -22,7 +23,7 @@ STUDY = ROOT / "results/v2-transfer-2026-11-28"
 HISTORY = ROOT / "results/v2-completed-2026-11-28"
 
 
-def capture(source, dest, fresh, full_cells, tasks, prefix, saved, panel_hash):
+def capture(source, dest, panel, full_cells, tasks, prefix, saved, panel_hash):
     layout = source / "layout.json"
     if not layout.is_file():
         return False
@@ -32,13 +33,17 @@ def capture(source, dest, fresh, full_cells, tasks, prefix, saved, panel_hash):
         raise ValueError(f"Unexpected evaluation layout in {source}")
     needed = {}
     for i, cell in enumerate(names):
-        if cell in fresh:
+        if cell in panel:
             chunk = source / "chunks" / f"{i // size:03d}.jsonl.gz"
             needed.setdefault(chunk, set()).add(cell)
     if not all(p.is_file() for p in needed):
         return False
     meta = json.loads((source / "meta.json").read_text())
-    if any(meta[k] != saved[k] for k in ("model", "revision", "adapter_sha256")):
+    if (
+        any(meta[k] != saved[k] for k in ("model", "revision"))
+        or meta.get("adapter_sha256") != saved["adapter_sha256"]
+        or (meta["adapter"] is None) != (saved["adapter_sha256"] is None)
+    ):
         raise ValueError(f"{source}: source policy differs from the original archive")
     rows = []
     for path, selected in needed.items():
@@ -49,13 +54,13 @@ def capture(source, dest, fresh, full_cells, tasks, prefix, saved, panel_hash):
             if outcome(checked) != r["outcome"] or any(r[k] != v for k, v in checked.items()):
                 raise ValueError(f"{path}: full response text disagrees with its recorded score")
             rows.append({k: r[k] for k in (*ROW_KEYS, "correct_at_cap", "outcome_at_cap")})
-    roster = {(cell, task, i) for cell, ids in fresh.items() for task in ids for i in range(4)}
+    roster = {(cell, task, i) for cell, ids in panel.items() for task in ids for i in range(4)}
     seen = {(r["cell"], r["task_id"], r["sample"]) for r in rows}
     if seen != roster or len(rows) != len(roster):
-        raise ValueError(f"{source}: incomplete or duplicated fresh-panel responses")
+        raise ValueError(f"{source}: incomplete or duplicated panel responses")
     meta["source_chunks_sha256"] = {p.name: sha(p) for p in needed}
     meta["terminal_texts_checked"] = len(rows)
-    meta["selected_cells"] = sorted(fresh)
+    meta["selected_cells"] = sorted(panel)
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         stage = Path(temp) / "panel"
         stage.mkdir()
@@ -63,7 +68,7 @@ def capture(source, dest, fresh, full_cells, tasks, prefix, saved, panel_hash):
         (stage / "summary.json").write_text(json.dumps(summarize(rows, CAPS[:-1]), indent=2) + "\n")
         (stage / "rows.jsonl.gz").write_bytes(jsonl_gz(rows))
         record(
-            {"evaluations": {}}, dest.name, source, stage, fresh, CAPS[-1], expected_hash=panel_hash
+            {"evaluations": {}}, dest.name, source, stage, panel, CAPS[-1], expected_hash=panel_hash
         )
         if dest.exists():
             if any(sha(p) != sha(dest / p.name) for p in stage.iterdir()):
@@ -73,18 +78,49 @@ def capture(source, dest, fresh, full_cells, tasks, prefix, saved, panel_hash):
     return True
 
 
-def readout(study, history, out, runs=None):
+def panel_sources(study, history):
     design = json.loads((study / "panels/design.json").read_text())
     transfer = study / "panels/transfer.jsonl"
     digest = design["protected"]["transfer"]
     if sha(transfer) != digest:
         raise ValueError("Frozen transfer panel has changed")
     full = panel_ids(transfer)
+    archive = json.loads((history / "report.json").read_text())["completed"]
+    templates = json.loads((history / "text-rescore.json").read_text())["templates"]
+    return design, transfer, digest, full, archive, templates
+
+
+def capture_full(study, history, runs, out):
+    """Build a compact transfer run tree that the standard reporter can replay offline."""
+    _, transfer, digest, panel, archive, templates = panel_sources(study, history)
+    tasks = {t.id: t for group in load_eval_set(transfer).values() for t in group}
+    verified = 0
+    for size in ("8b", "14b"):
+        job = f"transfer28-saved-{size}"
+        provenance = Path(job) / "code/GIT.txt"
+        if (runs / provenance).is_file():
+            copy_checked(runs / provenance, out / provenance)
+        for arm in ("uniform", "joint_lr", "base"):
+            owner = "base" if arm == "base" else SAVED[f"{size}-{arm}"]
+            reference = archive[SAVED[f"{size}-uniform"]]
+            saved = dict(reference, adapter_sha256=None) if arm == "base" else archive[owner]
+            template = templates[saved["model"]]
+            if template["revision"] != saved["revision"]:
+                raise ValueError(f"Unexpected tokenizer revision for {job}/{owner}")
+            rel = Path(job) / owner / "eval/transfer"
+            dest = out / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            verified += capture(
+                runs / rel, dest, panel, panel, tasks, template["assistant_prefix"], saved, digest
+            )
+    return verified
+
+
+def readout(study, history, out, runs=None):
+    design, transfer, digest, full, archive, templates = panel_sources(study, history)
     fresh = {c: full[c] for c in design["fresh_cells"]}
     frozen_tasks = load_eval_set(transfer, set(fresh))
     tasks = {t.id: t for group in frozen_tasks.values() for t in group}
-    archive = json.loads((history / "report.json").read_text())["completed"]
-    templates = json.loads((history / "text-rescore.json").read_text())["templates"]
     audited = json.loads((study / "structure-overlap.json").read_text())
     if audited["panels"]["transfer"] != digest:
         raise ValueError("The structural subset is bound to a different panel")
@@ -243,9 +279,20 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=Path, help="capture completed cells from the full raw runs")
     parser.add_argument("--out", type=Path)
     parser.add_argument(
+        "--full-transfer",
+        action="store_true",
+        help="rescore both panels, including the base models",
+    )
+    parser.add_argument(
         "--require-complete", action="store_true", help="exit with status 2 for an incomplete panel"
     )
     args = parser.parse_args()
+    if args.full_transfer:
+        if not (args.runs and args.out):
+            parser.error("--full-transfer requires --runs and --out")
+        count = capture_full(args.study, args.history, args.runs, args.out)
+        print(f"{count}/6 complete full transfer evaluations")
+        raise SystemExit(2 if args.require_complete and count != 6 else 0)
     out = args.out or args.study / "fresh-saved"
     result = readout(args.study, args.history, out, args.runs)
     write_atomic(out / "results.json", json.dumps(result, indent=2) + "\n")

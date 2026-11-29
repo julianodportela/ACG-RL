@@ -90,7 +90,16 @@ def scores_by_panel(ev, subsets):
     }
 
 
-def report(panels, runs, *, direct=False):
+def paired_panels(terms, subsets):
+    return {
+        name: {str(cap): contrast(terms, cells, cap) for cap in terms[0][1]["caps"]}
+        for name, cells in subsets.items()
+    }
+
+
+def report(panels, runs, *, direct=False, saved_only=False):
+    if direct and saved_only:
+        raise ValueError("Choose one study")
     design = json.loads((panels / "design.json").read_text())
     for name, digest in design["protected"].items():
         if sha(panels / f"{name}.jsonl") != digest:
@@ -109,14 +118,11 @@ def report(panels, runs, *, direct=False):
         for reference in ("joint_lr", "uniform"):
             if "mixed_lr" in policies and reference in policies:
                 terms = [(1, policies["mixed_lr"]), (-1, policies[reference])]
-                out["contrasts"][f"mixed_lr minus {reference}"] = {
-                    n: {str(c): contrast(terms, cells, c) for c in policies[reference]["caps"]}
-                    for n, cells in subsets.items()
-                }
+                out["contrasts"][f"mixed_lr minus {reference}"] = paired_panels(terms, subsets)
         out["complete"] = len(policies) == 3
         out["study"] = "mixed-group follow-up"
         return out
-    for phase in ("saved", "rep"):
+    for phase in ("saved",) if saved_only else ("saved", "rep"):
         policies = {}
         cap = 24576 if phase == "saved" else 16384
         for size in ("8b", "14b"):
@@ -144,10 +150,13 @@ def report(panels, runs, *, direct=False):
                     out["evaluations"][key]["panels"] = scores_by_panel(ev, subsets)
             if (size, "uniform") in policies and (size, "joint_lr") in policies:
                 terms = [(1, policies[size, "joint_lr"]), (-1, policies[size, "uniform"])]
-                out["contrasts"][f"{phase}-{size}"] = {
-                    n: {str(c): contrast(terms, cells, c) for c in terms[0][1]["caps"]}
-                    for n, cells in subsets.items()
-                }
+                out["contrasts"][f"{phase}-{size}"] = paired_panels(terms, subsets)
+            if (size, "base") in policies:
+                for arm in ("uniform", "joint_lr"):
+                    if (size, arm) in policies:
+                        terms = [(1, policies[size, arm]), (-1, policies[size, "base"])]
+                        key = f"{phase}-{size}-{arm} minus base"
+                        out["contrasts"][key] = paired_panels(terms, subsets)
         if all((s, a) in policies for s in ("8b", "14b") for a in ("uniform", "joint_lr")):
             terms = [
                 (1, policies["14b", "joint_lr"]),
@@ -155,10 +164,11 @@ def report(panels, runs, *, direct=False):
                 (-1, policies["8b", "joint_lr"]),
                 (1, policies["8b", "uniform"]),
             ]
-            out["contrasts"][f"{phase}-interaction"] = {
-                n: {str(c): contrast(terms, cells, c) for c in terms[0][1]["caps"]}
-                for n, cells in subsets.items()
-            }
+            out["contrasts"][f"{phase}-interaction"] = paired_panels(terms, subsets)
+    if saved_only:
+        out["complete"] = all(v["status"] == "complete" for v in out["evaluations"].values())
+        out["study"] = "saved-policy transfer"
+        return out
     parent_run = runs / (PREFIX + "parent")
     parent = record(
         out,
@@ -224,7 +234,9 @@ def display_ci(x):
 def markdown(data):
     n = sum(item["status"] == "complete" for item in data["evaluations"].values())
     lines = [
-        "# Transfer study results",
+        "# Saved policies and their base models"
+        if data.get("study") == "saved-policy transfer"
+        else "# Transfer study results",
         "",
         f"{n} of {len(data['evaluations'])} planned policy evaluations have complete raw rows.",
         "",
@@ -258,7 +270,7 @@ def markdown(data):
     for key, panels in data["contrasts"].items():
         for name, values in panels.items():
             lines.append(f"- {key}, {name} {display_ci(values['16384'])}")
-    if data.get("study") == "mixed-group follow-up":
+    if data.get("study") in ("mixed-group follow-up", "saved-policy transfer"):
         return "\n".join(lines) + "\n"
     lines += [
         "",
@@ -363,9 +375,11 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--archive", action="store_true", help="pack replayable compact evidence")
-    parser.add_argument("--direct", action="store_true", help="report the 8B mixed-group follow-up")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--direct", action="store_true", help="report the 8B mixed-group follow-up")
+    mode.add_argument("--saved-only", action="store_true", help="report saved adapters and bases")
     args = parser.parse_args()
-    data = report(args.panels, args.runs, direct=args.direct)
+    data = report(args.panels, args.runs, direct=args.direct, saved_only=args.saved_only)
     args.out.mkdir(parents=True, exist_ok=True)
     add_accounting(data, args.out / "accounting.tsv")
     write_atomic(args.out / "results.json", json.dumps(data, indent=2) + "\n")
