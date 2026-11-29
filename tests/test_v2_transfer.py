@@ -243,6 +243,49 @@ def test_exchangeable_mixed_rate_conditions_on_the_cell_success_total():
     assert frozen_mixing(ev, ["c"]) == pytest.approx(dict(observed=0, exchangeable=1 - 2 / 70))
 
 
+def test_relabeling_orbit_matches_independent_structural_canonicalization():
+    from dataclasses import replace
+
+    from v2_structure_overlap import equivalent_ids
+
+    from acg_rl.focused_calibration import structure_id
+    from acg_rl.tasks import Clue, Task
+
+    cfg = parse_cell("L3S4RO0")
+    task = make_eval_set([cfg], 1, 33)["L3S4RO0"][0]
+
+    def renamed(code):
+        return tuple((code[i] + 2) % cfg.symbols for i in (2, 0, 1))
+
+    other = Task(
+        replace(cfg, overlap=0.8),
+        tuple(Clue(renamed(c.guess), c.exact, c.misplaced) for c in reversed(task.clues)),
+        renamed(task.answer),
+    )
+    assert task.id != other.id and structure_id(task) == structure_id(other)
+    orbit = equivalent_ids(task)
+    assert {task.id, other.id} <= orbit and orbit == equivalent_ids(other)
+    assert replace(task, config=replace(cfg, symbols=5)).id not in orbit
+
+
+def test_structural_sensitivity_keeps_equal_cell_weights_and_excludes_seen_puzzles():
+    from v2_structure_overlap import SAVED, sensitivity
+
+    panel = {"a": {"first", "seen"}, "b": {"second", "third"}}
+    eligible = {"a": ["first"], "b": ["second", "third"]}
+    evaluations = {}
+    for key in SAVED:
+        counts = {
+            "a": {"first": 4 if key == "14b-joint_lr" else 0, "seen": 4},
+            "b": {"second": 0, "third": 0},
+        }
+        evaluations[key] = dict(scores={16384: counts}, panel=panel, samples=4)
+    result = sensitivity(evaluations, eligible)
+    assert result["complete"]
+    assert result["policies"]["14b-joint_lr"] == dict(correct=4, attempts=12, accuracy=0.5)
+    assert result["contrasts"]["14b minus 8b"] == dict(estimate=0.5, lo=0.5, hi=0.5)
+
+
 def test_preservation_checks_report_and_archive_before_copy(tmp_path):
     from v2_export import write_archive
     from v2_preserve_transfer import preserve
