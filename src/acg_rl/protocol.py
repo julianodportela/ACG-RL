@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from acg_rl.tasks import TaskConfig
-from acg_rl.viability import matrix_prompt
+from acg_rl.viability import code_placeholders, count_word, matrix_prompt, placeholder_names
 
 _IMPLEMENTATION = hashlib.sha256(
     b"".join(
@@ -44,10 +44,14 @@ class SolverProtocol:
 
     def prompt(self, task, condition="clues"):
         prompt = matrix_prompt(task, condition, "worked-feedback-v1")
+        names = code_placeholders(task.config.length)
         return prompt + (
             "\nResponse contract: Finish your thinking inside one <think>...</think> section. "
-            "After </think>, submit exactly one final <answer>x y</answer>, replacing x and y "
-            "with the two legal integers. Use answer tags only for the submitted final code. "
+            "After </think>, submit exactly one final "
+            f"<answer>{' '.join(names)}</answer>, replacing "
+            f"{placeholder_names(task.config.length)} "
+            f"with the {count_word(task.config.length)} legal integers. "
+            "Use answer tags only for the submitted final code. "
             "A code written only in thinking or in a box is not a submitted answer. "
             "Do not repeat the answer tag. Keep the final response to the tagged code."
         )

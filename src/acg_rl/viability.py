@@ -5,23 +5,61 @@ from collections import Counter
 
 from acg_rl.calibration import CONDITIONS, condition_metrics, probe_prompt
 from acg_rl.comparison import MODEL_REVISION
-from acg_rl.focused_calibration import FOCUS, clue_features, prepare_cohorts
-from acg_rl.tasks import parse_answer
+from acg_rl.focused_calibration import clue_features, prepare_cohorts
+from acg_rl.tasks import TaskConfig, code_space, parse_answer
 
 PROMPTS = ("original", "length-matched-v1", "explicit-rules-v1", "worked-feedback-v1")
-FORMAT = (
-    "Return the code as exactly two integers separated by a space inside one answer tag: "
-    "<answer>x y</answer>. Replace x and y with legal symbols."
-)
-RULES = (
-    "The secret must satisfy every clue. Exact counts matching symbols in the same "
-    "position. Total matches counts matching symbol occurrences regardless of position: "
-    "for each symbol, use the smaller of its count in the guess and its count in the "
-    "secret, then add across symbols. Misplaced equals total matches minus exact. Count "
-    "each occurrence once. A symbol absent from the guess cannot contribute a match to "
-    "that clue. Exact=0 and misplaced=0 means every symbol in that guess is absent from "
-    "the secret. Repeated symbols are allowed in this puzzle."
-)
+_PLACEHOLDERS = "xyzwvutsrqponmlkjihgfedcba"
+_COUNT_WORDS = {
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+}
+
+
+def code_placeholders(length):
+    """Distinct answer-field names matching a code length: x and y for length two."""
+    if length <= len(_PLACEHOLDERS):
+        return list(_PLACEHOLDERS[:length])
+    return [f"c{index}" for index in range(1, length + 1)]
+
+
+def placeholder_names(length):
+    names = code_placeholders(length)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def count_word(number):
+    return _COUNT_WORDS.get(number, str(number))
+
+
+def format_instruction(config):
+    """The answer-format sentence, generalized from length two to any TaskConfig."""
+    return (
+        f"Return the code as exactly {count_word(config.length)} integers separated by a "
+        f"space inside one answer tag: <answer>{' '.join(code_placeholders(config.length))}"
+        f"</answer>. Replace {placeholder_names(config.length)} with legal symbols."
+    )
+
+
+def rules_text(config):
+    return (
+        "The secret must satisfy every clue. Exact counts matching symbols in the same "
+        "position. Total matches counts matching symbol occurrences regardless of position: "
+        "for each symbol, use the smaller of its count in the guess and its count in the "
+        "secret, then add across symbols. Misplaced equals total matches minus exact. Count "
+        "each occurrence once. A symbol absent from the guess cannot contribute a match to "
+        "that clue. Exact=0 and misplaced=0 means every symbol in that guess is absent from "
+        "the secret. Repeated symbols are "
+        f"{'allowed' if config.repeats else 'not allowed'} in this puzzle."
+    )
+
+
 EXAMPLES = (
     "Feedback examples only; letters illustrate the rules and are not puzzle answers.\n"
     "If the secret were A B and the guess B A, feedback would be exact=0, misplaced=2.\n"
@@ -33,17 +71,21 @@ EXAMPLES = (
 
 def matrix_prompt(task, condition, version):
     """Never consult task.answer; examples and control wording are fixed in advance."""
-    if task.config != FOCUS or version not in PROMPTS or condition not in CONDITIONS:
-        raise ValueError("Unsupported focused matrix prompt, configuration or condition")
+    if version not in PROMPTS or condition not in CONDITIONS:
+        raise ValueError("Unsupported matrix prompt version or condition")
     if version == "original":
         return probe_prompt(task, condition)
     if version == "length-matched-v1":
-        return probe_prompt(task, condition).rsplit("\n", 1)[0] + "\n" + FORMAT
+        return (
+            probe_prompt(task, condition).rsplit("\n", 1)[0]
+            + "\n"
+            + format_instruction(task.config)
+        )
     original = task.prompt().splitlines()
     header = original[0]
     if condition == "no_clues":
         header = header.replace("Find the unique secret code", "Guess a secret code")
-    parts = [header, RULES]
+    parts = [header, rules_text(task.config)]
     if version == "worked-feedback-v1":
         parts.append(EXAMPLES.rstrip())
         parts.append(
@@ -55,7 +97,7 @@ def matrix_prompt(task, condition, version):
         parts.extend(original[2:-1])
     else:
         parts.append("No clues are provided. Choose one legal code; the secret is not determined.")
-    parts.append(FORMAT)
+    parts.append(format_instruction(task.config))
     return "\n".join(parts)
 
 
@@ -154,6 +196,11 @@ def summarize_arm(rows, tasks):
         right = conditions["no_clues"]["per_prompt_accuracy"]
         paired = {key: left[key] - right[key] for key in sorted(left.keys() & right.keys())}
     features = {t.id: clue_features(t) for t in tasks}
+    # Structure ids are config-local: identical clue tuples under different
+    # alphabet sizes or repetition rules must not merge into one cell.
+    structures = sorted(
+        {(known[task_id].config.key, f["structure_id"]) for task_id, f in features.items()}
+    )
     return dict(
         completions=len(rows),
         expected_completions=len(tasks) * 8,
@@ -161,8 +208,15 @@ def summarize_arm(rows, tasks):
         conditions=conditions,
         per_puzzle={t.id: metrics([r for r in rows if r["task_id"] == t.id]) for t in tasks},
         per_structure={
-            s: metrics([r for r in rows if features[r["task_id"]]["structure_id"] == s])
-            for s in sorted({f["structure_id"] for f in features.values()})
+            f"{config_key}:{structure}": metrics(
+                [
+                    r
+                    for r in rows
+                    if known[r["task_id"]].config.key == config_key
+                    and features[r["task_id"]]["structure_id"] == structure
+                ]
+            )
+            for config_key, structure in structures
         },
         per_pattern={
             p: metrics([r for r in rows if features[r["task_id"]]["pattern"] == p])
@@ -179,8 +233,15 @@ def summarize_arm(rows, tasks):
         sampled_completion_tokens=sum(r["output_tokens"] for r in rows),
         sampled_prompt_tokens=sum(r["input_tokens"] for r in rows),
         optimizer_updates=0,
-        uniform_legal_guess_accuracy=1 / 9,
+        uniform_legal_guess_accuracy={
+            key: uniform_guess_rate(key) for key in sorted({t.config.key for t in tasks})
+        },
     )
+
+
+def uniform_guess_rate(config_key):
+    config = TaskConfig(**json.loads(config_key))
+    return 1 / len(code_space(config.length, config.symbols, config.repeats))
 
 
 def matrix_summary(plan, summaries):

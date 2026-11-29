@@ -1,10 +1,17 @@
 # ACG-RL
 
-The research branch contains the [verified 24-run comparison](results/v2-completed-2026-11-28/README.md) and the [frozen transfer and learning-progress study](results/v2-transfer-2026-11-28/README.md).
-
 **Learning What to Learn: Adaptive Curriculum Generation for LLM Reinforcement Learning**
 
 Juliano Dantas Portela, Yagiz Devre, Can Erol, and Eric Yoon.
+
+On November 28, the 42-cell Mastermind study verified 24 completed training runs.
+At a 16,384-token answer budget and learning rate 5e-5, adaptive training raised
+held-out accuracy at 14B and lowered it at 8B on seed 0. Fresh-puzzle evaluations,
+an independent training seed and randomized checkpoint interventions test how this
+result transfers. The follow-up 8B experiment directly predicts which puzzle groups
+will supply both successful and unsuccessful answers.
+[Historical results and figure](results/v2-completed-2026-11-28/README.md) ·
+[Production study](results/v2-transfer-2026-11-28/README.md)
 
 ## The project
 
@@ -26,15 +33,15 @@ change, and updates the joint sampling distribution. Solver rewards are binary a
 correctness; selector feedback is subsequent development improvement. The primary comparison
 is **joint ACG + GRPO versus uniform configuration selection + GRPO**.
 
-## Current status
+## November controller pilot
 
 Status reviewed **November 10, 2026**. The integrated experiment implementation was merged
 to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
 screen, focused follow-up, inference matrix and one-update GRPO preflight have completed.
 The completed prompt check favored native thinking, with 13/16 correct responses versus
 6/16 under explicit thinking instructions. The ten-update ordinary-GRPO run completed.
-The fifty-update continuation also completed. The next run compares the frozen base
-and update-50 adapter on the reserved final-test set.
+The fifty-update continuation also completed. Its subsequent frozen comparison scored
+113/144 for the base and 112/144 for the update-50 adapter.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -44,7 +51,7 @@ and update-50 adapter on the reserved final-test set.
   multiple training seeds, and independent evidence that joint selection improves generalization.
 - Automatic recovery of an interrupted adaptive run is not implemented.
 
-The latest adaptive-comparison record reports:
+The October adaptive pilot recorded the following results.
 
 | Measurement | Uniform GRPO | Joint ACG + GRPO |
 | --- | ---: | ---: |

@@ -3,11 +3,13 @@
 import argparse
 import json
 import math
+from collections import defaultdict
 from pathlib import Path
 
 from acg_rl.curriculum import Benchmarks, FixedTrainingPool
 from acg_rl.data import digest, read_tasks
 from acg_rl.evaluation import learning_value
+from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.selectors import Selector
 from acg_rl.tasks import parse_answer, reward
 from acg_rl.training import summarize_rollouts
@@ -20,6 +22,29 @@ def read(path):
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def rescore_fractional(report, tasks, scorer, samples_path, prefix):
+    """Rescore raw samples and verify a paired report's fractional bookkeeping."""
+    require(scorer is not None, "Missing protocol version for sampled reports")
+    sample_rows = [json.loads(line) for line in samples_path.read_text().splitlines()]
+    grouped = defaultdict(list)
+    for sample in sample_rows:
+        grouped[sample["task_id"]].append(sample)
+        task = tasks[sample["task_id"]]
+        rescored = scorer.score(sample["text"], task.answer, task.config)
+        require(rescored["reward"] == sample["reward"], f"{prefix} rescore mismatch")
+    for row in report["results"]:
+        group = grouped[row["id"]]
+        require(len(group) == row["samples"], f"{prefix} sample count mismatch")
+        require(
+            row["correct"] == sum(s["reward"] for s in group),
+            f"{prefix} correct tally mismatch",
+        )
+        require(
+            row["score"] == row["correct"] / row["samples"],
+            f"{prefix} fractional score mismatch",
+        )
 
 
 def audit(out, benchmarks_path, expected_blocks, require_budget=True):
@@ -38,10 +63,28 @@ def audit(out, benchmarks_path, expected_blocks, require_budget=True):
     journal = [json.loads(line) for line in (out / "cost_journal.jsonl").read_text().splitlines()]
     train = {t.id: t for t in b.training_tasks}
     dev = {t.id: t for t in read_tasks(b.development_path)[1]}
+    paired_split = cfg.get("paired_split", "hard_dev")
+    if paired_split == "feedback":
+        paired_path = Path(cfg["feedback_tasks"])
+        paired_sha = cfg["feedback_sha256"]
+        scorer = LearningProtocol(version=cfg["protocol_version"])
+    else:
+        paired_path = b.development_path
+        paired_sha = b.development_sha256
+        scorer = (
+            LearningProtocol(version=cfg["protocol_version"]) if "protocol_version" in cfg else None
+        )
+    paired_tasks = {t.id: t for t in read_tasks(paired_path)[1]}
     require(not train.keys() & dev.keys(), "Training/development overlap")
     for row in rows:
         t = train[row["task_id"]]
-        require(row["reward"] == reward(t, row["text"]), "Incorrect rollout reward")
+        if scorer is not None:
+            require(
+                row["reward"] == scorer.score(row["text"], t.answer, t.config)["reward"],
+                "Incorrect rollout reward",
+            )
+        else:
+            require(row["reward"] == reward(t, row["text"]), "Incorrect rollout reward")
         require(row["answer"] == list(t.answer), "Incorrect rollout target")
         require(row["config_key"] == t.config.key, "Incorrect rollout configuration")
         require(len(row["completion_ids"]) == row["output_tokens"], "Raw token count mismatch")
@@ -79,21 +122,36 @@ def audit(out, benchmarks_path, expected_blocks, require_budget=True):
             report = event[report_key]
             require(report["metadata"]["checkpoint_id"] == identity["id"], "Report identity drift")
             require(report["metadata"]["controller_protocol"] == cfg["protocol"], "Protocol drift")
-            require(report["dataset_sha256"] == b.development_sha256, "Feedback dataset mismatch")
-            require({r["id"] for r in report["results"]} == set(dev), "Feedback coverage mismatch")
-            for row in report["results"]:
-                task = dev[row["id"]]
-                require(row["score"] == reward(task, row["text"]), "Incorrect development score")
-                require(
-                    row["format_valid"] == (parse_answer(row["text"], task.config) is not None),
-                    "Incorrect format score",
-                )
+            require(report["dataset_sha256"] == paired_sha, "Feedback dataset mismatch")
+            require(
+                {r["id"] for r in report["results"]} == set(paired_tasks),
+                "Feedback coverage mismatch",
+            )
+            if "text" in report["results"][0]:
+                # Legacy binary dev reports carry raw text and format diagnostics.
+                for row in report["results"]:
+                    task = dev[row["id"]]
+                    require(
+                        row["score"] == reward(task, row["text"]),
+                        "Incorrect development score",
+                    )
+                    require(
+                        row["format_valid"] == (parse_answer(row["text"], task.config) is not None),
+                        "Incorrect format score",
+                    )
+            else:
+                # Paired reports collapse sampled responses to a fractional score;
+                # rescore every raw sample with the recorded protocol.
+                role = "feedback" if paired_split == "feedback" else "dev"
+                samples_path = out / "evaluations" / f"step-{step:06d}-{role}" / "samples.jsonl"
+                rescore_fractional(report, paired_tasks, scorer, samples_path, "Feedback sample")
             evaluated[step] = report
         changed |= before["adapter_sha256"] != after["adapter_sha256"]
         gain = learning_value(
             event["before_report"],
             event["after_report"],
             event["costs"]["sampled_completion_tokens"],
+            allowed_splits=(paired_split,),
         )
         require(gain == event["learning_value"], "Selector feedback mismatch")
         selector.update(chosen, gain["gain"])
@@ -133,6 +191,49 @@ def audit(out, benchmarks_path, expected_blocks, require_budget=True):
             require((checkpoint / name).is_file(), "Missing optimizer/RNG checkpoint")
         previous = after
     require(changed, "No adapter weights changed in the entire validation")
+    if paired_split == "feedback":
+        require(
+            set(summary.get("dev_reports", {})) == {"baseline", "final"},
+            "Missing development evaluations",
+        )
+    for role, entry in summary.get("dev_reports", {}).items():
+        eval_dir = out / "evaluations" / f"step-{entry['optimizer_step']:06d}-dev"
+        report = read(eval_dir / "paired.json")
+        require(report["split"] == "hard_dev", f"{role} development split mismatch")
+        require(
+            report["dataset_sha256"] == b.development_sha256,
+            f"{role} development dataset mismatch",
+        )
+        require(
+            report["metadata"]["checkpoint_id"] == entry["checkpoint_id"],
+            f"{role} development checkpoint identity mismatch",
+        )
+        require(
+            {r["id"] for r in report["results"]} == set(dev),
+            f"{role} development coverage mismatch",
+        )
+        rescore_fractional(report, dev, scorer, eval_dir / "samples.jsonl", f"{role} sample")
+        require(
+            entry["mean_score"]
+            == sum(r["score"] for r in report["results"]) / len(report["results"]),
+            f"{role} development mean score mismatch",
+        )
+        require(
+            entry["puzzles"] == len(report["results"]),
+            f"{role} development puzzle tally mismatch",
+        )
+        require(
+            entry["input_tokens"] == report["input_tokens"],
+            f"{role} development input cost mismatch",
+        )
+        require(
+            entry["output_tokens"] == report["output_tokens"],
+            f"{role} development output cost mismatch",
+        )
+    require(
+        summary.get("dev_evaluation_count", 0) == len(summary.get("dev_reports", {})),
+        "Development evaluation count mismatch",
+    )
     require(summary["selector_state"]["values"] == selector.values, "Final selector state mismatch")
     require(
         sum(v["output_tokens"] for v in evaluated.values()) == summary["evaluation_output_tokens"],

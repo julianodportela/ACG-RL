@@ -1,6 +1,6 @@
 # Project roadmap
 
-Updated November 11, 2026. [Status](status.md) records what exists and the evidence behind it.
+Updated November 15, 2026. [Status](status.md) records what exists and the evidence behind it.
 This page lists the next work; it does not record newly completed experiments.
 
 ## 1. Establish a useful task and generation protocol
@@ -22,8 +22,9 @@ outputs were independently checked. Fresh-puzzle accuracy was 35/256 with clues 
 [model viability matrix](model-viability-matrix.md) subsequently completed through A7:
 native thinking scored 30/64 versus 14/64 for matched non-thinking, with a clearer
 multi-clue advantage. Historical parsing mixed thinking and final-answer tags and
-truncation remained common. The next step is the repaired ordinary-GRPO pilot below,
-not another broad inference matrix. These historical scores do not define a v2 baseline.
+truncation remained common. The repaired ordinary-GRPO pilot below completed; the current calibration question is
+which task region offers headroom, handled by the [multi-configuration screen](screen-grid-v1.md).
+These historical scores do not define a v2 baseline.
 
 Start with easier task configurations. Screen code length, alphabet size and repetition,
 and inspect realized clue information. Calibrate prompt/decoding/completion-budget choices
@@ -55,19 +56,22 @@ The [implemented v3 pilot](solver-pilot-v3.md) uses one shared final-answer cont
 families and balanced secret codes. The GPU preflight verified one effective update and
 identified duplicate thinking tags as a major source of zero rewards. The paired prompt
 check favored native thinking, and training continued from ten to fifty updates using
-the native prompt and final-code correctness reward. The next step is the
-[frozen base-versus-adapter final-test comparison](solver-final-test-v3.md). The main
-pilot includes intermediate dev evaluations, unchanged-checkpoint variability and no-clue
-controls. Final-test generation requires a separate explicit command after method choices
-are frozen. No auxiliary format reward or automatic 50% gate is added.
+the native prompt and final-code correctness reward. The
+[frozen base-versus-adapter final-test comparison](solver-final-test-v3.md) completed
+flat: base 113/144 versus the adapter's 112/144, so the +11-point development gain did
+not transfer to held-out structures and that test set is spent. The
+[experiment synthesis](experiment-synthesis-2026-11-12.md) details the run; the next
+step is a harder task space rather than more training on the saturated configuration.
 
-First check that a bounded run can improve training performance, then measure improvement
-on separate development puzzles under the same frozen evaluation protocol. Keep both
-sampled training diagnostics and development accuracy; they measure different things.
+The next controlled solver questions are the [multi-configuration screen](screen-grid-v1.md)
+to pick a difficulty region with headroom, and a frozen truncation policy (whether
+capped completions are masked from the GRPO loss), both before any curriculum
+comparison. No auxiliary format reward or automatic 50% gate is added.
 
-**Done when:** solver improvement is reproducible beyond the just-trained examples.
-If it fails, diagnose the solver update and reward signal in this controlled setting
-before expanding the curriculum experiment.
+**Done when:** solver improvement is reproducible beyond the just-trained examples,
+on a task region with enough headroom to matter. Benchmark v1 showed improvement on
+train and dev but a flat result on held-out structures; repeat the learning test on
+the v2 task space before expanding the curriculum experiment.
 
 ## 3. Validate block feedback and execution consistency
 
@@ -81,16 +85,27 @@ execution variability. The recorded pilot diverged before adaptive selection cha
 chosen configurations. Match initial weights, tasks, seeds, software and hardware; compare
 token IDs, rewards, optimizer state, adapter hashes and outputs. Document determinism limits.
 
+The in-flight `curriculum-v1` controller port reframes this step once merged: paired
+gains would come from a frozen feedback task set disjoint from every benchmark split,
+and dev would be measured only at baseline and run end, with separate cost counters.
+Until it lands, feedback reuse of dev data remains the recorded limitation.
+
 **Done when:** block feedback can distinguish useful updates from execution noise and
 the observed variability is understood well enough to support a curriculum comparison.
 
 ## 4. Build up difficulty and test adaptive allocation
 
 Expand from the working region to a range of configurations, retaining a meaningful learning
-frontier as the solver improves. Freeze that experiment's task space and evaluation before
-comparing joint and uniform selection; do not hand-adjust one arm's difficulty after results.
-Use more feedback opportunities, tightly matched actual training tokens, repeated seeds,
-and separate evaluation data. Report exposures, completion behavior, overshoot and total cost.
+frontier as the solver improves. The [multi-configuration screen](screen-grid-v1.md) is
+the instrument for picking that range, including a completion-cap probe. Freeze that
+experiment's task space, prompts, truncation policy and evaluation before comparing
+joint and uniform selection; do not hand-adjust one arm's difficulty after results.
+The `curriculum-v1` port (in progress) is meant to supply the machinery: versioned
+protocol through dynamic batches, sampled batched evaluation, and feedback data
+disjoint from dev. Use more
+feedback opportunities, tightly matched actual training tokens, repeated seeds,
+and separate evaluation data. Report exposures, completion behavior, overshoot and
+total cost.
 
 **Done when:** a controlled comparison supports a reproducible conclusion about adaptive
 allocation as task difficulty increases, including a flat or negative result.

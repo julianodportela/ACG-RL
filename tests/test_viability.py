@@ -13,6 +13,8 @@ from acg_rl.calibration import make_probe_sampler, restore_calibration_inputs
 from acg_rl.calibration import probe_prompt as original_probe_prompt
 from acg_rl.curriculum import Benchmarks
 from acg_rl.evaluation import oracle
+from acg_rl.focused_calibration import FOCUS, structure_id
+from acg_rl.tasks import Clue, Task, TaskConfig
 from acg_rl.viability import (
     PROMPTS,
     load_matrix,
@@ -20,6 +22,7 @@ from acg_rl.viability import (
     matrix_summary,
     prepare_matrix,
     summarize_arm,
+    uniform_guess_rate,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +110,39 @@ def test_prompt_interventions_are_controlled_and_never_read_answer(matrix, bench
     a3 = matrix_prompt(task, "clues", "worked-feedback-v1")
     assert "If the secret were A A" in a3
     assert a3.index("Feedback examples") < a3.index("Now solve") < a3.index("-> exact=")
+
+
+def test_prompt_builder_generalizes_across_configs():
+    task = Task(
+        TaskConfig(length=3, symbols=4, repeats=False, max_clues=6, overlap=0.0),
+        (Clue((0, 1, 2), 1, 1),),
+        (1, 0, 2),
+    )
+    prompt = matrix_prompt(task, "clues", "worked-feedback-v1")
+    assert "length 3" in prompt and "integers 0 through 3" in prompt
+    assert "Repeated symbols are not allowed" in prompt
+    assert "exactly three integers" in prompt and "<answer>x y z</answer>" in prompt
+    assert "Replace x, y and z" in prompt
+    assert "If the secret were A A" in prompt
+    blind = matrix_prompt(task, "no_clues", "worked-feedback-v1")
+    assert "-> exact=" not in blind and "No clues are provided" in blind
+    # The frozen focused cell keeps its exact historical wording.
+    focused = Task(FOCUS, (Clue((0, 2), 0, 2),), (2, 0))
+    legacy = matrix_prompt(focused, "clues", "worked-feedback-v1")
+    assert "exactly two integers" in legacy and "<answer>x y</answer>" in legacy
+    assert "Repeated symbols are allowed in this puzzle." in legacy
+
+
+def test_structure_and_guess_rate_follow_the_task_config():
+    task = Task(
+        TaskConfig(length=3, symbols=4, repeats=False, max_clues=6, overlap=0.0),
+        (Clue((0, 1, 2), 1, 1),),
+        (1, 0, 2),
+    )
+    assert structure_id(task) == structure_id(task)
+    assert structure_id(task) != structure_id(Task(FOCUS, task.clues, (2, 0)))
+    assert uniform_guess_rate(task.config.key) == 1 / 24
+    assert uniform_guess_rate(FOCUS.key) == 1 / 9
 
 
 def test_matrix_is_not_accidentally_confounded(matrix):

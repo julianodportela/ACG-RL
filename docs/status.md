@@ -1,9 +1,24 @@
 # Project status and evidence
 
-On November 28, the [completed v2 comparison](../results/v2-completed-2026-11-28/README.md) reconstructed 96,768 final responses from 24 training runs. The [prospective study](../results/v2-transfer-2026-11-28/README.md) fixes the independent-seed comparison and randomized checkpoint interventions.
+**November 28, 2026.** On the 42-cell Mastermind grid, the 24 completed seed-0 training
+runs yielded 96,768 verified final responses. At a 16,384-token answer budget, joint
+logistic selection gained 3.47 percentage points at 14B and lost 5.03 points at 8B
+against uniform training at learning rate 5e-5. The running studies test that
+size difference on fresh puzzles and a fresh training seed, compare a direct
+mixed-group selector, and measure the effect of training on easy, frontier or hard
+cells from one common checkpoint. [Historical analysis](../results/v2-completed-2026-11-28/README.md)
+· [Prospective studies](../results/v2-transfer-2026-11-28/README.md)
 
-Updated **November 11, 2026**. Implementation baseline: the integrated experiment code merged
-to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
+## Earlier controller benchmarks
+
+On November 15, frozen final-test job 33027826 scored the pinned base at 113/144 and
+the update-50 adapter at 112/144 on the reserved structural holdout, closing benchmark
+v1. Subsequent controller comparisons use a fresh, five-cell benchmark with separate
+training, feedback, development and test roles. [Frozen test](solver-final-test-v3.md)
+· [Benchmark v2](benchmark-v2.md)
+
+The initial integrated experiment code merged to main at
+`3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.
 The inference matrix completed through native-thinking arm A7 in job 32806933. The
 [ordinary-GRPO pilot v2](solver-pilot-v2.md) now has a shared final-answer contract, frozen
@@ -13,8 +28,7 @@ responses. The other two reached the token cap.
 The paired prompt check subsequently scored 13/16 with native thinking versus 6/16
 with explicit thinking instructions. These summary results selected the native prompt.
 The v3 ten-update pilot completed as job 32872235 on an H200. Its continuation to fifty
-updates completed as job 32960877, validating explicit static-pilot resume. The next run
-compares the pinned base and selected update-50 adapter on the frozen final-test set.
+updates completed as job 32960877, validating explicit static-pilot resume.
 
 ## Assessment
 
@@ -73,7 +87,7 @@ The static seven-versus-five training-mixture screen has implementation and hist
 planning references. This documentation does not infer its final outcome from an old job
 reference or treat it as a completed adaptive-curriculum result.
 
-## Latest recorded adaptive pilot
+## October adaptive pilot
 
 | Measurement | Uniform | Joint |
 | --- | ---: | ---: |
@@ -127,11 +141,12 @@ mixed rewards remained present; the run performed no training. Its raw files rem
 Git. Recorded source was `d4edfe8` with an unidentified dirty-checkout flag, so exact source
 equivalence remains uncertain. These are inference results, not evidence of RL learning.
 
-## Next priorities
+## November 15 controller roadmap
 
-Follow [the roadmap](roadmap.md): run the [frozen final-test comparison](solver-final-test-v3.md)
-using the selected update-50 adapter and pinned base. Near-50% sampled correctness is a heuristic rather than an eligibility
-gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
-Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
-Consolidating the newer run evidence supports this work. The [method guide](experiments.md)
+The [frozen final-test comparison](solver-final-test-v3.md) is recorded above; the
+[synthesis](experiment-synthesis-2026-11-12.md) lays out the path to the real
+joint-versus-uniform run: the [multi-configuration screen](screen-grid-v1.md) to pick
+a task space with headroom, a frozen truncation policy, and the `curriculum-v1`
+controller port (versioned protocol through dynamic batches, sampled batched
+evaluation, and a feedback set disjoint from dev). The [method guide](experiments.md)
 defines the intended claims and the controls they require.

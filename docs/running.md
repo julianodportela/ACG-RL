@@ -6,9 +6,11 @@ This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-The next run [compares the frozen base and update-50 adapter](solver-final-test-v3.md)
-on the untouched final-test set, with zero optimizer updates. The guide
-contains the measured-cost rationale and exact cluster command. The completed
+The November 15 frozen comparison evaluated the base and update-50 adapter on the
+reserved structural holdout, with zero optimizer updates. The guide contains the
+measured-cost rationale, cluster command and results. [Frozen final test](solver-final-test-v3.md)
+
+The completed
 [viability matrix](model-viability-matrix.md), [focused follow-up](calibration-focused.md)
 and [initial screen](calibration.md) remain historical calibration protocols.
 
@@ -131,6 +133,11 @@ Pass caps explicitly when comparing generic reports.
 Inspect each script's `--help` before a new run. Accepted comparison runs require a clean,
 committed source checkout and their frozen inputs. Adaptive runs require a fresh output
 directory, the pinned Qwen model, a 2,048-token cap and constant learning rate.
+`--train-micro-batch-size` (default 4) shrinks the per-forward batch in the loss pass
+for long completions; gradient accumulation keeps the effective batch fixed. Under the
+default `bnpo` loss this also changes token weighting, so runs that must stay comparable
+to earlier records should keep the default and pin a GPU with enough memory instead
+(the 16k cap needs an H200 at the default).
 The entrypoint does not support interrupted-run resume. Generated token targets are soft
 boundaries; whole optimizer updates can overshoot. Record actual costs and failed work.
 
