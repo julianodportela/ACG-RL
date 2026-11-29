@@ -20,6 +20,10 @@ The six held-out cells contain 24 puzzles each and four responses per puzzle. Th
 
 The exploratory 14B minus 8B difference in the adaptive effect was +21.35 [+15.97, +26.91] points at 8,192 tokens and +8.51 [+4.51, +12.67] at 16,384 tokens. The same puzzle resample is used across all four arms.
 
+![At every scored answer budget, adaptive training raises held-out accuracy at 14B and lowers it at 8B. The gap is widest at 8,192 tokens.](budget-effects.png)
+
+Each point compares joint logistic selection with uniform sampling at the same optimizer learning rate (5e-5) and training seed (0). Bars show pointwise 95% percentile intervals from 4,000 paired bootstrap draws across the 144 puzzles, stratified by held-out cell. Each puzzle has four responses per policy. [Vector figure](budget-effects.pdf) · [Numerical estimates and intervals](report.json)
+
 ## All completed arms
 
 | Run | Sampled M tokens | Optimizer updates | Mixed groups | Held-out correct at 8k / 12k / 16k | Generation + optimization hours |
@@ -58,6 +62,8 @@ Run the command below from the project root with NumPy installed. It verifies th
 ```bash
 PYTHONPATH=src python scripts/v2_closeout.py --bundle results/v2-completed-2026-11-28
 ```
+
+To render the figure with Matplotlib, run `python scripts/v2_figures.py --closeout results/v2-completed-2026-11-28`. Figure preparation used the scientific-visualization procedure in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
 
 The [mixed-group replay](mixed-groups.md) scores online forecasts for the same high-learning-rate policies from the archived training groups.
 

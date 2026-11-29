@@ -5,6 +5,7 @@ dynamics_<model>.png     informative-group rate and training reward vs sampled t
 allocation_<model>.png   where each curriculum spent its samples, over training
 curves_<model>.png       held-out macro accuracy vs sampled tokens (periodic evals)
 gains_<model>.png        per-cell final accuracy minus base accuracy, per arm
+budget-effects.png/.pdf  paired seed-0 accuracy differences from a verified closeout
 """
 
 import argparse
@@ -122,10 +123,79 @@ def rolling(values, k=5):
     return np.concatenate([head, np.convolve(values, kernel, mode="valid")])
 
 
+def budget_effects(bundle):
+    """Show every recorded answer budget for the two high-LR model-size contrasts."""
+    report = json.loads((bundle / "report.json").read_text())
+    pairs = {
+        p["model"]: p["contrasts"]
+        for p in report["matched_pairs"]
+        if p["seed"] == 0 and p["lr"] == 5e-5
+    }
+    budgets = sorted(int(cap) for cap in report["exploratory_interaction"])
+    title = "Adaptive curriculum effects across answer budgets"
+    with plt.rc_context({"font.size": 10, "pdf.fonttype": 42, "savefig.facecolor": "white"}):
+        fig, ax = plt.subplots(figsize=(6.8, 3.7), layout="constrained")
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#e4e7e8", linewidth=0.65)
+        ax.axhline(0, color="#43505a", linewidth=1)
+        ax.spines[["top", "right"]].set_visible(False)
+        for size, color, marker in (("14B", "#17527d", "D"), ("8B", "#a24719", "o")):
+            name = f"Qwen3-{size}"
+            scores = pairs[f"Qwen/{name}"]
+            if {int(c) for c in scores} != set(budgets):
+                raise ValueError(f"{name} has a different set of scored answer budgets")
+            point, low, high = (
+                100 * np.array([scores[str(cap)][key] for cap in budgets])
+                for key in ("estimate", "lo", "hi")
+            )
+            ax.errorbar(
+                budgets,
+                point,
+                yerr=[point - low, high - point],
+                fmt=marker,
+                color=color,
+                markersize=5,
+                capsize=3.5,
+                elinewidth=1.3,
+            )
+            ax.annotate(
+                name,
+                (budgets[-1], point[-1]),
+                xytext=(9, 0),
+                textcoords="offset points",
+                va="center",
+                color=color,
+                weight="bold",
+            )
+        ax.set_xticks(budgets, [f"{cap:,}" for cap in budgets])
+        ax.set_yticks(np.arange(-15, 16, 5))
+        ax.set_xlim(budgets[0] - 1100, budgets[-1] + 3200)
+        ax.margins(y=0.08)
+        ax.set_xlabel("Answer budget (generated tokens)")
+        ax.set_ylabel("Adaptive minus uniform accuracy\n(percentage points)")
+        ax.set_title(title, loc="left", fontsize=12, weight="bold", pad=10)
+        fig.supxlabel(
+            "Training seed 0  ·  144 puzzles  ·  4 responses per puzzle and policy  ·  "
+            "95% paired bootstrap intervals",
+            fontsize=8,
+            color="#43505a",
+        )
+        fig.savefig(bundle / "budget-effects.png", dpi=300)
+        fig.savefig(
+            bundle / "budget-effects.pdf",
+            metadata={"Title": title, "CreationDate": None, "ModDate": None},
+        )
+        plt.close(fig)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=SCRATCH / "figures")
+    p.add_argument("--closeout", type=Path, help="Render the budget comparison in this bundle")
     args = p.parse_args()
+    if args.closeout:
+        budget_effects(args.closeout)
+        return
     args.out.mkdir(parents=True, exist_ok=True)
 
     screens = {}
