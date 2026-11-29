@@ -4,10 +4,12 @@
 
 At the prespecified 16,384-token endpoint, joint logistic selection raised 14B accuracy by 1.91 percentage points and lowered 8B accuracy by 3.30 points relative to uniform training. The 14B minus 8B difference was **+5.21 points** with a paired 95% puzzle-bootstrap interval of **+1.91 to +8.85**. These four seed-0 policies also produced the +8.51-point difference on the original held-out panel. All 144 fresh puzzles have new IDs. The two panels measure generalization across puzzles for the same learned weights. [Historical results](../v2-completed-2026-11-28/README.md) · [Fresh response records and paired intervals](fresh-saved/README.md)
 
-| Model | Uniform correct / 576 | Adaptive correct / 576 | Adaptive minus uniform, points [95% interval] |
-|---|---:|---:|---:|
-| Qwen3-8B | 543 | 524 | −3.30 [−5.90, −0.69] |
-| Qwen3-14B | 559 | 570 | +1.91 [+0.52, +3.47] |
+| Model | Untrained base correct / 576 | Uniform correct / 576 | Adaptive correct / 576 | Adaptive minus uniform, points [95% interval] |
+|---|---:|---:|---:|---:|
+| Qwen3-8B | 504 | 543 | 524 | −3.30 [−5.90, −0.69] |
+| Qwen3-14B | 522 | 559 | 570 | +1.91 [+0.52, +3.47] |
+
+All four trained policies improved on their own base model under the same decoding protocol. At 8B, uniform training gained +6.77 [+3.65, +10.07] points over base and adaptive training gained +3.47 [+0.69, +6.42]. At 14B the corresponding gains were +6.42 [+3.99, +9.20] and +8.33 [+5.56, +11.46].
 
 ![Paired effects on fresh puzzles. Adaptive training improves 14B accuracy and lowers 8B accuracy at every measured answer budget.](fresh-saved/budget-effects.png)
 

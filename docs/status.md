@@ -7,6 +7,14 @@ puzzle-bootstrap interval of +1.91 to +8.85. The four original trained policies
 supplied 2,304 fresh responses. Independent-seed training is underway.
 [Fresh results and response records](../results/v2-transfer-2026-11-28/README.md)
 
+At the first independent-seed 8B uniform milestone, the policy scored 77/96 on
+development responses at 12,288 tokens after sampling 50,028,253 training tokens.
+The seed-11 easy-cell intervention finished 8,032,088 additional training tokens
+from its shared 1.7B checkpoint and scored 147/288 on feedback responses at 16,384
+tokens. Its matched parent measurement and the remaining intervention arms were
+awaiting L40S capacity at 04:00 Eastern on November 29.
+[Registered endpoints and job ledger](../results/v2-transfer-2026-11-28/submissions.json)
+
 **November 28, 2026.** On the 42-cell Mastermind grid, the 24 completed seed-0 training
 runs yielded 96,768 verified final responses. At a 16,384-token answer budget, joint
 logistic selection gained 3.47 percentage points at 14B and lost 5.03 points at 8B
