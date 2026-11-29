@@ -3734,5 +3734,117 @@
       "lo": 0.045138888888888895,
       "hi": 0.1267361111111111
     }
+  },
+  "training_overlap_audit": {
+    "protected_ids": 1248,
+    "distinct_training_ids": 17852,
+    "distinct_ids_sha256": "3e894f946718f3d9089624ad3bba6700c4728b1c89edb0c46dcafb85b8f0bcd9",
+    "overlap": 0,
+    "journals": {
+      "v2-1.7b-additive_lr": {
+        "rows": 10624,
+        "distinct_ids": 1320
+      },
+      "v2-1.7b-factorized": {
+        "rows": 10368,
+        "distinct_ids": 1289
+      },
+      "v2-1.7b-joint": {
+        "rows": 10752,
+        "distinct_ids": 1338
+      },
+      "v2-1.7b-joint-mask": {
+        "rows": 9728,
+        "distinct_ids": 1208
+      },
+      "v2-1.7b-joint_lr": {
+        "rows": 10752,
+        "distinct_ids": 1328
+      },
+      "v2-1.7b-joint_lr-mix50": {
+        "rows": 10496,
+        "distinct_ids": 1298
+      },
+      "v2-1.7b-lr1e4-joint_lr": {
+        "rows": 10112,
+        "distinct_ids": 1258
+      },
+      "v2-1.7b-lr5e5-joint_lr": {
+        "rows": 11136,
+        "distinct_ids": 1385
+      },
+      "v2-1.7b-lr5e5-uniform": {
+        "rows": 11136,
+        "distinct_ids": 1372
+      },
+      "v2-1.7b-scalar": {
+        "rows": 11136,
+        "distinct_ids": 1370
+      },
+      "v2-1.7b-size_lr": {
+        "rows": 10496,
+        "distinct_ids": 1298
+      },
+      "v2-1.7b-static": {
+        "rows": 11392,
+        "distinct_ids": 1414
+      },
+      "v2-1.7b-uniform": {
+        "rows": 10624,
+        "distinct_ids": 1310
+      },
+      "v2-14b-lr5e5-joint_lr": {
+        "rows": 11904,
+        "distinct_ids": 1488
+      },
+      "v2-14b-lr5e5-uniform": {
+        "rows": 18688,
+        "distinct_ids": 2285
+      },
+      "v2-14b-uniform": {
+        "rows": 5120,
+        "distinct_ids": 636
+      },
+      "v2-4b-joint": {
+        "rows": 11136,
+        "distinct_ids": 1391
+      },
+      "v2-4b-joint_lr": {
+        "rows": 10624,
+        "distinct_ids": 1327
+      },
+      "v2-4b-uniform": {
+        "rows": 15360,
+        "distinct_ids": 1887
+      },
+      "v2-8b-joint": {
+        "rows": 10240,
+        "distinct_ids": 1278
+      },
+      "v2-8b-joint_lr": {
+        "rows": 10112,
+        "distinct_ids": 1262
+      },
+      "v2-8b-lr5e5-joint_lr": {
+        "rows": 10240,
+        "distinct_ids": 1279
+      },
+      "v2-8b-lr5e5-uniform": {
+        "rows": 16384,
+        "distinct_ids": 2009
+      },
+      "v2-8b-uniform": {
+        "rows": 14720,
+        "distinct_ids": 1811
+      },
+      "v2-q35-4b-joint_lr": {
+        "rows": 12544,
+        "distinct_ids": 1527
+      },
+      "v2-q35-4b-uniform": {
+        "rows": 14464,
+        "distinct_ids": 1780
+      }
+    }
   }
 }

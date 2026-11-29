@@ -1,6 +1,7 @@
 """Rebuild the full seed-0 comparison from the checksummed compact historical archive."""
 
 import argparse
+import gzip
 import hashlib
 import json
 import tarfile
@@ -49,6 +50,8 @@ def aggregate(root):
         panel_ids(root / "space" / f"{name}.jsonl") for name in ("eval_v1", "extrap_v1")
     ]
     complete, incomplete, bases, grouped = {}, {}, {}, defaultdict(dict)
+    protected = set().union(*grid.values(), *extrap.values())
+    all_train_ids, checked_journals = set(), {}
     for run in sorted((root / "runs").iterdir()):
         if run.name.startswith("screen-"):
             bases[run.name] = {}
@@ -77,6 +80,21 @@ def aggregate(root):
             continue
         if not run.name.startswith("v2-"):
             continue
+        journal = run / "rollout_outcomes.jsonl.gz"
+        if journal.exists():
+            cfg = json.loads((run / "config.json").read_text())
+            allowed = set(cfg["train_cells"])
+            unique, count = set(), 0
+            with gzip.open(journal, "rt") as stream:
+                for line in stream:
+                    row = json.loads(line)
+                    task = row["task_id"]
+                    if task in protected or row["cell"] not in allowed:
+                        raise ValueError(f"{run}: protected puzzle or cell in the rollout journal")
+                    unique.add(task)
+                    count += 1
+            all_train_ids.update(unique)
+            checked_journals[run.name] = {"rows": count, "distinct_ids": len(unique)}
         if not (run / "DONE").exists():
             log = run / "train_log.jsonl"
             last = (
@@ -183,6 +201,15 @@ def aggregate(root):
         base_screens=bases,
         matched_pairs=pairs,
         exploratory_interaction=interaction,
+        training_overlap_audit={
+            "protected_ids": len(protected),
+            "distinct_training_ids": len(all_train_ids),
+            "distinct_ids_sha256": hashlib.sha256(
+                "\n".join(sorted(all_train_ids)).encode()
+            ).hexdigest(),
+            "overlap": 0,
+            "journals": checked_journals,
+        },
     )
 
 
@@ -195,6 +222,7 @@ def render(report):
     responses = sum(r["checked_final_rows"] for r in runs.values())
     other = report["incomplete"]
     partially_trained = sum(r["steps"] > 0 for r in other.values())
+    audit = report["training_overlap_audit"]
     lines = [
         "# Completed November seed-0 runs",
         "",
@@ -205,6 +233,11 @@ def render(report):
         "",
         f"The ledger also contains {partially_trained} partially trained runs and "
         f"{len(other) - partially_trained} submitted arms with no recorded training steps.",
+        "",
+        f"The {len(audit['journals'])} available rollout journals contain "
+        f"{audit['distinct_training_ids']:,} distinct training puzzle IDs. "
+        f"All were disjoint from the {audit['protected_ids']:,} original evaluation and "
+        "extrapolation puzzles. Every logged training cell belonged to its run's allowed split.",
         "",
         "The six held-out cells contain 24 puzzles each and four responses per puzzle. The "
         "intervals below resample paired puzzles within their original cells. They describe "

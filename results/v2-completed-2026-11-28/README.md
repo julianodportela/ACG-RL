@@ -4,6 +4,8 @@ Verified 24 completed training runs and 96,768 final response records against th
 
 The ledger also contains 2 partially trained runs and 9 submitted arms with no recorded training steps.
 
+The 26 available rollout journals contain 17,852 distinct training puzzle IDs. All were disjoint from the 1,248 original evaluation and extrapolation puzzles. Every logged training cell belonged to its run's allowed split.
+
 The six held-out cells contain 24 puzzles each and four responses per puzzle. The intervals below resample paired puzzles within their original cells. They describe evaluation uncertainty conditional on this training seed. Device types and code versions can differ among historical runs.
 
 | Model | Optimizer LR | Uniform correct / 576 | Adaptive correct / 576 | Adaptive minus uniform, points [95% interval] |
