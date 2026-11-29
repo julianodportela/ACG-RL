@@ -242,9 +242,14 @@ if __name__ == "__main__":
     parser.add_argument("--history", type=Path, default=HISTORY)
     parser.add_argument("--runs", type=Path, help="capture completed cells from the full raw runs")
     parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--require-complete", action="store_true", help="exit with status 2 for an incomplete panel"
+    )
     args = parser.parse_args()
     out = args.out or args.study / "fresh-saved"
     result = readout(args.study, args.history, out, args.runs)
     write_atomic(out / "results.json", json.dumps(result, indent=2) + "\n")
     write_atomic(out / "README.md", markdown(result))
     print(f"{len(result['policies'])}/{len(SAVED)} complete fresh panels")
+    if args.require_complete and not result["complete"]:
+        raise SystemExit(2)
