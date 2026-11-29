@@ -25,6 +25,10 @@ The secondary panel contains 240 previously defined puzzles in ten combinations 
 
 The untrained bases scored 746/960 at 8B and 830/960 at 14B on extrapolation. Both trained 8B policies gained over six points relative to base. At 14B the gains over base were +4.79 [+2.29, +7.40] points with uniform training and +9.17 [+6.77, +11.56] with adaptive training. Across both panels the six policies generated 69,019,900 tokens in 9,216 responses. All 9,216 terminal outcomes were verified from their original text. The archive contains the compact scored rows for both panels, model and decoding metadata, source chunk digests and completed H100 job accounting. [Scored results](saved-transfer/results.md) · [Replayable archive](saved-transfer/artifacts.tar.gz) · [Checksums](saved-transfer/inventory.json)
 
+## Independent training seed at the 50M development milestone
+
+On the same 48 development puzzles at 12,288 tokens, 8B uniform produced 77 correct answers in 96 responses after 50,028,253 sampled training tokens. The adaptive arm produced 80/96 after 50,846,492 tokens. The paired difference was +3.125 points [−4.17, +10.42]. The interval spans gains and losses. Both policies continue to the 100M training endpoint and a separate frozen test panel. [Puzzle-level counts, source hashes and paired estimate](feedback-50m.json)
+
 ## Prospective design
 
 The historical seed-0 screen selected the 8B and 14B comparison. We fix the following analyses before generating responses on the new panels. Every uniform and adaptive result enters the report.

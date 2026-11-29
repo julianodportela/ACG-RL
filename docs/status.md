@@ -7,8 +7,11 @@ puzzle-bootstrap interval of +1.91 to +8.85. The four original trained policies
 supplied 2,304 fresh responses. Independent-seed training is underway.
 [Fresh results and response records](../results/v2-transfer-2026-11-28/README.md)
 
-At the first independent-seed 8B uniform milestone, the policy scored 77/96 on
-development responses at 12,288 tokens after sampling 50,028,253 training tokens.
+At the first independent-seed 8B milestone, uniform scored 77/96 on development
+responses and adaptive scored 80/96 at 12,288 tokens. The paired difference was
++3.125 percentage points [−4.17, +10.42] across 48 puzzles.
+[Development measurement](../results/v2-transfer-2026-11-28/feedback-50m.json)
+
 The seed-11 easy-cell intervention finished 8,032,088 additional training tokens
 from its shared 1.7B checkpoint and scored 147/288 on feedback responses at 16,384
 tokens. Its matched parent measurement and the remaining intervention arms were
