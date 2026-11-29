@@ -188,3 +188,44 @@ def test_pending_report_keeps_every_planned_arm(tmp_path):
     assert len(result["evaluations"]) == 17
     assert {row["status"] for row in result["evaluations"].values()} == {"pending"}
     assert not result["contrasts"] and not result["interventions"]
+
+
+def test_direct_group_selector_distinguishes_equal_accuracy_cells():
+    from acg_rl.v2.curricula import make_selector
+
+    cells = [parse_cell(k) for k in ("L2S4NO0", "L2S4NO8")]
+    direct, marginal = [make_selector(a, cells) for a in ("mixed_lr", "joint_lr")]
+    for _ in range(8):
+        outcomes = [
+            (cells[0], [0] * 8),
+            (cells[0], [1] * 8),
+            (cells[1], [0, 1] * 4),
+            (cells[1], [1, 0] * 4),
+        ]
+        direct.update(outcomes)
+        marginal.update(outcomes)
+    assert marginal.estimates() == pytest.approx([0.5, 0.5])
+    lo, hi = direct.estimates()
+    assert lo < 0.15 and hi > 0.85 and direct.probs()[1] > 0.9
+    assert direct.snapshot()["target"] == "mixed_group"
+
+
+def test_direct_followup_shares_running_controls_and_keeps_its_own_endpoint(tmp_path):
+    from v2_transfer_launch import planned_jobs
+    from v2_transfer_results import report
+
+    design = json.loads((PANELS / "design.json").read_text())
+    [direct] = list(planned_jobs("direct", design))
+    control = next(j for j in planned_jobs("replicate", design) if j[0] == "rep-8b-joint_lr")
+    assert direct[1:6] == control[1:6]
+    assert ["joint_lr" if v == "mixed_lr" else v for v in direct[-1]] == control[-1]
+    endpoint = report(PANELS, tmp_path, direct=True)
+    assert set(endpoint["evaluations"]) == {"rep-8b-joint_lr", "rep-8b-uniform", "direct-8b"}
+    assert not endpoint["complete"] and not endpoint["contrasts"]
+
+
+def test_exchangeable_mixed_rate_conditions_on_the_cell_success_total():
+    from v2_mixed_replay import frozen_mixing
+
+    ev = dict(samples=4, caps=[16], scores={16: {"c": {"always-fails": 0, "always-solves": 4}}})
+    assert frozen_mixing(ev, ["c"]) == pytest.approx(dict(observed=0, exchangeable=1 - 2 / 70))

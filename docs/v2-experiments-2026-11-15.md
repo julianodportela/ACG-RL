@@ -48,6 +48,12 @@ For each base model we also ran a screen, which is the full evaluation applied t
 
 ## The curricula
 
+November 28 correction. The score below has the same ordering as the binomial mixed-group
+probability for homogeneous puzzle difficulty. For groups of eight, the exact probability is
+`1 − p⁸ − (1 − p)⁸`. Variation across puzzles within a cell also changes its expected mixed
+rate. The [archived rollout replay](../results/v2-completed-2026-11-28/mixed-groups.md) measures
+this distinction.
+
 All the curricula share one signal. After every step they see the binary rewards of every prompt. They keep success counts that slowly forget old evidence (each step multiplies old counts by 0.97), so they can follow a moving frontier. They score each candidate by its learnability, 4p(1 minus p), where p is the estimated success rate. For binary rewards this is proportional to the chance that a group of samples is mixed, which is exactly the chance that it produces a gradient. The sampling distribution is 90 percent a softmax over scores at temperature 0.15 and 10 percent uniform, so nothing is ever starved completely.
 
 What differs is how each curriculum estimates p.

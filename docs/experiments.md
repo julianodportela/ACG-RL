@@ -127,3 +127,5 @@ of an equal-cost win or a test of the specific joint-interaction mechanism.
 
 Cross-family transfer and existing-dataset selection remain later extensions. Their evaluation
 would need separately frozen per-family data and measures of positive and negative transfer.
+
+The v2 `mixed_lr` option fits one observed mixed-group indicator per training puzzle using the existing logistic attribute interactions. Its [historical forecast evaluation](../results/v2-completed-2026-11-28/mixed-groups.md) and [prospective training comparison](../results/v2-transfer-2026-11-28/mixed-comparison.md) use separate outcomes.

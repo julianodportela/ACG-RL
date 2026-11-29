@@ -73,11 +73,12 @@ def planned_jobs(phase, design):
                 2,
             ],
         )
-    elif phase == "replicate":
-        for size, arm in design["replication_order"]:
-            source = RUNS / f"v2-{size}-lr5e5-{arm}"
+    elif phase in ("replicate", "direct"):
+        arms = design["replication_order"] if phase == "replicate" else [("8b", "mixed_lr")]
+        for size, arm in arms:
+            source = RUNS / f"v2-{size}-lr5e5-uniform"
             yield (
-                f"rep-{size}-{arm}",
+                f"rep-{size}-{arm}" if phase == "replicate" else "direct-8b",
                 "v2_train.py",
                 "gpu_h200",
                 "h200:1",
@@ -170,12 +171,14 @@ def publish_panels():
             raise ValueError(f"Study input differs from the frozen copy: {target}")
 
 
-def collect_after_jobs(design, submit):
+def collect_after_jobs(design, submit, *, direct=False):
     names = {
         PREFIX + job[0]
         for phase in ("saved", "replicate", "blocks")
         for job in planned_jobs(phase, design)
     }
+    if direct:
+        names = {PREFIX + n for n in ("direct-8b", "rep-8b-uniform", "rep-8b-joint_lr")}
     records = [r.split("\t") for r in (SCRATCH / "jobs.tsv").read_text().splitlines()]
     submitted = {row[2]: row[1] for row in records if len(row) > 2 and row[2] in names}
     if names != set(submitted):
@@ -183,7 +186,8 @@ def collect_after_jobs(design, submit):
     ids = sorted(submitted.values())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     code = STUDY / f"analysis-code-{revision[:12]}"
-    dest = STUDY / "analysis"
+    suffix = "-direct" if direct else ""
+    dest = STUDY / ("analysis" + suffix)
     dest.mkdir(exist_ok=True)
     # The scheduler writes accounting only after the GPU jobs terminate.
     accounting = shlex.join(
@@ -210,6 +214,7 @@ def collect_after_jobs(design, submit):
             str(dest),
             "--archive",
             "--require-complete",
+            *(["--direct"] if direct else []),
         ]
     )
     argv = [
@@ -220,17 +225,18 @@ def collect_after_jobs(design, submit):
         "--time=00:30:00",
         "--mem=4G",
         "--cpus-per-task=1",
-        "--job-name=acg2-transfer28-results",
+        f"--job-name=acg2-transfer28-results{suffix}",
         f"--dependency=afterany:{':'.join(ids)}",
         f"--output={dest}/slurm-%j.out",
         "--wrap",
         f"{accounting} > {shlex.quote(str(dest / 'accounting.tsv'))}\n{command}",
     ]
-    ticket = STUDY / "collector.json"
+    ticket = STUDY / f"collector{suffix}.json"
     if ticket.exists():
         print(ticket.read_text())
     elif submit:
-        snapshot_code(code)
+        if not code.exists():
+            snapshot_code(code)
         job = subprocess.check_output(argv, text=True).strip().split(";")[0]
         ticket.write_text(
             json.dumps(dict(id=job, dependencies=submitted, source=revision), indent=2) + "\n"
@@ -242,7 +248,9 @@ def collect_after_jobs(design, submit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=["saved", "replicate", "blocks", "collect"])
+    parser.add_argument(
+        "phase", choices=["saved", "replicate", "blocks", "collect", "direct", "collect-direct"]
+    )
     parser.add_argument("--submit", action="store_true", help="otherwise print the full commands")
     args = parser.parse_args()
     design = json.loads((PANELS / "design.json").read_text())
@@ -252,8 +260,8 @@ def main():
     with (STUDY / "submit.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         publish_panels()
-        if args.phase == "collect":
-            collect_after_jobs(design, args.submit)
+        if args.phase in ("collect", "collect-direct"):
+            collect_after_jobs(design, args.submit, direct=args.phase == "collect-direct")
             return
         for name, script, partition, gpu, wall, source, flags in planned_jobs(args.phase, design):
             name = PREFIX + name

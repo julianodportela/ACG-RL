@@ -10,6 +10,7 @@ differ only in how evidence is pooled and how the sampling distribution is param
   joint       one estimate per full cell (tabular)
   joint_lr    logistic model over attributes with all pairwise interactions (L2-shrunk),
               sharing strength across cells while still representing interactions
+  mixed_lr    same feature model fitted to one mixed-group indicator per training puzzle
   additive_lr the same logistic model with main effects only (no interactions): isolates
               the value of the interaction terms at a fixed estimation method
   size_lr     logistic model on log2 code-space size plus attribute main effects: encodes the
@@ -18,8 +19,9 @@ differ only in how evidence is pooled and how the sampling distribution is param
   static      control: fixed per-cell success rates (e.g. the base model's screen), never
               updated -- knows the initial frontier but cannot track it
 
-Score = learnability 4p(1-p): for binary rewards it is proportional to the chance that a
-group mixes successes and failures (the only groups that carry a GRPO gradient).
+The success-based arms score cells by 4p(1-p). For G independent completions on one puzzle
+with success probability p, the mixed-group probability is 1-p**G-(1-p)**G. Puzzles within
+a cell can have different success probabilities. mixed_lr models the observed group event.
 Sampling distribution = (1 - eps) * softmax(score / tau) + eps * uniform.
 """
 
@@ -325,6 +327,26 @@ class AdditiveLR(JointLR):
     interactions = False
 
 
+class MixedGroupLR(JointLR):
+    """Predict the frequency of mixed rollout groups directly, using one observation per puzzle."""
+
+    name = "mixed_lr"
+
+    def update(self, outcomes):
+        observed = []
+        for config, rewards in outcomes:
+            if len(rewards) < 2:
+                raise ValueError("Mixed-group selection requires at least two samples per puzzle")
+            observed.append((config, [float(0 < sum(rewards) < len(rewards))]))
+        super().update(observed)
+
+    def probs(self):
+        return softmax_mix(self.estimates(), self.temperature, self.exploration)
+
+    def snapshot(self):
+        return dict(super().snapshot(), target="mixed_group")
+
+
 class SizeLR(Selector):
     """Logistic success model on [1, standardized log2 |codes|, one-hot main effects]."""
 
@@ -402,7 +424,17 @@ class Static(Selector):
 
 ARMS = {
     cls.name: cls
-    for cls in (Uniform, Scalar, Factorized, Joint, JointLR, AdditiveLR, SizeLR, Static)
+    for cls in (
+        Uniform,
+        Scalar,
+        Factorized,
+        Joint,
+        JointLR,
+        MixedGroupLR,
+        AdditiveLR,
+        SizeLR,
+        Static,
+    )
 }
 
 

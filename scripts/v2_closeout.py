@@ -260,6 +260,9 @@ def render(report):
         "PYTHONPATH=src python scripts/v2_closeout.py --bundle results/v2-completed-2026-11-28",
         "```",
         "",
+        "The [mixed-group replay](mixed-groups.md) scores online forecasts for the same "
+        "high-learning-rate policies from the archived training groups.",
+        "",
         "Compare the [historical experiment log](../../docs/v2-experiments-2026-11-15.md) and "
         "the [prospective transfer study](../v2-transfer-2026-11-28/README.md).",
     ]

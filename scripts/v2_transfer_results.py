@@ -64,7 +64,33 @@ def record(output, key, run, folder, panel, full_cap, *, cfg_fields=None, expect
     return ev
 
 
-def report(panels, runs):
+def record_replication(out, key, run, test, design, size, arm):
+    return record(
+        out,
+        key,
+        run,
+        run / "eval/final",
+        test,
+        16384,
+        cfg_fields=dict(
+            arm=arm,
+            model=f"Qwen/Qwen3-{size.upper()}",
+            lr=5e-5,
+            seed=design["replication_seed"],
+            token_budget=100_000_000,
+        ),
+        expected_hash=design["protected"]["transfer"],
+    )
+
+
+def scores_by_panel(ev, subsets):
+    return {
+        name: {str(c): describe(ev, cells, c) for c in ev["caps"]}
+        for name, cells in subsets.items()
+    }
+
+
+def report(panels, runs, *, direct=False):
     design = json.loads((panels / "design.json").read_text())
     for name, digest in design["protected"].items():
         if sha(panels / f"{name}.jsonl") != digest:
@@ -72,6 +98,24 @@ def report(panels, runs):
     test, feedback = [panel_ids(panels / f"{name}.jsonl") for name in ("transfer", "feedback")]
     subsets = {"fresh": design["fresh_cells"], "extrapolation": design["extrap_cells"]}
     out = {"evaluations": {}, "contrasts": {}, "interventions": {}, "block_contrasts": {}}
+    if direct:
+        policies = {}
+        for arm in ("mixed_lr", "joint_lr", "uniform"):
+            key = "direct-8b" if arm == "mixed_lr" else f"rep-8b-{arm}"
+            ev = record_replication(out, key, runs / (PREFIX + key), test, design, "8b", arm)
+            if ev:
+                policies[arm] = ev
+                out["evaluations"][key]["panels"] = scores_by_panel(ev, subsets)
+        for reference in ("joint_lr", "uniform"):
+            if "mixed_lr" in policies and reference in policies:
+                terms = [(1, policies["mixed_lr"]), (-1, policies[reference])]
+                out["contrasts"][f"mixed_lr minus {reference}"] = {
+                    n: {str(c): contrast(terms, cells, c) for c in policies[reference]["caps"]}
+                    for n, cells in subsets.items()
+                }
+        out["complete"] = len(policies) == 3
+        out["study"] = "mixed-group follow-up"
+        return out
     for phase in ("saved", "rep"):
         policies = {}
         cap = 24576 if phase == "saved" else 16384
@@ -94,28 +138,10 @@ def report(panels, runs):
                     )
                 else:
                     run = runs / f"{prefix}-{arm}"
-                    ev = record(
-                        out,
-                        key,
-                        run,
-                        run / "eval/final",
-                        test,
-                        cap,
-                        cfg_fields=dict(
-                            arm=arm,
-                            model=f"Qwen/Qwen3-{size.upper()}",
-                            lr=5e-5,
-                            seed=design["replication_seed"],
-                            token_budget=100_000_000,
-                        ),
-                        expected_hash=design["protected"]["transfer"],
-                    )
+                    ev = record_replication(out, key, run, test, design, size, arm)
                 if ev:
                     policies[size, arm] = ev
-                    out["evaluations"][key]["panels"] = {
-                        name: {str(c): describe(ev, cells, c) for c in ev["caps"]}
-                        for name, cells in subsets.items()
-                    }
+                    out["evaluations"][key]["panels"] = scores_by_panel(ev, subsets)
             if (size, "uniform") in policies and (size, "joint_lr") in policies:
                 terms = [(1, policies[size, "joint_lr"]), (-1, policies[size, "uniform"])]
                 out["contrasts"][f"{phase}-{size}"] = {
@@ -232,6 +258,8 @@ def markdown(data):
     for key, panels in data["contrasts"].items():
         for name, values in panels.items():
             lines.append(f"- {key}, {name} {display_ci(values['16384'])}")
+    if data.get("study") == "mixed-group follow-up":
+        return "\n".join(lines) + "\n"
     lines += [
         "",
         "## Checkpoint interventions",
@@ -335,8 +363,9 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--archive", action="store_true", help="pack replayable compact evidence")
+    parser.add_argument("--direct", action="store_true", help="report the 8B mixed-group follow-up")
     args = parser.parse_args()
-    data = report(args.panels, args.runs)
+    data = report(args.panels, args.runs, direct=args.direct)
     args.out.mkdir(parents=True, exist_ok=True)
     add_accounting(data, args.out / "accounting.tsv")
     write_atomic(args.out / "results.json", json.dumps(data, indent=2) + "\n")
