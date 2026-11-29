@@ -3735,6 +3735,23 @@
       "hi": 0.1267361111111111
     }
   },
+  "exploratory_failure_contributions": {
+    "capped": {
+      "estimate": 0.08333333333333333,
+      "lo": 0.052083333333333336,
+      "hi": 0.11805555555555554
+    },
+    "wrong": {
+      "estimate": 0.0017361111111111108,
+      "lo": -0.01909722222222222,
+      "hi": 0.022569444444444444
+    },
+    "invalid": {
+      "estimate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+    }
+  },
   "training_overlap_audit": {
     "protected_ids": 1248,
     "distinct_training_ids": 17852,

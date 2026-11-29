@@ -132,7 +132,7 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
 
     panel = {"a": {"p1", "p2"}, "b": {"p3"}}
 
-    def make(name, successes):
+    def make(name, successes, capped=()):
         folder = tmp_path / name
         folder.mkdir()
         rows = []
@@ -140,7 +140,8 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
             for puzzle in puzzles:
                 for sample in range(2):
                     ok = puzzle in successes
-                    kind = "correct" if ok else "wrong"
+                    failure = "capped" if puzzle in capped else "wrong"
+                    kind = "correct" if ok else failure
                     rows.append(
                         dict(
                             cell=cell,
@@ -148,8 +149,8 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
                             sample=sample,
                             outcome=kind,
                             correct=ok,
-                            n_tokens=3,
-                            capped=False,
+                            n_tokens=8 if puzzle in capped else 3,
+                            capped=puzzle in capped,
                             correct_at_cap={"4": ok},
                             outcome_at_cap={"4": kind},
                         )
@@ -169,6 +170,17 @@ def test_complete_evidence_and_paired_interaction(tmp_path):
         estimate=0.0, lo=0.0, hi=0.0
     )
     assert contrast([(1, high), (-1, low)], panel, 8)["estimate"] == 0.5
+    _, _, some_capped = make("some_capped", {"p3"}, capped={"p1"})
+    fewer_failures = [(1, low), (-1, some_capped)]
+    components = {
+        k: contrast(fewer_failures, panel, 8, terminal_outcome=k)
+        for k in ("capped", "wrong", "invalid")
+    }
+    assert components["capped"] == dict(estimate=-0.25, lo=-0.5, hi=0)
+    assert components["wrong"] == dict(estimate=0.75, lo=0.5, hi=1)
+    assert sum(x["estimate"] for x in components.values()) == 0.5
+    with pytest.raises(ValueError, match="full generation budget"):
+        contrast(fewer_failures, panel, 4, terminal_outcome="capped")
     with gzip.open(a / "rows.jsonl.gz", "at") as f:
         f.write(json.dumps(rows[0]) + "\n")
     with pytest.raises(ValueError, match="duplicate"):

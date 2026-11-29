@@ -4,6 +4,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import tarfile
 import tempfile
 from collections import defaultdict
@@ -187,7 +188,7 @@ def aggregate(root):
                     },
                 )
             )
-    interaction = {}
+    interaction, failure_contributions = {}, {}
     if len(cross_size) == 2:
         j14, u14, cells = cross_size["Qwen/Qwen3-14B"]
         j8, u8, other_cells = cross_size["Qwen/Qwen3-8B"]
@@ -195,12 +196,25 @@ def aggregate(root):
             raise ValueError("Different cross-size panel")
         terms = [(1, j14), (-1, u14), (-1, j8), (1, u8)]
         interaction = {str(c): contrast(terms, cells, c) for c in j14["caps"]}
+        # Correctness is the complement of the three mutually exclusive failure outcomes.
+        fewer_failures = [(-weight, ev) for weight, ev in terms]
+        failure_contributions = {
+            kind: contrast(fewer_failures, cells, HOLDOUT_CAP, terminal_outcome=kind)
+            for kind in ("capped", "wrong", "invalid")
+        }
+        if not math.isclose(
+            sum(v["estimate"] for v in failure_contributions.values()),
+            interaction[str(HOLDOUT_CAP)]["estimate"],
+            abs_tol=1e-12,
+        ):
+            raise ValueError("Terminal outcomes do not partition the model-size interaction")
     return dict(
         completed=complete,
         incomplete=incomplete,
         base_screens=bases,
         matched_pairs=pairs,
         exploratory_interaction=interaction,
+        exploratory_failure_contributions=failure_contributions,
         training_overlap_audit={
             "protected_ids": len(protected),
             "distinct_training_ids": len(all_train_ids),
@@ -271,6 +285,43 @@ def render(report):
         "percentile intervals from 4,000 paired bootstrap draws across the 144 puzzles, "
         "stratified by held-out cell. Each puzzle has four responses per policy. "
         "[Vector figure](budget-effects.pdf) · [Numerical estimates and intervals](report.json)",
+        "",
+        "### Which outcomes account for the size difference?",
+        "",
+        "At the full 16,384-token cap, each sampled response has one terminal outcome. "
+        "The table covers the four policies in the size comparison, with 576 attempts per row.",
+        "",
+        "| Model | Training policy | Correct | Parseable wrong | Capped without a parseable "
+        "answer | Invalid | Mean generated tokens |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    raw = {}
+    for size in ("8B", "14B"):
+        pair = next(p for p in pairs if p["model"] == f"Qwen/Qwen3-{size}" and p["lr"] == 5e-5)
+        for arm, label in (("uniform", "Uniform"), ("joint", "Joint logistic")):
+            scores = runs[pair[arm]]["scores"][str(HOLDOUT_CAP)]
+            kinds = raw[size, arm] = scores["outcomes"]
+            lines.append(
+                f"| {size} | {label} | {kinds['correct']} | {kinds['wrong']} | {kinds['capped']} "
+                f"| {kinds['invalid']} | {scores['mean_completion_tokens']:,.0f} |"
+            )
+    raw_interaction = {
+        k: raw["14B", "joint"][k]
+        - raw["14B", "uniform"][k]
+        - raw["8B", "joint"][k]
+        + raw["8B", "uniform"][k]
+        for k in raw["8B", "uniform"]
+    }
+    loss = report["exploratory_failure_contributions"]
+    lines += [
+        "",
+        f"Of the {raw_interaction['correct']} net correct responses in the 14B minus 8B "
+        f"interaction, {-raw_interaction['capped']} are accounted for by the difference in "
+        "capped outcomes. The contribution from fewer capped outcomes was "
+        f"{ci(loss['capped'])} percentage points and the contribution from fewer parseable "
+        f"wrong answers was {ci(loss['wrong'])}. These are arithmetic contributions to the "
+        "observed accuracy difference. Whether more generation time recovers the capped "
+        "answers is a separate question tested at 24,576 tokens on the fresh panel.",
         "",
         "## All completed arms",
         "",

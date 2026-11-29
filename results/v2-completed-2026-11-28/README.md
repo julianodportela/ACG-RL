@@ -24,6 +24,19 @@ The exploratory 14B minus 8B difference in the adaptive effect was +21.35 [+15.9
 
 Each point compares joint logistic selection with uniform sampling at the same optimizer learning rate (5e-5) and training seed (0). Bars show pointwise 95% percentile intervals from 4,000 paired bootstrap draws across the 144 puzzles, stratified by held-out cell. Each puzzle has four responses per policy. [Vector figure](budget-effects.pdf) · [Numerical estimates and intervals](report.json)
 
+### Which outcomes account for the size difference?
+
+At the full 16,384-token cap, each sampled response has one terminal outcome. The table covers the four policies in the size comparison, with 576 attempts per row.
+
+| Model | Training policy | Correct | Parseable wrong | Capped without a parseable answer | Invalid | Mean generated tokens |
+|---|---|---:|---:|---:|---:|---:|
+| 8B | Uniform | 544 | 15 | 17 | 0 | 5,286 |
+| 8B | Joint logistic | 515 | 11 | 50 | 0 | 6,498 |
+| 14B | Uniform | 551 | 6 | 19 | 0 | 5,250 |
+| 14B | Joint logistic | 571 | 1 | 4 | 0 | 4,064 |
+
+Of the 49 net correct responses in the 14B minus 8B interaction, 48 are accounted for by the difference in capped outcomes. The contribution from fewer capped outcomes was +8.33 [+5.21, +11.81] percentage points and the contribution from fewer parseable wrong answers was +0.17 [-1.91, +2.26]. These are arithmetic contributions to the observed accuracy difference. Whether more generation time recovers the capped answers is a separate question tested at 24,576 tokens on the fresh panel.
+
 ## All completed arms
 
 | Run | Sampled M tokens | Optimizer updates | Mixed groups | Held-out correct at 8k / 12k / 16k | Generation + optimization hours |

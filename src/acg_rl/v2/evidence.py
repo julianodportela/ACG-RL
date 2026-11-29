@@ -33,6 +33,7 @@ def evaluation(folder, panel, samples, full_cap):
     seen = set()
     scores = {cap: {cell: Counter() for cell in panel} for cap in caps}
     categories = {cap: {cell: Counter() for cell in panel} for cap in caps}
+    terminal = {kind: {cell: Counter() for cell in panel} for kind in KINDS}
     lengths, hit_limit = Counter(), Counter()
     for chunk in chunks:
         with gzip.open(chunk, "rt") as stream:
@@ -46,6 +47,7 @@ def evaluation(folder, panel, samples, full_cap):
                 n, correct, kind = r["n_tokens"], r["correct"], r["outcome"]
                 if not 0 <= n <= full_cap or kind not in KINDS or (kind == "correct") != correct:
                     raise ValueError(f"{folder}: inconsistent terminal score {key}")
+                terminal[kind][cell][task] += 1
                 lengths[cell] += n
                 hit_limit[cell] += bool(r["capped"])
                 for cap in caps:
@@ -81,6 +83,7 @@ def evaluation(folder, panel, samples, full_cap):
     return dict(
         scores=scores,
         outcomes=categories,
+        terminal=terminal,
         lengths=lengths,
         hit_limit=hit_limit,
         samples=samples,
@@ -108,20 +111,25 @@ def describe(ev, cells, cap):
     )
 
 
-def contrast(terms, cells, cap, *, reps=4000):
+def contrast(terms, cells, cap, *, reps=4000, terminal_outcome=None):
     """A weighted contrast, using the same resampled puzzles for every policy and seed block."""
     import numpy as np
 
     rng = np.random.default_rng(0)
     boot, point = np.zeros(reps), 0.0
     ref = terms[0][1]
+    if terminal_outcome is not None and any(cap != ev["caps"][-1] for _, ev in terms):
+        raise ValueError("Terminal outcomes require the full generation budget")
     for c in sorted(cells):
         ids = sorted(ref["panel"][c])
         d = np.zeros(len(ids))
         for weight, ev in terms:
             if ev["panel"][c] != ref["panel"][c] or ev["samples"] != ref["samples"]:
                 raise ValueError(f"Unpaired samples in {c}")
-            d += weight * np.array([ev["scores"][cap][c][i] / ev["samples"] for i in ids])
+            scores = (
+                ev["scores"][cap] if terminal_outcome is None else ev["terminal"][terminal_outcome]
+            )
+            d += weight * np.array([scores[c][i] / ev["samples"] for i in ids])
         point += d.mean()
         boot += d[rng.integers(0, len(d), size=(reps, len(d)))].mean(axis=1)
     lo, hi = np.percentile(boot / len(cells), [2.5, 97.5])
