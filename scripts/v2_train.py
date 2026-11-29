@@ -8,12 +8,14 @@ Stops at --token-budget sampled completion tokens (equal-compute comparisons) or
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import pickle
 import platform
 import random
 import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,6 +27,17 @@ def parse():
     p.add_argument("--arm", required=True)
     p.add_argument("--eval-set", type=Path, required=True)
     p.add_argument("--ood-cells", nargs="*", default=[])
+    p.add_argument(
+        "--cells", nargs="+", help="restrict sampling to a subset of legal training cells"
+    )
+    p.add_argument("--final-set", type=Path, help="separate, globally excluded final puzzles")
+    p.add_argument("--feedback-set", type=Path, help="separate development puzzles for milestones")
+    p.add_argument("--exclude-set", type=Path, action="append", default=[])
+    p.add_argument("--init-run", type=Path, help="fork a completed adapter and its optimizer")
+    p.add_argument("--init-manifest", type=Path, help="frozen checkpoint hashes for a fork")
+    p.add_argument(
+        "--finish-group", action="store_true", help="stop after the last full rollout group"
+    )
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--max-steps", type=int, default=400)
@@ -53,6 +66,7 @@ def parse():
     p.add_argument("--vllm-mem", type=float, default=0.45)
     p.add_argument("--max-num-seqs", type=int, default=256)
     p.add_argument("--eval-every", type=int, default=40)
+    p.add_argument("--eval-token-interval", type=int, default=0)
     p.add_argument("--eval-puzzles", type=int, default=8)
     p.add_argument("--eval-samples", type=int, default=2)
     p.add_argument("--final-eval-puzzles", type=int, default=24)
@@ -78,6 +92,83 @@ def log_line(path, record):
         stream.write(json.dumps(record) + "\n")
 
 
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def trial_inputs(args):
+    from acg_rl.v2.space import load_eval_set, parse_cell
+
+    grid = load_eval_set(args.eval_set)
+    if set(args.ood_cells) - set(grid):
+        raise ValueError("Unknown held-out cell in training grid")
+    available = set(grid) - set(args.ood_cells)
+    names = set(args.cells) if args.cells is not None else available
+    if not names or names - available:
+        raise ValueError("Selected a held-out or unknown training cell")
+    panels = {
+        p: load_eval_set(p) for p in {args.final_set, args.feedback_set, *args.exclude_set} if p
+    }
+    excluded = {t.id for tasks in grid.values() for t in tasks}
+    for panel in panels.values():
+        panel_ids = [t.id for tasks in panel.values() for t in tasks]
+        if len(set(panel_ids)) != len(panel_ids) or excluded.intersection(panel_ids):
+            raise ValueError("Protected panels share a puzzle ID")
+        excluded.update(panel_ids)
+    if args.final_set and args.feedback_set == args.final_set:
+        raise ValueError("Feedback and final sets must be disjoint")
+    if args.eval_token_interval and not args.feedback_set:
+        raise ValueError("Token milestones need a distinct feedback set")
+    hashes = {str(p): digest(p) for p in [args.eval_set, *panels]}
+    return (
+        [parse_cell(n) for n in sorted(names)],
+        excluded,
+        panels.get(args.final_set, grid),
+        panels.get(args.feedback_set, grid),
+        hashes,
+    )
+
+
+def fork_source(args):
+    if not args.init_run and not args.init_manifest:
+        return None
+    if not args.init_run or not args.init_manifest:
+        raise ValueError("A checkpoint fork needs both source and identity manifest")
+    parent = args.init_run
+    ancestry = json.loads(args.init_manifest.read_text())["ancestry"]
+    cfg = json.loads((parent / "config.json").read_text())
+    if ancestry["run"] != parent.name or any(
+        getattr(args, k) != cfg[k] for k in ("model", "revision", "lora_r", "lora_alpha", "lr")
+    ):
+        raise ValueError("Incompatible starting checkpoint")
+    ckpt = parent / "ckpt"
+    files = {
+        "checkpoint": ckpt / "adapter/adapter_model.safetensors",
+        "optimizer": ckpt / "optimizer.pt",
+        "state": ckpt / "state.json",
+        "final": parent / "final_adapter/adapter_model.safetensors",
+    }
+    if any(digest(path) != ancestry[k] for k, path in files.items()):
+        raise ValueError("Parent checkpoint content differs from the frozen design")
+    if json.loads((parent / "DONE").read_text()) != json.loads(files["state"].read_text()):
+        raise ValueError("Fork requires the completed parent checkpoint")
+    return ckpt
+
+
+def bounded_batch(prompts, remaining, max_group_tokens, draw):
+    """One optimizer batch, stopping on the first complete group that reaches the token target."""
+    made = []
+    while len(made) < prompts and remaining > 0:
+        count = min(prompts - len(made), max(1, remaining // max_group_tokens))
+        batch = draw(count, len(made))
+        if len(batch) != count:
+            raise ValueError("Incomplete prompt batch")
+        made.extend(batch)
+        remaining -= sum(len(ids) for _, _, item in batch for ids, _, _ in item["completions"])
+    return made
+
+
 def main():
     args = parse()
     from acg_rl.v2.engine import TimeBudget, slurm_deadline, use_local_compile_caches
@@ -96,19 +187,16 @@ def main():
         print(f"{out} is already DONE", flush=True)
         return
     ckpt = out / "ckpt"
-    tmp_root = Path(os.environ.get("TMPDIR", "/tmp")) / "adapters"
-    tmp_root.mkdir(parents=True, exist_ok=True)
+    previous = out / "ckpt.previous"
+    if not ckpt.exists() and previous.exists():
+        previous.rename(ckpt)
+    tmp_root = Path(tempfile.mkdtemp(prefix="adapters-", dir=os.environ.get("TMPDIR", "/tmp")))
 
     from acg_rl.v2.curricula import make_selector
-    from acg_rl.v2.space import TaskStream, cell_name, load_eval_set, parse_cell
+    from acg_rl.v2.space import TaskStream, cell_name, seed_of
 
-    eval_set = load_eval_set(args.eval_set)
-    all_cells = [parse_cell(n) for n in sorted(eval_set)]
-    unknown = set(args.ood_cells) - set(eval_set)
-    if unknown:
-        raise SystemExit(f"Unknown OOD cells: {sorted(unknown)}")
-    train_cells = [c for c in all_cells if cell_name(c) not in set(args.ood_cells)]
-    exclude = {t.id for tasks in eval_set.values() for t in tasks}
+    train_cells, exclude, final_set, feedback_set, panel_hashes = trial_inputs(args)
+    parent_ckpt = fork_source(args)
     stream = TaskStream(exclude, seed=args.seed + 7919)
     extra = {}
     if args.arm == "static":
@@ -166,12 +254,25 @@ def main():
     params = [p for p in policy.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=args.lr, betas=(0.9, 0.99), eps=1e-8, weight_decay=0.0)
 
-    if (ckpt / "state.json").exists():
-        state = json.loads((ckpt / "state.json").read_text())
+    resuming = (ckpt / "state.json").exists()
+    source = ckpt if resuming else parent_ckpt
+    if source:
         set_peft_model_state_dict(
-            policy, load_file(str(ckpt / "adapter" / "adapter_model.safetensors"))
+            policy, load_file(str(source / "adapter" / "adapter_model.safetensors"))
         )
-        optimizer.load_state_dict(torch.load(ckpt / "optimizer.pt", map_location="cuda"))
+        optimizer.load_state_dict(torch.load(source / "optimizer.pt", map_location="cpu"))
+    if resuming:
+        state = json.loads((ckpt / "state.json").read_text())
+        cfg = json.loads((out / "config.json").read_text())
+        if "panel_hashes" in cfg and (
+            cfg["panel_hashes"] != panel_hashes
+            or any(
+                cfg[k] != v
+                for k, v in json.loads(json.dumps(vars(args), default=str)).items()
+                if k != "max_seconds"
+            )
+        ):
+            raise ValueError("Run configuration or protected puzzles changed on resume")
         with (ckpt / "curriculum.pkl").open("rb") as handle:
             saved = pickle.load(handle)
         selector.__dict__.update(saved["selector"])
@@ -180,7 +281,16 @@ def main():
         torch.set_rng_state(saved["torch_rng"])
         # Drop log lines past the checkpoint (those steps are re-run).
         log = out / "train_log.jsonl"
-        if log.exists():
+        if "log_offsets" in state:
+            for name, end in state["log_offsets"].items():
+                path = out / name
+                if not path.exists() and end == 0:
+                    continue
+                if path.stat().st_size < end:
+                    raise ValueError(f"{path} ends before checkpoint")
+                with path.open("r+b") as fh:
+                    fh.truncate(end)
+        elif log.exists():
             kept = [
                 line
                 for line in log.read_text().splitlines()
@@ -196,6 +306,7 @@ def main():
                     eval_set=str(args.eval_set),
                     out=str(out),
                     train_cells=[cell_name(c) for c in train_cells],
+                    panel_hashes=panel_hashes,
                     host=platform.node(),
                     job=os.environ.get("SLURM_JOB_ID"),
                     torch=torch.__version__,
@@ -231,14 +342,30 @@ def main():
                 ),
                 handle,
             )
+        state["log_offsets"] = {
+            n: (out / n).stat().st_size if (out / n).exists() else 0
+            for n in ("train_log.jsonl", "rollouts.jsonl.gz")
+        }
         (stage / "state.json").write_text(json.dumps(state))
-        shutil.rmtree(ckpt, ignore_errors=True)
+        shutil.rmtree(previous, ignore_errors=True)
+        if ckpt.exists():
+            os.replace(ckpt, previous)
         os.replace(stage, ckpt)
+        shutil.rmtree(previous, ignore_errors=True)
 
     def run_eval(
-        label, puzzles, samples, cap, lora, save_text, prefix_caps=(), chunk_cells=None, until=None
+        panel,
+        label,
+        puzzles,
+        samples,
+        cap,
+        lora,
+        save_text,
+        prefix_caps=(),
+        chunk_cells=None,
+        until=None,
     ):
-        subset = {name: tasks[:puzzles] for name, tasks in eval_set.items()}
+        subset = {name: tasks[:puzzles] for name, tasks in panel.items()}
         t0 = time.monotonic()
         summary = evaluate(
             llm,
@@ -263,8 +390,12 @@ def main():
         cells = summary["cells"]
         result = dict(
             macro_all=summary["macro_acc"],
-            macro_train=sum(cells[n]["acc"] for n in cells if n in train_names)
-            / max(1, len(train_names & set(cells))),
+            macro_train=(
+                sum(cells[n]["acc"] for n in cells if n in train_names)
+                / len(train_names & set(cells))
+            )
+            if train_names & set(cells)
+            else None,
             macro_ood=(
                 sum(cells[n]["acc"] for n in cells if n not in train_names)
                 / max(1, len(set(cells) - train_names))
@@ -273,14 +404,15 @@ def main():
             else None,
             capped=sum(c["capped"] for c in cells.values()) / len(cells),
             tokens=summary["completion_tokens"],
+            training_tokens=state["tokens"],
             seconds=time.monotonic() - t0,
         )
         state["evals"][label] = result
         print(f"EVAL {label}: {json.dumps(result)}", flush=True)
         return result
 
-    lora = save_adapter(state["step"]) if state["step"] > 0 else None
-    train_params = sampling_params(
+    lora = save_adapter(state["step"]) if state["step"] > 0 or parent_ckpt else None
+    settings = dict(
         n=args.group,
         max_tokens=args.cap,
         temperature=args.train_temperature,
@@ -288,6 +420,9 @@ def main():
         top_k=0,  # vLLM: 0 disables top-k
         stop_token_ids=stops,
     )
+    train_params = sampling_params(**settings)
+    if args.final_set and not resuming:
+        save_ckpt()  # also gives a preempted first update a clean log boundary
     log_path = out / "train_log.jsonl"
     print(
         f"ready in {time.monotonic() - started:.0f}s; arm={args.arm} cells={len(train_cells)}",
@@ -296,6 +431,26 @@ def main():
 
     step_seconds, eval_seconds = [], 900.0
     while state["step"] < args.max_steps and state["tokens"] < args.token_budget:
+        if args.eval_token_interval:
+            milestone = state["tokens"] // args.eval_token_interval * args.eval_token_interval
+            label = f"tokens_{milestone}"
+            if milestone and label not in state["evals"]:
+                save_ckpt()
+                try:
+                    run_eval(
+                        feedback_set,
+                        label,
+                        args.eval_puzzles,
+                        args.eval_samples,
+                        args.cap,
+                        lora,
+                        False,
+                        chunk_cells=2,
+                        until=deadline,
+                    )
+                except TimeBudget:
+                    raise SystemExit(3) from None
+                save_ckpt()
         reserve = 1.5 * max(step_seconds[-5:], default=900.0) + 120
         if args.eval_every and (state["step"] + 1) % args.eval_every == 0:
             reserve += eval_seconds
@@ -305,17 +460,39 @@ def main():
             raise SystemExit(3)
         step = state["step"] + 1
         t0 = time.monotonic()
-        cells = selector.sample(args.prompts_per_step)
-        tasks = [stream.next(c) for c in cells]
-        prompts = [render(t, tokenizer) for t in tasks]
-        generated = generate(llm, prompts, train_params, lora)
+
+        def draw(count, offset, update=step, adapter=lora):
+            tasks = [stream.next(c) for c in selector.sample(count)]
+            prompts = [render(t, tokenizer) for t in tasks]
+            params = train_params
+            if args.final_set:
+                params = [
+                    sampling_params(
+                        **settings, seed=seed_of(args.seed, update, offset + i) % (2**31 - 1)
+                    )
+                    for i in range(count)
+                ]
+            return list(zip(tasks, prompts, generate(llm, prompts, params, adapter), strict=True))
+
+        batch = (
+            bounded_batch(
+                args.prompts_per_step,
+                args.token_budget - state["tokens"],
+                args.cap * args.group,
+                draw,
+            )
+            if args.finish_group
+            else draw(args.prompts_per_step, 0)
+        )
         t_gen = time.monotonic() - t0
 
         outcomes, items, records = [], [], []
         step_tokens = step_prompt_tokens = 0
         informative = 0
         kinds = {"correct": 0, "wrong": 0, "capped": 0, "invalid": 0}
-        for task, item, prompt in zip(tasks, generated, prompts, strict=True):
+        for task, prompt, item in batch:
+            if len(item["completions"]) != args.group:
+                raise ValueError("Incomplete rollout group")
             rewards, scored = [], []
             prefix = assistant_prefix(prompt)
             for sample, (token_ids, text, finished) in enumerate(item["completions"]):
@@ -371,7 +548,7 @@ def main():
                 stream_out.write(json.dumps(record) + "\n")
         n = sum(kinds.values())
         sampled = {}
-        for task in tasks:
+        for task, _, _ in batch:
             name = cell_name(task.config)
             sampled[name] = sampled.get(name, 0) + 1
         log_line(
@@ -398,7 +575,7 @@ def main():
         )
         print(
             f"step {step} tok={state['tokens'] / 1e6:.2f}M reward={kinds['correct'] / n:.3f} "
-            f"capped={kinds['capped'] / n:.3f} inf={informative}/{len(tasks)} "
+            f"capped={kinds['capped'] / n:.3f} inf={informative}/{len(batch)} "
             f"len={step_tokens / n:.0f} gen={t_gen:.0f}s train={t_train:.0f}s "
             f"loss={stats['loss']:.4f} gn={stats['grad_norm']:.3f}",
             flush=True,
@@ -406,7 +583,13 @@ def main():
         step_seconds.append(time.monotonic() - t0)
         if args.eval_every and step % args.eval_every == 0:
             result = run_eval(
-                f"step_{step:05d}", args.eval_puzzles, args.eval_samples, args.cap, lora, False
+                feedback_set,
+                f"step_{step:05d}",
+                args.eval_puzzles,
+                args.eval_samples,
+                args.cap,
+                lora,
+                False,
             )
             eval_seconds = result["seconds"]
         if step % args.ckpt_every == 0:
@@ -415,9 +598,13 @@ def main():
     save_ckpt()
     final = out / "final_adapter"
     if not final.exists():
-        policy.save_pretrained(str(final))
+        stage = out / "final_adapter.tmp"
+        shutil.rmtree(stage, ignore_errors=True)
+        policy.save_pretrained(str(stage))
+        stage.rename(final)
     try:
         run_eval(
+            final_set,
             "final",
             args.final_eval_puzzles,
             args.final_eval_samples,
@@ -432,7 +619,9 @@ def main():
         print(f"time budget reached in final eval ({stop}); requeue resumes it", flush=True)
         raise SystemExit(3) from None
     save_ckpt()
-    (out / "DONE").write_text(json.dumps(state, indent=2))
+    done = out / "DONE.tmp"
+    done.write_text(json.dumps(state, indent=2))
+    done.replace(out / "DONE")
     print(f"DONE {json.dumps(state['evals'].get('final'))}", flush=True)
 
 
