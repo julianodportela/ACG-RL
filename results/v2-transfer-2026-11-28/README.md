@@ -13,7 +13,7 @@ The historical seed-0 screen selected the 8B and 14B comparison. We fix the foll
 
 The frozen panels, exact parent hashes, training cell assignments, and job order are in [the design manifest](panels/design.json). The historical seed-0 evidence is a separate analysis. The design and statistical workflow used the experimental-design and statistical-analysis procedures in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
 
-The [fresh-panel readout](fresh-saved/README.md) reports a saved policy as soon as all 576 primary-panel responses are available. It includes each scored row and the eventual answer for responses that reached 16,384 tokens without a parseable answer.
+The [fresh-panel readout](fresh-saved/README.md) reports a saved policy as soon as all 576 primary-panel responses are available. It includes each scored row and the eventual answer for responses that reached 16,384 tokens without a parseable answer. When both H100 jobs finish, an unattended CPU job verifies the four-policy result and writes it to `runs/transfer-20261128/fresh-saved/` on the shared project filesystem.
 
 ## Running on Bouchet
 
