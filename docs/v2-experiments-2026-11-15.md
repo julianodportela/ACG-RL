@@ -1,5 +1,8 @@
 # ACG-RL v2 experiment log, November 15, 2026
 
+The [November 28 closeout](../results/v2-completed-2026-11-28/README.md) reconstructs all
+24 completed historical runs, including results that were pending when this log was written.
+
 This is a running record of the v2 experiments. It covers why we rebuilt the pipeline, exactly what we ran on the Bouchet cluster, what we have learned so far, and what is still in flight. We first wrote it in the afternoon and updated it in the evening, once the final evaluations of the main Qwen3-1.7B comparison came in. Some runs are still training, so a few sections still say "pending" and we will keep updating them as results land. Every number below comes from files in the [v2 results bundle](../results/v2-2026-11-15/README.md), and every figure is in that bundle's `figures` folder.
 
 All results here are single training runs. The confidence intervals come from a paired bootstrap over evaluation puzzles, so they describe evaluation noise. They do not tell us how much a result would move if we retrained with a different seed. Please keep that in mind when reading the comparisons.
@@ -249,6 +252,10 @@ The curricula put 55 to 68 percent of their samples on the middle cells, as desi
 This is what motivated the queued joint_lr run with 50 percent uniform mixing. If coverage is what matters, that run should keep most of the efficiency of the curriculum and match uniform's generalization.
 
 ### 7. Not penalizing truncation backfires at this budget
+
+November 28 correction. The final masked tabular joint run scored 187/576 on the six held-out
+cells. The unmasked tabular joint run scored 271/576, a gap of 14.58 percentage points.
+The 20.31-point gap uses uniform sampling (304/576) as the reference.
 
 The joint run with overlong masking is a clean ablation. Masking means a completion that runs out of tokens still counts toward the group baseline but gets no gradient of its own, so the model is never pushed away from rambling. Its capped fraction went from about 0.30 at step 20 to 0.70 at step 40 and was still 0.73 at step 60, while the unmasked arms sat between 0.35 and 0.45. Its step 40 evaluation was the worst of any arm (0.396 on training cells, no gain over base). Its final evaluation is clearly worse than the untrained model, 0.356 on the training cells (-0.091 against base) and 0.325 on the held out cells (-0.050), and 20 points behind the same curriculum without masking. Its answers average about 13.8k tokens, 57 percent of them run into the 16k cap, and within 8k tokens it solves only 0.119 of the training cell puzzles against 0.272 for the base model. With a 12k training cap, counting a truncated answer as wrong is what keeps the length under control.
 
