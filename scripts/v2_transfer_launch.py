@@ -3,10 +3,12 @@
 import argparse
 import fcntl
 import json
+import shlex
 import shutil
 import subprocess
 import sys
 
+from v2_launch import snapshot_code
 from v2_transfer_design import PANELS, ROOT, SCRATCH, sha
 
 STUDY = SCRATCH / "transfer-20261128"
@@ -168,9 +170,79 @@ def publish_panels():
             raise ValueError(f"Study input differs from the frozen copy: {target}")
 
 
+def collect_after_jobs(design, submit):
+    names = {
+        PREFIX + job[0]
+        for phase in ("saved", "replicate", "blocks")
+        for job in planned_jobs(phase, design)
+    }
+    records = [r.split("\t") for r in (SCRATCH / "jobs.tsv").read_text().splitlines()]
+    submitted = {row[2]: row[1] for row in records if len(row) > 2 and row[2] in names}
+    if names != set(submitted):
+        raise ValueError(f"Still missing submissions: {sorted(names - set(submitted))}")
+    ids = sorted(submitted.values())
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    code = STUDY / f"analysis-code-{revision[:12]}"
+    dest = STUDY / "analysis"
+    dest.mkdir(exist_ok=True)
+    # The scheduler writes accounting only after the GPU jobs terminate.
+    accounting = shlex.join(
+        [
+            "sacct",
+            "-X",
+            "-P",
+            "--duplicates",
+            "-j",
+            ",".join(ids),
+            "-o",
+            "JobIDRaw,JobName,State,ElapsedRaw,AllocTRES,Partition,NodeList,ExitCode",
+        ]
+    )
+    command = shlex.join(
+        [
+            "env",
+            f"PYTHONPATH={code / 'src'}",
+            str(SCRATCH / "venv-dev/bin/python"),
+            str(code / "scripts/v2_transfer_results.py"),
+            "--panels",
+            str(STUDY / "panels"),
+            "--out",
+            str(dest),
+            "--archive",
+            "--require-complete",
+        ]
+    )
+    argv = [
+        "sbatch",
+        "--parsable",
+        "--account=pi_jks79",
+        "--partition=day",
+        "--time=00:30:00",
+        "--mem=4G",
+        "--cpus-per-task=1",
+        "--job-name=acg2-transfer28-results",
+        f"--dependency=afterany:{':'.join(ids)}",
+        f"--output={dest}/slurm-%j.out",
+        "--wrap",
+        f"{accounting} > {shlex.quote(str(dest / 'accounting.tsv'))}\n{command}",
+    ]
+    ticket = STUDY / "collector.json"
+    if ticket.exists():
+        print(ticket.read_text())
+    elif submit:
+        snapshot_code(code)
+        job = subprocess.check_output(argv, text=True).strip().split(";")[0]
+        ticket.write_text(
+            json.dumps(dict(id=job, dependencies=submitted, source=revision), indent=2) + "\n"
+        )
+        print(f"Submitted results collection {job} after {len(ids)} production jobs", flush=True)
+    else:
+        print(shlex.join(argv))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=["saved", "replicate", "blocks"])
+    parser.add_argument("phase", choices=["saved", "replicate", "blocks", "collect"])
     parser.add_argument("--submit", action="store_true", help="otherwise print the full commands")
     args = parser.parse_args()
     design = json.loads((PANELS / "design.json").read_text())
@@ -180,6 +252,9 @@ def main():
     with (STUDY / "submit.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         publish_panels()
+        if args.phase == "collect":
+            collect_after_jobs(design, args.submit)
+            return
         for name, script, partition, gpu, wall, source, flags in planned_jobs(args.phase, design):
             name = PREFIX + name
             config = json.loads((source / "config.json").read_text())

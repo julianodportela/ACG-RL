@@ -1,5 +1,7 @@
 # ACG-RL
 
+The research branch contains the [verified 24-run comparison](results/v2-completed-2026-11-28/README.md) and the [frozen transfer and learning-progress study](results/v2-transfer-2026-11-28/README.md).
+
 **Learning What to Learn: Adaptive Curriculum Generation for LLM Reinforcement Learning**
 
 Juliano Dantas Portela, Yagiz Devre, Can Erol, and Eric Yoon.

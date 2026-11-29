@@ -1,5 +1,7 @@
 # Project status and evidence
 
+On November 28, the [completed v2 comparison](../results/v2-completed-2026-11-28/README.md) reconstructed 96,768 final responses from 24 training runs. The [prospective study](../results/v2-transfer-2026-11-28/README.md) fixes the independent-seed comparison and randomized checkpoint interventions.
+
 Updated **November 11, 2026**. Implementation baseline: the integrated experiment code merged
 to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.

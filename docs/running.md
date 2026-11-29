@@ -1,5 +1,7 @@
 # Running ACG-RL
 
+For the v2 production experiments, see the [transfer study commands](../results/v2-transfer-2026-11-28/README.md#running-on-bouchet). The [seed-0 results](../results/v2-completed-2026-11-28/README.md#reproduction) can be rebuilt from the archived rows on CPU.
+
 This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.

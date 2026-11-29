@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from acg_rl.tasks import solutions
 from acg_rl.v2.engine import _score_row
 from acg_rl.v2.space import load_eval_set, make_eval_set, parse_cell, save_eval_set
 
@@ -24,6 +25,9 @@ def test_frozen_design_matches_bytes_and_run_units():
     assert len(set(manifest["fresh_cells"]) & set(manifest["extrap_cells"])) == 0
     assert all(len(items) == 24 for items in test.values())
     assert all(len(items) == 12 for items in dev.values())
+    for frozen in (test, dev):
+        for tasks in frozen.values():
+            assert all(solutions(task) == [task.answer] for task in tasks)
     assert len({tuple(item) for item in manifest["replication_order"]}) == 4
     assert sorted(manifest["block_order"]) == [
         [seed, arm] for seed in (11, 29) for arm in ("easy", "frontier", "hard")
@@ -118,3 +122,69 @@ def test_fork_rejects_changed_optimizer(tmp_path):
     (parent / "ckpt/optimizer.pt").write_bytes(b"xyz")
     with pytest.raises(ValueError, match="content"):
         fork_source(args)
+
+
+def test_complete_evidence_and_paired_interaction(tmp_path):
+    import gzip
+
+    from acg_rl.v2.engine import summarize
+    from acg_rl.v2.evidence import contrast, describe, evaluation
+
+    panel = {"a": {"p1", "p2"}, "b": {"p3"}}
+
+    def make(name, successes):
+        folder = tmp_path / name
+        folder.mkdir()
+        rows = []
+        for cell, puzzles in panel.items():
+            for puzzle in puzzles:
+                for sample in range(2):
+                    ok = puzzle in successes
+                    kind = "correct" if ok else "wrong"
+                    rows.append(
+                        dict(
+                            cell=cell,
+                            task_id=puzzle,
+                            sample=sample,
+                            outcome=kind,
+                            correct=ok,
+                            n_tokens=3,
+                            capped=False,
+                            correct_at_cap={"4": ok},
+                            outcome_at_cap={"4": kind},
+                        )
+                    )
+        (folder / "summary.json").write_text(json.dumps(summarize(rows, [4])))
+        with gzip.open(folder / "rows.jsonl.gz", "wt") as f:
+            for row in rows:
+                f.write(json.dumps(row) + "\n")
+        return folder, rows, evaluation(folder, panel, 2, 8)
+
+    a, rows, high = make("high", {"p3"})
+    _, _, low = make("low", set())
+    assert describe(high, panel, 8)["accuracy"] == 0.5
+    assert describe(high, panel, 4)["outcomes"]["wrong"] == 4
+    # Pairing both model-size effects on the same puzzles makes identical effects cancel.
+    assert contrast([(1, high), (-1, low), (-1, high), (1, low)], panel, 4) == dict(
+        estimate=0.0, lo=0.0, hi=0.0
+    )
+    assert contrast([(1, high), (-1, low)], panel, 8)["estimate"] == 0.5
+    with gzip.open(a / "rows.jsonl.gz", "at") as f:
+        f.write(json.dumps(rows[0]) + "\n")
+    with pytest.raises(ValueError, match="duplicate"):
+        evaluation(a, panel, 2, 8)
+    with gzip.open(a / "rows.jsonl.gz", "wt") as f:
+        for row in rows[1:]:
+            f.write(json.dumps(row) + "\n")
+    with pytest.raises(ValueError, match="missing"):
+        evaluation(a, panel, 2, 8)
+
+
+def test_pending_report_keeps_every_planned_arm(tmp_path):
+    from v2_transfer_results import report
+
+    result = report(PANELS, tmp_path)
+    assert not result["complete"]
+    assert len(result["evaluations"]) == 17
+    assert {row["status"] for row in result["evaluations"].values()} == {"pending"}
+    assert not result["contrasts"] and not result["interventions"]

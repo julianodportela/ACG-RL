@@ -1,5 +1,7 @@
 # Method and experiment design
 
+The [v2 transfer protocol](../results/v2-transfer-2026-11-28/README.md) defines the cross-model effect, independent replication, feedback-only checkpoint interventions and cost accounting.
+
 Current guide, checked November 9, 2026. See [status](status.md) for completed work,
 [running](running.md) for commands, and [roadmap](roadmap.md) for the next investigations.
 

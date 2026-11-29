@@ -115,15 +115,9 @@ def collect(scratch: Path, *, historical=False):
     return files
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--out", type=Path, required=True, help="e.g. results/v2-2026-11-15")
-    p.add_argument("--scratch", type=Path, default=SCRATCH)
-    p.add_argument("--historical", action="store_true", help="freeze the November seed-0 cohort")
-    args = p.parse_args()
-    files = collect(args.scratch, historical=args.historical)
-    args.out.mkdir(parents=True, exist_ok=True)
-    archive = args.out / "artifacts.tar.gz"
+def write_archive(out, files, revision):
+    out.mkdir(parents=True, exist_ok=True)
+    archive = out / "artifacts.tar.gz"
     buffer = io.BytesIO()
     with gzip.GzipFile(fileobj=buffer, mode="wb", mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w") as tar:
@@ -131,8 +125,9 @@ def main():
                 info = tarfile.TarInfo(name)
                 info.size, info.mtime, info.mode = len(files[name]), 0, 0o644
                 tar.addfile(info, io.BytesIO(files[name]))
-    archive.write_bytes(buffer.getvalue())
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    tmp = out / "artifacts.tar.gz.tmp"
+    tmp.write_bytes(buffer.getvalue())
+    tmp.replace(archive)
     inventory = dict(
         archive=archive.name,
         archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
@@ -142,7 +137,21 @@ def main():
             for name, data in sorted(files.items())
         },
     )
-    (args.out / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n")
+    tmp = out / "inventory.json.tmp"
+    tmp.write_text(json.dumps(inventory, indent=2) + "\n")
+    tmp.replace(out / "inventory.json")
+    return archive
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, required=True, help="e.g. results/v2-2026-11-15")
+    p.add_argument("--scratch", type=Path, default=SCRATCH)
+    p.add_argument("--historical", action="store_true", help="freeze the November seed-0 cohort")
+    args = p.parse_args()
+    files = collect(args.scratch, historical=args.historical)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    archive = write_archive(args.out, files, revision)
     figures = args.out / "figures"
     if figures.exists():
         shutil.rmtree(figures)

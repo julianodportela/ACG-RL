@@ -12,3 +12,19 @@ The historical seed-0 screen selected the 8B and 14B comparison. We fix the foll
 - Use the measured intervention gains to decide whether an online learning-progress selector merits a larger comparison. All training and evaluation jobs above are production measurements. They run independently of the sign of earlier outcomes.
 
 The frozen panels, exact parent hashes, training cell assignments, and job order are in [the design manifest](panels/design.json). The historical seed-0 evidence is a separate analysis. The design and statistical workflow used the experimental-design and statistical-analysis procedures in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
+
+## Running on Bouchet
+
+The frozen panels are part of the repository. For a fresh reconstruction from the historical rollout records, run `PYTHONPATH=src python scripts/v2_transfer_design.py`. The command checks the existing panel bytes and parent hashes. The production launcher takes one phase at a time and records Slurm job IDs in the existing v2 jobs ledger.
+
+```bash
+export PYTHONPATH=src
+python scripts/v2_transfer_launch.py saved --submit
+python scripts/v2_transfer_launch.py replicate --submit
+python scripts/v2_transfer_launch.py blocks --submit
+python scripts/v2_transfer_launch.py collect --submit
+```
+
+The collector starts after the 13 GPU jobs terminate. It validates the raw responses for each completed endpoint, preserves pending or unsuccessful endpoints in the report, and records scheduler accounting. It writes `results.md`, `results.json` and a compact replayable archive to `/nfs/roberts/scratch/pi_jks79/yd456/acg-v2/transfer-20261128/analysis/`. For an interim report use `PYTHONPATH=src python scripts/v2_transfer_results.py --out /tmp/acg-transfer-report`. To reproduce an archived report, extract its archive and pass `--runs study/runs --panels study/panels` to that command.
+
+The matched replication uses explicit per-prompt rollout seeds to make a resumed update reproducible. The historical trainer used an engine-level training seed. Current within-seed comparisons share identical generation logic. Resume restores the policy, AdamW, selector and puzzle stream and discards speculative log suffixes at the last committed checkpoint. The 8M interventions finish the last complete puzzle group, bounding overshoot below 98,304 tokens. The replication preserves the original full-update stopping rule.
