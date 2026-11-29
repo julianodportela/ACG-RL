@@ -133,5 +133,30 @@
     "id": "35014001",
     "source": "927f65b5a0e9d51e5262dc46254a1b45cf08b33a",
     "dest": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128"
+  },
+  "interim_reports": {
+    "checkpoint-interventions": {
+      "id": "35014415",
+      "source": "23968294605ff58da53d673194910e310f1e1aa0",
+      "dependencies": [
+        "35010380",
+        "35010486",
+        "35010487",
+        "35010488",
+        "35010489",
+        "35010490",
+        "35010491"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/checkpoint-interventions"
+    },
+    "saved-adapters": {
+      "id": "35014416",
+      "source": "23968294605ff58da53d673194910e310f1e1aa0",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/saved-adapters"
+    }
   }
 }
