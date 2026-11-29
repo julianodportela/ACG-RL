@@ -211,9 +211,13 @@ def test_worker_reuses_model_with_new_budget_and_recovers_from_request_error(wor
     )
 
 
-def test_worker_stays_alive_after_requests_and_retains_initial_solver(workspace, monkeypatch):
+@pytest.mark.parametrize("allocated_cpus,dispatched", [(1, 1), (2, 2)])
+def test_worker_stays_alive_after_requests_and_retains_initial_solver(
+    workspace, monkeypatch, allocated_cpus, dispatched
+):
     monkeypatch.setenv("SLURM_JOB_ID", "123")
     monkeypatch.setenv("SLURM_JOB_NAME", session.JOB_NAME)
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", str(allocated_cpus))
     remember()
     session.write_json(session.STATE / "123/settings.json", {"workers": 2})
     for index in range(2):
@@ -227,7 +231,7 @@ def test_worker_stays_alive_after_requests_and_retains_initial_solver(workspace,
     ):
         with pytest.raises(RuntimeError, match="End test"):
             session.serve(initial_solver=solver)
-    assert process.call_count == 2
+    assert process.call_count == dispatched
     assert all(call.args[1] is solver for call in process.call_args_list)
     assert json.loads((session.STATE / "123/ready.json").read_text())["job_id"] == "123"
     idle.assert_called_once_with(2)
