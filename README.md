@@ -4,14 +4,14 @@
 
 Juliano Dantas Portela, Yagiz Devre, Can Erol, and Eric Yoon.
 
-On November 28, the 42-cell Mastermind study verified 24 completed training runs.
-At a 16,384-token answer budget and learning rate 5e-5, adaptive training raised
-held-out accuracy at 14B and lowered it at 8B on seed 0. Fresh-puzzle evaluations,
-an independent training seed and randomized checkpoint interventions test how this
-result transfers. The follow-up 8B experiment directly predicts which puzzle groups
-will supply both successful and unsuccessful answers.
-[Historical results and figure](results/v2-completed-2026-11-28/README.md) ·
-[Production study](results/v2-transfer-2026-11-28/README.md)
+The 42-configuration study and its follow-up are complete. On puzzles outside the
+training grid, the 14B joint curriculum beat uniform by 42 and 48 correct answers
+out of 960 across two training seeds at a 16,384-token limit. On the primary
+fresh-puzzle test, the difference between the 14B and 8B curriculum gains shrank
+from 5.21 to 0.87 percentage points after retraining.
+[Team research report](docs/joint-curriculum-research-report.md) ·
+[Downloadable PDF](docs/joint-curriculum-research-report.pdf) ·
+[Results and study design](results/v2-transfer-2026-11-28/README.md)
 
 ## The project
 

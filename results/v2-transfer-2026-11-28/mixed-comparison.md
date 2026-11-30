@@ -1,5 +1,7 @@
 # Prospective 8B mixed-group comparison
 
+The completed comparison scored the direct selector at 495/576 on the fresh panel, against 535/576 for joint and 532/576 for uniform. The design below was recorded before the fresh endpoint finished. [Final scores and paired intervals](final/direct/results.md)
+
 On November 28 we added a follow-up after the historical CPU replay and before any fresh 8B endpoint finished. Its results are reported separately from the original size interaction. The replay used 7,152 historical puzzle groups. Predicting the observed group event improved its Brier score in each of the four logs. These measurements assess prediction under the historical sampling policies. [Rollout replay](../v2-completed-2026-11-28/mixed-groups.md)
 
 The new `mixed_lr` arm uses the existing pairwise logistic cell features, ridge penalty, decay, softmax temperature and uniform exploration floor. Its target is one binary observation per puzzle indicating whether the eight rollout samples contain both success and failure. Sampling favors cells with high predicted mixed probability. The historical Qwen3-8B adaptive policy supplied many mixed groups but trailed uniform on the original held-out tasks. This makes 8B a direct test of whether a more accurate forecast of gradient availability translates to improved solving.

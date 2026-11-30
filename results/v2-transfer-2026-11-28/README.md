@@ -1,5 +1,26 @@
 # Transfer and learning progress on Mastermind
 
+## Completed study
+
+The November 30 team report covers both research branches, the independent training seed, the 8B selector comparison and both rounds of checkpoint interventions. Its companion archives contain every planned endpoint. You can reproduce the comparisons on a CPU from a clean checkout. [Team research report](../../docs/joint-curriculum-research-report.md) · [PDF](../../docs/joint-curriculum-research-report.pdf)
+
+| Results | Scored data | Replay archive and checksums |
+| --- | --- | --- |
+| [Main comparisons and interventions](final/primary/results.md) | [JSON](final/primary/results.json) | [Archive](final/primary/artifacts.tar.gz) · [SHA-256 inventory](final/primary/inventory.json) |
+| [Direct 8B selector and its controls](final/direct/results.md) | [JSON](final/direct/results.json) | [Archive](final/direct/artifacts.tar.gz) · [SHA-256 inventory](final/direct/inventory.json) |
+
+To replay the main comparison, run the following from the repository root. The analysis extra supplies NumPy. For the selector comparison, extract the direct archive in a fresh directory and add `--direct` to the Python command.
+
+```bash
+uv sync --locked --extra analysis
+report_tmp=$(mktemp -d)
+tar -xzf results/v2-transfer-2026-11-28/final/primary/artifacts.tar.gz -C "$report_tmp"
+mkdir "$report_tmp/replay"
+cp "$report_tmp/study/accounting.tsv" "$report_tmp/replay/"
+PYTHONPATH=src uv run --no-sync python scripts/v2_transfer_results.py --require-complete \
+  --panels "$report_tmp/study/panels" --runs "$report_tmp/study/runs" --out "$report_tmp/replay"
+```
+
 ## Fresh-puzzle results for the four saved policies
 
 At the prespecified 16,384-token endpoint, joint logistic selection raised 14B accuracy by 1.91 percentage points and lowered 8B accuracy by 3.30 points relative to uniform training. The 14B minus 8B difference was **+5.21 points** with a paired 95% puzzle-bootstrap interval of **+1.91 to +8.85**. These four seed-0 policies also produced the +8.51-point difference on the original held-out panel. All 144 fresh puzzles have new IDs. The two panels measure generalization across puzzles for the same learned weights. [Historical results](../v2-completed-2026-11-28/README.md) · [Fresh response records and paired intervals](fresh-saved/README.md)

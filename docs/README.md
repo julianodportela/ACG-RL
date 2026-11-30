@@ -8,6 +8,7 @@ against the integrated implementation (baseline `3fe73ba`) and this update's cal
 | Document | Role |
 | --- | --- |
 | [Status and evidence](status.md) | Implemented capabilities, experiment history, evidence availability and limits |
+| [Joint curriculum research report](joint-curriculum-research-report.md) · [PDF](joint-curriculum-research-report.pdf) | What we built on the two research branches and which findings repeated on a second training seed |
 | [Completed 42-cell grid experiments](../results/v2-completed-2026-11-28/README.md) | All 24 completed seed-0 runs, paired accuracy by token budget and replayable response records |
 | [Fresh-puzzle transfer and checkpoint interventions](../results/v2-transfer-2026-11-28/README.md) | Independent-seed study, feedback interventions, direct mixed-group selector and production job ledger |
 | [Method and experiment design](experiments.md) | Learning loop, selector, data policies and comparison rules |

@@ -1,10 +1,12 @@
 # Project status and evidence
 
+**November 30, 2026.** All 17 main evaluations and the three-way 8B selector comparison are complete. With a fresh training seed, 14B joint scored 565/576 against 557/576 for uniform on fresh held-out puzzles. Outside the training grid it scored 899/960 against 851/960, a gain of 5.00 points [2.71, 7.29]. At 8B, joint finished three answers ahead on fresh puzzles and one ahead outside the grid. Hard practice came closest to the 1.7B parent in both checkpoint experiments. [Team research report](joint-curriculum-research-report.md) · [Final comparisons](../results/v2-transfer-2026-11-28/final/primary/results.md) · [8B selector experiment](../results/v2-transfer-2026-11-28/final/direct/results.md)
+
 **November 29, 2026.** On 144 fresh puzzles the saved adaptive policy gained 1.91
 percentage points at 14B and lost 3.30 points at 8B against uniform training. The
 prespecified difference between these effects was +5.21 points, with a 95% paired
 puzzle-bootstrap interval of +1.91 to +8.85. The four original trained policies
-supplied 2,304 fresh responses. Independent-seed training is underway.
+supplied 2,304 fresh responses. Independent-seed training was underway at that point.
 [Fresh results and response records](../results/v2-transfer-2026-11-28/README.md)
 
 At the first independent-seed 8B milestone, uniform scored 77/96 on development
