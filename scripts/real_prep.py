@@ -3,6 +3,11 @@
 Record: {"id", "q", "a", "kind" (math|numeric|mcq), "attrs": {name: value}}.
 Every split is deterministic (fixed seed) and evaluation problems are removed from training
 pools by normalised-text match. Run with the data-prep environment (needs pyarrow).
+
+The answer-type attribute (atype) uses the grader's normaliser. The pools used for training were
+built with grade-2 (2026-12-09); the grade-3 normaliser would relabel atype for 133 of the
+~102k training problems (3 MATH, 9 DeepScaleR, 119 Polaris), so the saved pool files, not a
+re-run of this script, are the canonical training data.
 """
 
 import argparse
@@ -20,7 +25,7 @@ from acg_rl.real.grade import last_boxed, normalize, to_number  # noqa: E402
 SEED = 20261209
 
 
-def key(text: str) -> str:
+def key(text: str) -> str:  # same as acg_rl.real.data.problem_key
     return hashlib.sha1(re.sub(r"[^a-z0-9]+", "", text.lower()).encode()).hexdigest()
 
 
@@ -140,6 +145,16 @@ def prep_math(raw: Path, out: Path, exclude: set):
     for _, items in sorted(cells.items()):
         dev += items[:per]
         extra += items[per:]
+    # MATH train and test share some problems. Drop test-split problems that also sit in the train pool
+    # from dev and heldout_rest (after the split, so the remaining items are unchanged: 4 dev and 6
+    # heldout_rest problems in the 2026-12-09 data). The two train problems whose reference answer is
+    # empty (number_theory/661, /663) stay in the pool so its indices match the saved prompt features;
+    # the grader never matches an empty reference.
+    train_keys = {key(r["q"]) for r in train}
+    overlap = [r["src"] for r in dev + extra if key(r["q"]) in train_keys]
+    dev = [r for r in dev if key(r["q"]) not in train_keys]
+    extra = [r for r in extra if key(r["q"]) not in train_keys]
+    print(f"  math: dropped {len(overlap)} dev/heldout problems duplicated in train: {overlap}")
     write(out / "math" / "train.jsonl", train)
     write(out / "math" / "test.jsonl", test500)
     write(out / "math" / "dev.jsonl", [rec(r, f"math/{r['src']}") for r in dev])

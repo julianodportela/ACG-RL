@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 SUFFIX = {
@@ -38,6 +39,11 @@ def assistant_prefix(prompt: str) -> str:
     marker = "<|im_start|>assistant\n"
     at = prompt.rfind(marker)
     return prompt[at + len(marker) :] if at >= 0 else ""
+
+
+def problem_key(text: str) -> str:
+    """Duplicate-detection key: the problem text with everything but lowercase letters and digits removed."""
+    return hashlib.sha1(re.sub(r"[^a-z0-9]+", "", text.lower()).encode()).hexdigest()
 
 
 def seed_of(*parts) -> int:

@@ -186,7 +186,8 @@ def main():
 
     import numpy as np
 
-    from acg_rl.real.data import assistant_prefix, load, pool_name, render, seed_of
+    from acg_rl.real.data import assistant_prefix, load, pool_name, render
+    from acg_rl.real.evaluate import evaluate, summarize
     from acg_rl.real.grade import VERSION as GRADE_VERSION
     from acg_rl.real.grade import grade, outcome
 
@@ -269,43 +270,46 @@ def main():
         os.replace(stage, ckpt)
         shutil.rmtree(previous, ignore_errors=True)
 
+    gpu_name = torch.cuda.get_device_name()
+    process_start = time.time()
+
+    def guess_eval_rate():
+        """Seconds per evaluation completion: measured on this GPU type if ever, else the slowest seen."""
+        rates = state.setdefault("eval_rate", {})
+        if gpu_name in rates:
+            return rates[gpu_name]
+        seen = list(rates.values()) + [e["seconds"] / max(1, e["problems"] * e["samples"])
+                                       for e in state["evals"].values() if e.get("seconds")]
+        return max(seen, default=1.0)
+
     def run_eval(label, name, items, samples, lora):
-        """Per-problem solve counts on a held-out set; written once, skipped when present."""
+        """Per-problem solve counts and answers on a held-out set, chunked to fit the time left.
+
+        Written once and skipped when present. When the next chunk does not fit before the deadline the
+        run checkpoints and exits 3 (requeue; finished chunks are kept); exit 4 when not even one chunk
+        fits a fresh allocation, so a run cannot requeue forever.
+        """
         target = out / "eval" / label / f"{name}.jsonl.gz"
         key = f"{label}/{name}"
         if target.exists() and key in state["evals"]:
             return state["evals"][key]
-        if time.time() + max(900.0, 2.0 * state.get("eval_seconds", 0.0) * samples / max(1, args.eval_samples)) > deadline:
-            save_ckpt()
-            raise SystemExit(3)
-        target.parent.mkdir(parents=True, exist_ok=True)
         t0 = time.monotonic()
-        prompts = [render(r, tokenizer, args.thinking) for r in items]
-        sp = [sampling_params(n=samples, max_tokens=args.cap, temperature=args.eval_temperature,
-                              top_p=args.eval_top_p, top_k=args.eval_top_k, stop_token_ids=stops,
-                              seed=seed_of("eval", r["id"])) for r in items]
-        generated = generate(llm, prompts, sp, lora)
-        recs, correct, total, tokens = [], 0, 0, 0
-        for r, prompt, item in zip(items, prompts, generated, strict=True):
-            prefix = assistant_prefix(prompt)
-            kinds, lens = [], []
-            for token_ids, text, finished in item["completions"]:
-                kinds.append(outcome(grade(prefix + text, r["a"], r["kind"], finished, bool(args.thinking))))
-                lens.append(len(token_ids))
-            k = sum(x == "correct" for x in kinds)
-            correct, total, tokens = correct + k, total + len(kinds), tokens + sum(lens)
-            recs.append(dict(id=r["id"], k=k, n=len(kinds), tokens=lens, outcomes=kinds))
-        tmp = target.with_suffix(".tmp")
-        with gzip.open(tmp, "wt") as f:
-            for rec in recs:
-                f.write(json.dumps(rec) + "\n")
-        os.replace(tmp, target)
-        result = dict(acc=correct / total, problems=len(items), samples=samples,
-                      mean_tokens=tokens / total, training_tokens=state["tokens"], step=state["step"],
-                      seconds=round(time.monotonic() - t0, 1))
+        rate = dict(sec=guess_eval_rate())
+        recs = evaluate(llm, tokenizer, items, samples=samples, cap=args.cap, temperature=args.eval_temperature,
+                        top_p=args.eval_top_p, top_k=args.eval_top_k, thinking=args.thinking, stops=stops,
+                        lora=lora, target=target, deadline=deadline, rate=rate)
+        if "measured" in rate:
+            state["eval_rate"][gpu_name] = rate["measured"]
+        if recs is None:
+            save_ckpt()
+            if rate["chunks"] == 0 and time.time() - process_start < 1200:
+                print(f"{key}: not even one evaluation chunk fits this allocation; stopping without requeue", flush=True)
+                raise SystemExit(4)
+            print(f"{key}: time budget reached during evaluation; checkpoint saved for requeue", flush=True)
+            raise SystemExit(3)
+        result = dict(summarize(recs, args.cap), training_tokens=state["tokens"], step=state["step"],
+                      seconds=round(time.monotonic() - t0, 1), grade=GRADE_VERSION, gpu=gpu_name)
         state["evals"][key] = result
-        if samples == args.eval_samples:
-            state["eval_seconds"] = max(state.get("eval_seconds", 0.0), result["seconds"])
         print(f"EVAL {key}: {json.dumps(result)}", flush=True)
         return result
 
@@ -345,7 +349,7 @@ def main():
             prefix = assistant_prefix(prompt)
             rewards, scored = [], []
             for token_ids, text, finished in item["completions"]:
-                res = grade(prefix + text, r["a"], r["kind"], finished, bool(args.thinking))
+                res = grade(prefix + text, r["a"], r["kind"], finished, bool(args.thinking), question=r["q"])
                 kinds[outcome(res)] += 1
                 rewards.append(res["reward"])
                 scored.append((token_ids, finished))
