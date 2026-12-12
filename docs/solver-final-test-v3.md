@@ -66,6 +66,10 @@ selection using these test scores would consume the holdout's independence. Six
 structures and two responses per puzzle also limit the precision of any difference;
 responses from related puzzles are correlated.
 
+**Outcome (job 33027826):** base 113/144 versus the update-50 adapter's 112/144 — flat.
+The set has now been observed and is **spent**: it must not steer future method
+choices; the next benchmark version needs a fresh reserved test.
+
 ## Return the results
 
 The shared launcher writes `runs/solver-pilot-JOBID/`:

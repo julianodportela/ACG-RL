@@ -9,6 +9,7 @@ from acg_rl.comparison import DEV_SHA256, MODEL_REVISION, TRAIN_SHA256
 from acg_rl.curriculum import Benchmarks, FixedTrainingPool
 from acg_rl.data import digest
 from acg_rl.evaluation import save_report
+from acg_rl.learning_protocol import LearningProtocol
 from acg_rl.selectors import Selector
 
 SELECTOR_SHA256 = "ac5b86e956a8531690349746e52ab676e6621d1ad55156cc6ed792c8c6c3ce5e"
@@ -28,6 +29,7 @@ def prepare(benchmarks_path, runs_root):
     selector_path = Path(__file__).resolve().parents[1] / "src/acg_rl/selectors.py"
     if digest(selector_path) != SELECTOR_SHA256:
         raise ValueError("Selector differs from Juliano's original repository prototype")
+    protocol = LearningProtocol(version="curriculum-v1")
     arms = []
     for strategy in ("uniform", "joint"):
         command = [
@@ -51,14 +53,16 @@ def prepare(benchmarks_path, runs_root):
             MODEL_REVISION,
             "--lr-scheduler-type",
             "constant",
+            "--protocol-version",
+            protocol.version,
             "--max-completion-length",
-            "2048",
+            str(protocol.max_completion_length),
             "--temperature",
-            "1.0",
+            str(protocol.temperature),
             "--top-p",
-            "1.0",
+            str(protocol.top_p),
             "--top-k",
-            "0",
+            str(protocol.top_k),
             "--steps",
             "12",
             "--target-completion-tokens",
@@ -88,7 +92,9 @@ def prepare(benchmarks_path, runs_root):
         manifest_sha256=benchmarks.manifest_sha256,
         data_mode="fixed-pool",
         protocol_change="Reuse frozen TRAIN puzzles across batches; no fresh-only requirement. "
-        "Hold development/test exclusions and all seven configurations fixed.",
+        "Hold development/test exclusions and all seven configurations fixed. "
+        "Arms run under the curriculum-v1 protocol: native-thinking prompts and "
+        "sampled (not greedy) evaluation.",
         arms=arms,
         feedback_token_milestones=[40000, 80000, 120000],
         evaluation_count_per_completed_arm=4,

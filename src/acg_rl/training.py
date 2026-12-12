@@ -26,6 +26,21 @@ def add_training_arguments(parser):
     parser.add_argument("--top-k", type=int, default=0, help="Zero disables top-k filtering")
     parser.add_argument("--target-completion-tokens", type=int)
     parser.add_argument("--lr-scheduler-type", choices=["linear", "constant"], default="linear")
+    parser.add_argument(
+        "--mask-truncated-completions",
+        action="store_true",
+        help="Exclude completions truncated at the cap from the loss (they still fail at eval)",
+    )
+    parser.add_argument(
+        "--train-micro-batch-size",
+        type=int,
+        default=4,
+        help="Per-forward batch in the loss pass; the effective batch stays the "
+        "16-completion generation batch via gradient accumulation. Lower it to fit "
+        "long completions in GPU memory. Note: under TRL's default bnpo loss the "
+        "token normalization denominator is per micro-batch, so changing this also "
+        "changes gradient weighting — keep the default when run-to-run parity matters",
+    )
 
 
 def rollout_settings(args):
@@ -117,14 +132,19 @@ def training_examples(tasks, tokenizer, protocol=None):
     ]
 
 
-def online_training_examples(inputs, task_source, tokenizer):
+def online_training_examples(inputs, task_source, tokenizer, protocol=None):
     """Replace loader placeholders only when TRL requests a new generation batch."""
     if not inputs or len(inputs) % 4:
         raise ValueError("Online generation requires complete four-sample groups")
     fresh = task_source(len(inputs) // 4)
     if len(fresh) * 4 != len(inputs):
         raise ValueError("Online task source returned the wrong batch size")
-    return [row for row in training_examples(fresh, tokenizer) for _ in range(4)]
+    examples = training_examples(fresh, tokenizer, protocol)
+    if protocol is not None:
+        for example in examples:
+            if len(tokenizer(example["prompt"], add_special_tokens=False)["input_ids"]) > 1024:
+                raise ValueError("Training prompt would be truncated")
+    return [row for row in examples for _ in range(4)]
 
 
 def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
@@ -144,8 +164,6 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
                 raise ValueError(f"Training settings disagree with the response protocol: {key}")
     set_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    if protocol is not None and task_source is not None:
-        raise ValueError("The v2 pilot uses only its frozen static training pool")
     examples = training_examples(tasks, tokenizer, protocol)
     if protocol is not None:
         for example in examples:
@@ -160,14 +178,18 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
     model = AutoModelForCausalLM.from_pretrained(
         args.model, revision=args.revision, torch_dtype="auto"
     )
+    micro_batch = getattr(args, "train_micro_batch_size", 4)
+    generation_batch = 16
+    if micro_batch < 1 or generation_batch % micro_batch:
+        raise ValueError("--train-micro-batch-size must divide the 16-completion generation batch")
     config = GRPOConfig(
         output_dir=str(args.out),
         max_steps=args.steps,
         seed=args.seed,
         data_seed=args.seed,
-        per_device_train_batch_size=4,
-        gradient_accumulation_steps=4,
-        generation_batch_size=16,
+        per_device_train_batch_size=micro_batch,
+        gradient_accumulation_steps=generation_batch // micro_batch,
+        generation_batch_size=generation_batch,
         max_prompt_length=1024,
         learning_rate=1e-5,
         lr_scheduler_type=args.lr_scheduler_type,
@@ -180,7 +202,7 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
         gradient_checkpointing=True,
         disable_dropout=True,
         remove_unused_columns=False,
-        mask_truncated_completions=False,
+        mask_truncated_completions=getattr(args, "mask_truncated_completions", False),
         num_iterations=1,
         **settings,
     )
@@ -229,7 +251,7 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
                 verify_resume_batch(self, inputs, args.out)
             event("training_generation_start", step=self.state.global_step, responses=len(inputs))
             if task_source is not None:
-                inputs = online_training_examples(inputs, task_source, tokenizer)
+                inputs = online_training_examples(inputs, task_source, tokenizer, protocol)
             for start in range(0, len(inputs), 4):
                 group = inputs[start : start + 4]
                 if len(group) != 4 or len({row["task_id"] for row in group}) != 1:
@@ -303,10 +325,14 @@ def build_trainer(args, tasks, task_source=None, protocol=None, resume=None):
             loss = super()._compute_loss(model, inputs)
             if not torch.isfinite(loss).all():
                 raise RuntimeError("Non-finite GRPO loss")
+            # Charge generated lengths, not mask sums: with
+            # mask_truncated_completions the loss mask is shorter than what
+            # was sampled, but the sampled cost still counts.
+            ids = inputs["acg_rollout_ids"].detach().cpu().tolist()
             budget.record_consumption(
-                inputs["acg_rollout_ids"].detach().cpu().tolist(),
+                ids,
                 int(inputs["prompt_mask"].sum().item()),
-                int(inputs["completion_mask"].sum().item()),
+                sum(budget.generated[i][1] for i in ids),
             )
             return loss
 

@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import math
 from collections import defaultdict
 
 from acg_rl.calibration import CONDITIONS, condition_metrics
@@ -13,19 +14,35 @@ FOCUS = TaskConfig(length=2, symbols=3, repeats=True, max_clues=6, overlap=0.0)
 FOCUS_MANIFEST_SHA256 = "613fb87a2d77c508219111958dce87aba1daf351ddc19cbfc7f817bd48c26571"
 
 
+_MAX_STRUCTURAL_VARIANTS = 1_000_000
+
+
 def structure_id(task):
-    """Identify equal clue structures under symbol and position renaming, not new samples."""
-    if task.config != FOCUS:
-        raise ValueError("Focused structural analysis requires the frozen length-2 region")
-    variants = (
-        sorted(
-            (tuple(symbols[c.guess[i]] for i in positions), c.exact, c.misplaced)
-            for c in task.clues
+    """Identify equal clue structures under symbol and position renaming, not new samples.
+
+    Only symbols used in the clues need renaming: compressing the codomain to the
+    used symbols' rank preserves the canonical minimum while keeping the search
+    factorial in the used-symbol count, not the alphabet size. The identifier is
+    comparable only within one task configuration."""
+    used = sorted({symbol for clue in task.clues for symbol in clue.guess})
+    variants = math.factorial(len(used)) * math.factorial(task.config.length)
+    if variants > _MAX_STRUCTURAL_VARIANTS:
+        raise ValueError(
+            "Exact structural canonicalization exceeds the variant bound; "
+            "this configuration needs a different structural analysis"
         )
-        for symbols in itertools.permutations(range(task.config.symbols))
+    canonical = min(
+        sorted(
+            (tuple(rename[clue.guess[i]] for i in positions), clue.exact, clue.misplaced)
+            for clue in task.clues
+        )
+        for rename in (
+            dict(zip(used, values, strict=True))
+            for values in itertools.permutations(range(len(used)))
+        )
         for positions in itertools.permutations(range(task.config.length))
     )
-    return hashlib.sha256(json.dumps(min(variants)).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(canonical).encode()).hexdigest()
 
 
 def clue_features(task):

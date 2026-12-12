@@ -1,6 +1,10 @@
 # Project status and evidence
 
-Updated **November 11, 2026**. Implementation baseline: the integrated experiment code merged
+Updated **November 15, 2026**. The frozen final test (job 33027826) is complete: the
+pinned base scored 113/144 versus the update-50 adapter's 112/144 on the reserved
+structural holdout — flat, closing benchmark v1. That test set is now spent and no
+longer usable for method selection; the next benchmark version needs a fresh reserved
+test. Prior baseline: the integrated experiment code merged
 to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.
 The inference matrix completed through native-thinking arm A7 in job 32806933. The
@@ -127,9 +131,10 @@ equivalence remains uncertain. These are inference results, not evidence of RL l
 
 ## Next priorities
 
-Follow [the roadmap](roadmap.md): run the [frozen final-test comparison](solver-final-test-v3.md)
-using the selected update-50 adapter and pinned base. Near-50% sampled correctness is a heuristic rather than an eligibility
-gate; actual mixed rewards and held-out clue-based gains determine the useful evidence.
-Validate block feedback/execution and build up difficulty before a stronger adaptive comparison.
-Consolidating the newer run evidence supports this work. The [method guide](experiments.md)
+The [frozen final-test comparison](solver-final-test-v3.md) is recorded above; the
+[synthesis](experiment-synthesis-2026-11-12.md) lays out the path to the real
+joint-versus-uniform run: the [multi-configuration screen](screen-grid-v1.md) to pick
+a task space with headroom, a frozen truncation policy, and the `curriculum-v1`
+controller port (versioned protocol through dynamic batches, sampled batched
+evaluation, and a feedback set disjoint from dev). The [method guide](experiments.md)
 defines the intended claims and the controls they require.
