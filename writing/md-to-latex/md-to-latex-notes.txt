@@ -17,3 +17,35 @@
 trigger: preamble line \PassOptionsToPackage{numbers, compress}{natbib} (always emitted by conv.py)
 fix: change "compress" to "sort&compress" so multi-citation brackets print in numeric order ([1, 3], not [3, 1])
 
+[2] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: a $$ ... $$ block in report.md whose body is \begin{align*} ... \end{align*} (or another amsmath display env); conv.py wraps it in \[ ... \], which is a LaTeX error
+fix: delete the \[ line directly above \begin{align*} and the \] line directly below \end{align*}
+
+[3] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: "e.g. " or "i.e. " followed by a lowercase word in prose (outside math and code)
+fix: write "e.g.\ " / "i.e.\ " so LaTeX uses a normal word space, not end-of-sentence space
+
+[4] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: the Unicode minus sign (U+2212) anywhere in report.md (e.g. "−3.4" in a results table); pdflatex stops with "Unicode character − (U+2212) not set up"
+fix: add \DeclareUnicodeCharacter{2212}{\textminus} to the preamble right after \usepackage[T1]{fontenc}
+
+[5] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: the two-column "Dataset | Difficulty dimensions" table (any table with one long free-text column); conv.py gives {ll} and it runs past the margin
+fix: make the long column wrap: \begin{tabular}{ll} -> \begin{tabular}{lp{0.75\linewidth}}. The checker then reports "lp 0 . 75" as added; that is a checker artifact
+
+[6] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: the six-column results table "Dataset | Model | Setting | GRPO baseline | ACG + GRPO | ACG vs. baseline" (about 80pt too wide as converted)
+fix: add \usepackage{makecell} to the preamble; put \small on its own line before \begin{tabular}; stack the three numeric headers as \makecell[r]{GRPO\\baseline}, \makecell[r]{ACG +\\GRPO}, \makecell[r]{ACG vs.\\baseline}; add \midrule before the \textbf{Mean} row
+
+[7] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: any table in report.md (the md has no captions, so each table must stay next to the text that introduces it); with [htbp] the results table drifted into the reference list
+fix: change every \begin{table}[htbp] to \begin{table}[!ht]; add \usepackage[section]{placeins} to the preamble (keeps floats from crossing a \section; plain placeins let the results table slip past a following section) and \FloatBarrier on the line before \bibliographystyle{plainnat}
+
+[8] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: a fenced code block with a line longer than ~75 characters (currently the Mastermind prompt "A secret code has 3 positions. ..."); verbatim does not wrap
+fix: insert line breaks inside the verbatim block at word boundaries so no line exceeds ~72 characters; change only whitespace (the checker ignores whitespace inside code)
+
+[9] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: two headings with the same text (currently two "### Results"), so conv.py emits \label{sec:results} twice
+fix: rename the later label to something unique, e.g. \label{sec:results-real-data} under the Real-Data Pipeline section
+
