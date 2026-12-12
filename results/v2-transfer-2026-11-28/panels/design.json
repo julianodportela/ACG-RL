@@ -1,0 +1,122 @@
+{
+  "old_sha256": "7291c67bb341ab86dbebdbcbfcfc25fa26deb6fed6d4243b4a82dafd49214a87",
+  "extrap_sha256": "bf698c42f1a4ad38b9a13fe6eb7810a397da4142c9c0b845983f4618f99a4022",
+  "prior_unique_ids": 17852,
+  "prior_ids_sha256": "3e894f946718f3d9089624ad3bba6700c4728b1c89edb0c46dcafb85b8f0bcd9",
+  "fresh_cells": [
+    "L2S5NO8",
+    "L2S6RO0",
+    "L3S4NO8",
+    "L3S5RO0",
+    "L4S4RO8",
+    "L4S5NO0"
+  ],
+  "extrap_cells": [
+    "L2S7RO0",
+    "L2S8RO0",
+    "L3S7NO0",
+    "L3S7RO0",
+    "L3S7RO8",
+    "L4S7NO0",
+    "L5S3RO0",
+    "L5S4RO0",
+    "L5S5NO0",
+    "L5S5NO8"
+  ],
+  "seeds": {
+    "test": 2026112801,
+    "feedback": 2026112802
+  },
+  "ancestry": {
+    "run": "v2-1.7b-uniform",
+    "checkpoint": "ef56569f02314cc7633807e68225f551fea99c242c0c9af6b1a612821ea25021",
+    "final": "ef56569f02314cc7633807e68225f551fea99c242c0c9af6b1a612821ea25021",
+    "optimizer": "1c0cecc1e365498ca91b63e3e3f9555c2d950f6cc614d4796ea1f9df9d2f0250",
+    "state": "03d74782f1fcc2eb19096d55294140ee837bb525d9191effd859139e76b5ae41"
+  },
+  "strata": {
+    "easy": [
+      "L2S3RO0",
+      "L2S3RO8",
+      "L2S4NO0",
+      "L2S4NO8",
+      "L2S4RO0",
+      "L2S4RO8",
+      "L2S5NO0",
+      "L2S5RO0",
+      "L2S5RO8",
+      "L2S6NO8",
+      "L4S4NO0"
+    ],
+    "frontier": [
+      "L3S3RO0",
+      "L3S3RO8",
+      "L3S4RO8",
+      "L3S5NO0",
+      "L3S5NO8",
+      "L3S6NO0",
+      "L3S6NO8"
+    ],
+    "hard": [
+      "L3S6RO0",
+      "L4S4RO0",
+      "L4S5NO8",
+      "L4S5RO0",
+      "L4S5RO8",
+      "L4S6NO0",
+      "L4S6NO8",
+      "L4S6RO0",
+      "L4S6RO8"
+    ]
+  },
+  "replication_order": [
+    [
+      "14b",
+      "uniform"
+    ],
+    [
+      "8b",
+      "joint_lr"
+    ],
+    [
+      "8b",
+      "uniform"
+    ],
+    [
+      "14b",
+      "joint_lr"
+    ]
+  ],
+  "replication_seed": 1,
+  "block_order": [
+    [
+      11,
+      "easy"
+    ],
+    [
+      11,
+      "frontier"
+    ],
+    [
+      11,
+      "hard"
+    ],
+    [
+      29,
+      "hard"
+    ],
+    [
+      29,
+      "easy"
+    ],
+    [
+      29,
+      "frontier"
+    ]
+  ],
+  "block_budget": 8000000,
+  "protected": {
+    "transfer": "70f504c942053715e6771251b2630f836ac6a68d61a18a92121f9fbcb6d4c1a4",
+    "feedback": "64af4e662765f77d1db61e77f7fdb9dd1b4649aaa0ec4651bc2947a9b7374e45"
+  }
+}

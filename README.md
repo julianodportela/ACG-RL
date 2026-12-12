@@ -4,6 +4,15 @@
 
 Juliano Dantas Portela, Yagiz Devre, Can Erol, and Eric Yoon.
 
+The 42-configuration study and its follow-up are complete. On puzzles outside the
+training grid, the 14B joint curriculum beat uniform by 42 and 48 correct answers
+out of 960 across two training seeds at a 16,384-token limit. On the primary
+fresh-puzzle test, the difference between the 14B and 8B curriculum gains shrank
+from 5.21 to 0.87 percentage points after retraining.
+[Team research report](docs/joint-curriculum-research-report.md) ·
+[Downloadable PDF](docs/joint-curriculum-research-report.pdf) ·
+[Results and study design](results/v2-transfer-2026-11-28/README.md)
+
 ## The project
 
 We study whether selecting **joint combinations of problem properties** makes language-model
@@ -24,15 +33,15 @@ change, and updates the joint sampling distribution. Solver rewards are binary a
 correctness; selector feedback is subsequent development improvement. The primary comparison
 is **joint ACG + GRPO versus uniform configuration selection + GRPO**.
 
-## Current status
+## November controller pilot
 
 Status reviewed **November 10, 2026**. The integrated experiment implementation was merged
 to main at `3fe73ba`, after development on `experiment/joint-vs-uniform`. The first calibration
 screen, focused follow-up, inference matrix and one-update GRPO preflight have completed.
 The completed prompt check favored native thinking, with 13/16 correct responses versus
 6/16 under explicit thinking instructions. The ten-update ordinary-GRPO run completed.
-The fifty-update continuation also completed. The next run compares the frozen base
-and update-50 adapter on the reserved final-test set.
+The fifty-update continuation also completed. Its subsequent frozen comparison scored
+113/144 for the base and 112/144 for the update-50 adapter.
 
 - Implemented: generator/verifier, frozen splits, LoRA/GRPO, persistent adaptive training,
   checkpoint evaluation, selector feedback, token accounting, and comparison/audit scripts.
@@ -42,7 +51,7 @@ and update-50 adapter on the reserved final-test set.
   multiple training seeds, and independent evidence that joint selection improves generalization.
 - Automatic recovery of an interrupted adaptive run is not implemented.
 
-The latest adaptive-comparison record reports:
+The October adaptive pilot recorded the following results.
 
 | Measurement | Uniform GRPO | Joint ACG + GRPO |
 | --- | ---: | ---: |

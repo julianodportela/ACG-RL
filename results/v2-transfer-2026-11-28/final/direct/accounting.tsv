@@ -1,0 +1,4 @@
+JobIDRaw|JobName|State|ElapsedRaw|AllocTRES|Partition|NodeList|ExitCode
+35010483|acg2-transfer28-rep-8b-joint_lr|COMPLETED|53553|billing=240,cpu=4,gres/gpu:h200=1,gres/gpu=1,mem=96G,node=1|gpu_h200|a1124u02n01|0:0
+35010484|acg2-transfer28-rep-8b-uniform|COMPLETED|43697|billing=240,cpu=4,gres/gpu:h200=1,gres/gpu=1,mem=96G,node=1|gpu_h200|a1124u11n01|0:0
+35013426|acg2-transfer28-direct-8b|COMPLETED|54075|billing=240,cpu=4,gres/gpu:h200=1,gres/gpu=1,mem=96G,node=1|gpu_h200|a1122u11n01|0:0

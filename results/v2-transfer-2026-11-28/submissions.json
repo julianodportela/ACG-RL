@@ -1,0 +1,207 @@
+{
+  "production": {
+    "transfer28-saved-8b": {
+      "submitted_local": "2026-11-28 22:02:09",
+      "job": "35010378",
+      "partition": "gpu_h100,scavenge_gpu",
+      "gpu": "h100:1",
+      "source": "b19cfe847ececf79e7d1c54d9f6211380cee00d0"
+    },
+    "transfer28-saved-14b": {
+      "submitted_local": "2026-11-28 22:02:09",
+      "job": "35010379",
+      "partition": "gpu_h100,scavenge_gpu",
+      "gpu": "h100:1",
+      "source": "b19cfe847ececf79e7d1c54d9f6211380cee00d0"
+    },
+    "transfer28-parent": {
+      "submitted_local": "2026-11-28 22:02:10",
+      "job": "35010380",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "b19cfe847ececf79e7d1c54d9f6211380cee00d0"
+    },
+    "transfer28-rep-14b-uniform": {
+      "submitted_local": "2026-11-28 22:05:18",
+      "job": "35010482",
+      "partition": "gpu_h200",
+      "gpu": "h200:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-rep-8b-joint_lr": {
+      "submitted_local": "2026-11-28 22:05:19",
+      "job": "35010483",
+      "partition": "gpu_h200",
+      "gpu": "h200:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-rep-8b-uniform": {
+      "submitted_local": "2026-11-28 22:05:19",
+      "job": "35010484",
+      "partition": "gpu_h200",
+      "gpu": "h200:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-rep-14b-joint_lr": {
+      "submitted_local": "2026-11-28 22:05:20",
+      "job": "35010485",
+      "partition": "gpu_h200",
+      "gpu": "h200:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-11-easy": {
+      "submitted_local": "2026-11-28 22:05:20",
+      "job": "35010486",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-11-frontier": {
+      "submitted_local": "2026-11-28 22:05:21",
+      "job": "35010487",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-11-hard": {
+      "submitted_local": "2026-11-28 22:05:21",
+      "job": "35010488",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-29-hard": {
+      "submitted_local": "2026-11-28 22:05:22",
+      "job": "35010489",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-29-easy": {
+      "submitted_local": "2026-11-28 22:05:22",
+      "job": "35010490",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-block-29-frontier": {
+      "submitted_local": "2026-11-28 22:05:23",
+      "job": "35010491",
+      "partition": "gpu,scavenge_gpu",
+      "gpu": "l40s:1",
+      "source": "1336bd9fbb6237cb6f1f71141d8c82ebbf3da427"
+    },
+    "transfer28-direct-8b": {
+      "submitted_local": "2026-11-28 22:39:04",
+      "job": "35013426",
+      "partition": "gpu_h200",
+      "gpu": "h200:1",
+      "source": "8904206ac009286575c8f9938d30d77e6e52f460"
+    }
+  },
+  "collectors": {
+    "primary": {
+      "id": "35013085",
+      "dependencies": {
+        "transfer28-saved-8b": "35010378",
+        "transfer28-saved-14b": "35010379",
+        "transfer28-parent": "35010380",
+        "transfer28-rep-14b-uniform": "35010482",
+        "transfer28-rep-8b-joint_lr": "35010483",
+        "transfer28-rep-8b-uniform": "35010484",
+        "transfer28-rep-14b-joint_lr": "35010485",
+        "transfer28-block-11-easy": "35010486",
+        "transfer28-block-11-frontier": "35010487",
+        "transfer28-block-11-hard": "35010488",
+        "transfer28-block-29-hard": "35010489",
+        "transfer28-block-29-easy": "35010490",
+        "transfer28-block-29-frontier": "35010491"
+      },
+      "source": "23968294605ff58da53d673194910e310f1e1aa0"
+    },
+    "direct": {
+      "id": "35013427",
+      "dependencies": {
+        "transfer28-rep-8b-joint_lr": "35010483",
+        "transfer28-rep-8b-uniform": "35010484",
+        "transfer28-direct-8b": "35013426"
+      },
+      "source": "8904206ac009286575c8f9938d30d77e6e52f460"
+    }
+  },
+  "preservation": {
+    "id": "35014001",
+    "source": "927f65b5a0e9d51e5262dc46254a1b45cf08b33a",
+    "dest": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128"
+  },
+  "interim_reports": {
+    "checkpoint-interventions": {
+      "id": "35014415",
+      "source": "23968294605ff58da53d673194910e310f1e1aa0",
+      "dependencies": [
+        "35010380",
+        "35010486",
+        "35010487",
+        "35010488",
+        "35010489",
+        "35010490",
+        "35010491"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/checkpoint-interventions"
+    },
+    "saved-adapters": {
+      "id": "35014416",
+      "source": "23968294605ff58da53d673194910e310f1e1aa0",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/saved-adapters"
+    },
+    "structural-sensitivity": {
+      "id": "35015944",
+      "source": "5339beff62e6fe40ec0350eef6f5736a6599a9c0",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/structural-sensitivity"
+    },
+    "fresh-saved": {
+      "id": "35019374",
+      "source": "75856b5a4b8d93512049518ea3413e987c3444c8",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/fresh-saved"
+    },
+    "full-saved": {
+      "id": "35033042",
+      "source": "1a74106bc419a19033ebef8991ceff04447d34cb",
+      "dependencies": [
+        "35010378",
+        "35010379"
+      ],
+      "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/full-saved"
+    }
+  },
+  "resource_updates": {
+    "35010380": [
+      {
+        "local_date": "2026-11-28",
+        "remaining_chunks": 1,
+        "time_limit": "01:30:00",
+        "reason": "Allow shorter scheduler backfill after two preemptions. The original L40S request, panel, seeds and completed chunks are retained."
+      }
+    ]
+  },
+  "raw_preservation": {
+    "id": "35016895",
+    "source": "7a4f17129d6d3f4532d3f9b50267e661de5b938a",
+    "dependencies": [
+      "35014001"
+    ],
+    "out": "/nfs/roberts/project/pi_jks79/yd456/classes/ACG-RL/runs/transfer-20261128/raw"
+  }
+}

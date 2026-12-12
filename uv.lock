@@ -38,7 +38,13 @@ version = "0.1.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
+analysis = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
 dev = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -59,8 +65,10 @@ train = [
 [package.metadata]
 requires-dist = [
     { name = "accelerate", marker = "extra == 'model'", specifier = ">=1.6,<2" },
+    { name = "acg-rl", extras = ["analysis"], marker = "extra == 'dev'" },
     { name = "acg-rl", extras = ["model"], marker = "extra == 'train'" },
     { name = "datasets", marker = "extra == 'train'", specifier = ">=3,<4" },
+    { name = "numpy", marker = "extra == 'analysis'", specifier = ">=1.26,<3" },
     { name = "peft", marker = "extra == 'train'", specifier = ">=0.15,<0.16" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<9" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.11,<1" },
@@ -68,7 +76,7 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'model'", specifier = ">=4.51,<5" },
     { name = "trl", marker = "extra == 'train'", specifier = ">=0.18,<0.19" },
 ]
-provides-extras = ["dev", "model", "train"]
+provides-extras = ["analysis", "dev", "model", "train"]
 
 [[package]]
 name = "aiohappyeyeballs"

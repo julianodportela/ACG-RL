@@ -1,11 +1,44 @@
 # Project status and evidence
 
-Updated **November 15, 2026**. The frozen final test (job 33027826) is complete: the
-pinned base scored 113/144 versus the update-50 adapter's 112/144 on the reserved
-structural holdout — flat, closing benchmark v1. That test set is now spent and no
-longer usable for method selection; the next benchmark version needs a fresh reserved
-test. Prior baseline: the integrated experiment code merged
-to main at `3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
+**November 30, 2026.** All 17 main evaluations and the three-way 8B selector comparison are complete. With a fresh training seed, 14B joint scored 565/576 against 557/576 for uniform on fresh held-out puzzles. Outside the training grid it scored 899/960 against 851/960, a gain of 5.00 points [2.71, 7.29]. At 8B, joint finished three answers ahead on fresh puzzles and one ahead outside the grid. Hard practice came closest to the 1.7B parent in both checkpoint experiments. [Team research report](joint-curriculum-research-report.md) · [Final comparisons](../results/v2-transfer-2026-11-28/final/primary/results.md) · [8B selector experiment](../results/v2-transfer-2026-11-28/final/direct/results.md)
+
+**November 29, 2026.** On 144 fresh puzzles the saved adaptive policy gained 1.91
+percentage points at 14B and lost 3.30 points at 8B against uniform training. The
+prespecified difference between these effects was +5.21 points, with a 95% paired
+puzzle-bootstrap interval of +1.91 to +8.85. The four original trained policies
+supplied 2,304 fresh responses. Independent-seed training was underway at that point.
+[Fresh results and response records](../results/v2-transfer-2026-11-28/README.md)
+
+At the first independent-seed 8B milestone, uniform scored 77/96 on development
+responses and adaptive scored 80/96 at 12,288 tokens. The paired difference was
++3.125 percentage points [−4.17, +10.42] across 48 puzzles.
+[Development measurement](../results/v2-transfer-2026-11-28/feedback-50m.json)
+
+The seed-11 easy-cell intervention finished 8,032,088 additional training tokens
+from its shared 1.7B checkpoint and scored 147/288 on feedback responses at 16,384
+tokens. Its matched parent measurement and the remaining intervention arms were
+awaiting L40S capacity at 04:00 Eastern on November 29.
+[Registered endpoints and job ledger](../results/v2-transfer-2026-11-28/submissions.json)
+
+**November 28, 2026.** On the 42-cell Mastermind grid, the 24 completed seed-0 training
+runs yielded 96,768 verified final responses. At a 16,384-token answer budget, joint
+logistic selection gained 3.47 percentage points at 14B and lost 5.03 points at 8B
+against uniform training at learning rate 5e-5. The running studies test that
+size difference on fresh puzzles and a fresh training seed, compare a direct
+mixed-group selector, and measure the effect of training on easy, frontier or hard
+cells from one common checkpoint. [Historical analysis](../results/v2-completed-2026-11-28/README.md)
+· [Prospective studies](../results/v2-transfer-2026-11-28/README.md)
+
+## Earlier controller benchmarks
+
+On November 15, frozen final-test job 33027826 scored the pinned base at 113/144 and
+the update-50 adapter at 112/144 on the reserved structural holdout, closing benchmark
+v1. Subsequent controller comparisons use a fresh, five-cell benchmark with separate
+training, feedback, development and test roles. [Frozen test](solver-final-test-v3.md)
+· [Benchmark v2](benchmark-v2.md)
+
+The initial integrated experiment code merged to main at
+`3fe73ba11f4c404824e0b90a845e3aca02bbef39`. Initial calibration job 32713133 has
 completed and its archived outputs were checked, as were those of focused job 32720828.
 The inference matrix completed through native-thinking arm A7 in job 32806933. The
 [ordinary-GRPO pilot v2](solver-pilot-v2.md) now has a shared final-answer contract, frozen
@@ -15,8 +48,7 @@ responses. The other two reached the token cap.
 The paired prompt check subsequently scored 13/16 with native thinking versus 6/16
 with explicit thinking instructions. These summary results selected the native prompt.
 The v3 ten-update pilot completed as job 32872235 on an H200. Its continuation to fifty
-updates completed as job 32960877, validating explicit static-pilot resume. The next run
-compares the pinned base and selected update-50 adapter on the frozen final-test set.
+updates completed as job 32960877, validating explicit static-pilot resume.
 
 ## Assessment
 
@@ -44,7 +76,7 @@ unestablished. The project is at the diagnosis and controlled-replication stage.
 Paths in this table are under `src/acg_rl/` or `scripts/`.
 The integrated implementation and initial screen have 102 passing CPU tests; the focused
 follow-up adds checks for fresh-ID exclusions, per-puzzle repetition, clue-pattern analysis,
-structural equivalence, limits and the cluster environment fix. The current full suite has
+structural equivalence, limits and the cluster environment fix. The November 15 suite had
 **202 passing tests** in a CPU environment with training dependencies, including matrix
 planning, prompt isolation, partial/failure
 accounting, thinking-mode execution mocks, cross-stage consistency, the v2 final-answer
@@ -75,7 +107,7 @@ The static seven-versus-five training-mixture screen has implementation and hist
 planning references. This documentation does not infer its final outcome from an old job
 reference or treat it as a completed adaptive-curriculum result.
 
-## Latest recorded adaptive pilot
+## October adaptive pilot
 
 | Measurement | Uniform | Joint |
 | --- | ---: | ---: |
@@ -129,7 +161,7 @@ mixed rewards remained present; the run performed no training. Its raw files rem
 Git. Recorded source was `d4edfe8` with an unidentified dirty-checkout flag, so exact source
 equivalence remains uncertain. These are inference results, not evidence of RL learning.
 
-## Next priorities
+## November 15 controller roadmap
 
 The [frozen final-test comparison](solver-final-test-v3.md) is recorded above; the
 [synthesis](experiment-synthesis-2026-11-12.md) lays out the path to the real

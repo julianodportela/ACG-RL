@@ -1,0 +1,70 @@
+{
+  "terminal_responses": 96768,
+  "terminal_mismatches": 0,
+  "fields": [
+    "correct",
+    "reward",
+    "parseable",
+    "capped",
+    "think_closed",
+    "final_code",
+    "outcome"
+  ],
+  "mismatches": {},
+  "by_run": {
+    "v2-1.7b-additive_lr": 4032,
+    "v2-1.7b-factorized": 4032,
+    "v2-1.7b-joint": 4032,
+    "v2-1.7b-joint-mask": 4032,
+    "v2-1.7b-joint_lr": 4032,
+    "v2-1.7b-joint_lr-mix50": 4032,
+    "v2-1.7b-lr5e5-joint_lr": 4032,
+    "v2-1.7b-lr5e5-uniform": 4032,
+    "v2-1.7b-scalar": 4032,
+    "v2-1.7b-size_lr": 4032,
+    "v2-1.7b-static": 4032,
+    "v2-1.7b-uniform": 4032,
+    "v2-14b-lr5e5-joint_lr": 4032,
+    "v2-14b-lr5e5-uniform": 4032,
+    "v2-4b-joint": 4032,
+    "v2-4b-joint_lr": 4032,
+    "v2-4b-uniform": 4032,
+    "v2-8b-joint": 4032,
+    "v2-8b-joint_lr": 4032,
+    "v2-8b-lr5e5-joint_lr": 4032,
+    "v2-8b-lr5e5-uniform": 4032,
+    "v2-8b-uniform": 4032,
+    "v2-q35-4b-joint_lr": 4032,
+    "v2-q35-4b-uniform": 4032
+  },
+  "templates": {
+    "Qwen/Qwen3-1.7B": {
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "template_sha256": "41d5929bf73796beb66809ac700b2cf3ff81694f933e5c14d52b7fd6963c947d",
+      "assistant_prefix": ""
+    },
+    "Qwen/Qwen3-14B": {
+      "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+      "template_sha256": "41d5929bf73796beb66809ac700b2cf3ff81694f933e5c14d52b7fd6963c947d",
+      "assistant_prefix": ""
+    },
+    "Qwen/Qwen3-4B": {
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "template_sha256": "41d5929bf73796beb66809ac700b2cf3ff81694f933e5c14d52b7fd6963c947d",
+      "assistant_prefix": ""
+    },
+    "Qwen/Qwen3-8B": {
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "template_sha256": "41d5929bf73796beb66809ac700b2cf3ff81694f933e5c14d52b7fd6963c947d",
+      "assistant_prefix": ""
+    },
+    "/nfs/roberts/scratch/pi_jks79/yd456/acg-v2/models/Qwen3.5-4B-text": {
+      "revision": null,
+      "template_sha256": "12de9034d5269e8b1fe6012b3538374fcb3941bf93c95fc81b0cf5acf3f08ce4",
+      "assistant_prefix": "<think>\n"
+    }
+  },
+  "raw_files": 266,
+  "raw_bytes": 4752521806,
+  "raw_inventory_sha256": "9258c480b305e15bd3615c9e7c900db0ebf031eb126e239dac3c7a0fd18d85c6"
+}

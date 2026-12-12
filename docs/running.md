@@ -1,12 +1,16 @@
 # Running ACG-RL
 
+For the v2 production experiments, see the [transfer study commands](../results/v2-transfer-2026-11-28/README.md#running-on-bouchet). The [seed-0 results](../results/v2-completed-2026-11-28/README.md#reproduction) can be rebuilt from the archived rows on CPU.
+
 This guide describes current entrypoints. It does not start a new experiment.
 Read [status](status.md), [method](experiments.md) and [roadmap](roadmap.md) before choosing a run.
 All commands below are relative to a Git checkout of the repository and use fresh output paths.
 
-The next run [compares the frozen base and update-50 adapter](solver-final-test-v3.md)
-on the untouched final-test set, with zero optimizer updates. The guide
-contains the measured-cost rationale and exact cluster command. The completed
+The November 15 frozen comparison evaluated the base and update-50 adapter on the
+reserved structural holdout, with zero optimizer updates. The guide contains the
+measured-cost rationale, cluster command and results. [Frozen final test](solver-final-test-v3.md)
+
+The completed
 [viability matrix](model-viability-matrix.md), [focused follow-up](calibration-focused.md)
 and [initial screen](calibration.md) remain historical calibration protocols.
 
