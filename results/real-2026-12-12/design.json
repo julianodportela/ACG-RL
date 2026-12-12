@@ -1,0 +1,245 @@
+{
+ "title": "Real-data final evaluations, grade 3",
+ "grade": "acg-real-grade-3",
+ "samples": 16,
+ "notes": [
+  "A setting is one training dataset, model, token budget and learning rate. Arms inside a setting differ only in the prompt selector and in whether the soft overlong penalty (weight 0.5 from 75% of the 4096-token cap) shapes the reward; an arm whose label names another learning rate is the one exception.",
+  "Every comparison [b, a] reports b minus a, in accuracy points.",
+  "The seeds of an arm are independent training runs; seed 0 of every arm was launched first, the other seeds later as replicates."
+ ],
+ "labels": {
+  "uniform": "Uniform",
+  "uniform+pen": "Uniform + penalty",
+  "uniform-lr2e-5": "Uniform, lr 2e-5",
+  "acg": "ACG",
+  "acg+pen": "ACG + penalty",
+  "acg+late-pen": "ACG + penalty after 5M tokens",
+  "acg+late-pen-2.5": "ACG + penalty after 2.5M tokens",
+  "acg-top10": "ACG, top 10%",
+  "acg-top10+pen": "ACG, top 10% + penalty",
+  "cost-only": "ACG without learnability (alpha 0)",
+  "cost-only+pen": "ACG without learnability (alpha 0) + penalty",
+  "cost-blind": "ACG without cost (kappa 0)",
+  "acg-v1": "ACG v1",
+  "acg-v1-a2": "ACG v1, alpha 2",
+  "mopps": "MoPPS",
+  "mopps+pen": "MoPPS + penalty",
+  "sec": "SEC",
+  "sec+pen": "SEC + penalty",
+  "tsc": "TSC",
+  "gpsacq": "GPS acquisition rule"
+ },
+ "cells": [
+  {
+   "id": "math-1.7b-20m-lr2e-5",
+   "name": "MATH, Qwen3-1.7B, 20M tokens, lr 2e-5",
+   "dev": "math.dev",
+   "test": "math.test",
+   "extra": ["evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q17",
+   "arms": [
+    {"id": "uniform", "runs": ["r1-math-q17-uniform-lr2e-5", "r4-math-q17-uniform-s1", "r4-math-q17-uniform-s2", "r8-math-q17-uniform-s3"]},
+    {"id": "uniform+pen", "runs": ["r5-math-q17-uniform-ovl", "r7-math-q17-uniform-ovl-s1"]},
+    {"id": "acg", "runs": ["r3-math-q17-v2-lr2e-5", "r4-math-q17-v2-s1", "r7-math-q17-v2-s2", "r8-math-q17-v2-s3"]},
+    {"id": "acg+pen", "runs": ["r7-math-q17-v2-ovl", "r7-math-q17-v2-ovl-s1"]},
+    {"id": "acg-top10", "runs": ["r3-math-q17-v2_top10-lr2e-5", "r4-math-q17-v2_top10-s1"]},
+    {"id": "acg-top10+pen", "runs": ["r5-math-q17-v2_top10-ovl"]},
+    {"id": "cost-only", "runs": ["r9-math-q17-v2a0"]},
+    {"id": "cost-blind", "runs": ["r3-math-q17-v2_k0-lr2e-5"]},
+    {"id": "mopps", "runs": ["r1-math-q17-mopps-lr2e-5"]},
+    {"id": "tsc", "runs": ["r1-math-q17-tsc-lr2e-5"]},
+    {"id": "sec", "runs": ["r1-math-q17-sec-lr2e-5"]},
+    {"id": "gpsacq", "runs": ["r2-math-q17-gpsacq-lr2e-5"]},
+    {"id": "acg-v1", "runs": ["r1-math-q17-acg-lr2e-5"]},
+    {"id": "acg-v1-a2", "runs": ["r2-math-q17-acg_a2-lr2e-5"]}
+   ],
+   "compare": [
+    ["acg", "uniform"], ["acg+pen", "uniform+pen"], ["acg+pen", "uniform"], ["uniform+pen", "uniform"],
+    ["acg-top10", "uniform"], ["acg-top10", "acg"], ["acg-top10+pen", "uniform+pen"], ["acg-top10+pen", "uniform"],
+    ["cost-only", "uniform"], ["acg", "cost-only"], ["cost-blind", "uniform"], ["acg", "cost-blind"],
+    ["mopps", "uniform"], ["acg", "mopps"], ["tsc", "uniform"], ["acg", "tsc"], ["sec", "uniform"], ["acg", "sec"],
+    ["gpsacq", "uniform"], ["acg", "gpsacq"], ["acg-top10", "mopps"], ["acg-top10", "tsc"],
+    ["acg-v1", "uniform"], ["acg-v1-a2", "uniform"]
+   ]
+  },
+  {
+   "id": "math-1.7b-20m-lr1e-5",
+   "name": "MATH, Qwen3-1.7B, 20M tokens, lr 1e-5",
+   "dev": "math.dev",
+   "test": "math.test",
+   "extra": ["evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q17",
+   "arms": [
+    {"id": "uniform", "runs": ["r1-math-q17-uniform-lr1e-5", "r9-math-q17-uniform-lr1e-5-s1", "r9-math-q17-uniform-lr1e-5-s2"]},
+    {"id": "acg", "runs": ["r3-math-q17-v2-lr1e-5", "r9-math-q17-v2-lr1e-5-s1", "r9-math-q17-v2-lr1e-5-s2"]},
+    {"id": "acg-v1", "runs": ["r1-math-q17-acg-lr1e-5"]}
+   ],
+   "compare": [["acg", "uniform"], ["acg-v1", "uniform"]]
+  },
+  {
+   "id": "math-0.6b-10m",
+   "name": "MATH, Qwen3-0.6B, 10M tokens, lr 1e-5",
+   "dev": "math.dev",
+   "test": "math.test",
+   "extra": ["evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q06",
+   "arms": [
+    {"id": "uniform", "runs": ["r8-math-q06-uniform-plain", "r9-math-q06-uniform-plain-s1", "r9-math-q06-uniform-plain-s2"]},
+    {"id": "uniform+pen", "runs": ["r8-math-q06-uniform-ovl"]},
+    {"id": "uniform-lr2e-5", "runs": ["r9-math-q06-uniform-plain-lr2e-5"]},
+    {"id": "acg", "runs": ["r8-math-q06-v2-plain"]},
+    {"id": "acg+pen", "runs": ["r8-math-q06-v2-ovl", "r9-math-q06-v2-ovl-s1", "r9-math-q06-v2-ovl-s2"]},
+    {"id": "acg+late-pen", "runs": ["r9-math-q06-v2-ovlafter5"]}
+   ],
+   "compare": [
+    ["acg", "uniform"], ["acg+pen", "uniform+pen"], ["acg+pen", "uniform"], ["uniform+pen", "uniform"],
+    ["uniform-lr2e-5", "uniform"], ["acg+late-pen", "uniform"], ["acg+late-pen", "acg+pen"]
+   ]
+  },
+  {
+   "id": "dscaler-0.6b-10m-lr1e-5",
+   "name": "DeepScaleR, Qwen3-0.6B, 10M tokens, lr 1e-5",
+   "dev": "dscaler.dev",
+   "test": "dscaler.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q06",
+   "arms": [
+    {"id": "uniform", "runs": ["r8-dscaler-q06-uniform-plain-s1", "r8-dscaler-q06-uniform-plain-s2"]},
+    {"id": "uniform+pen", "runs": ["r7-dscaler-q06-uniform-ovl-s1", "r7-dscaler-q06-uniform-ovl-s2", "r7-dscaler-q06-uniform-ovl-s3"]},
+    {"id": "acg", "runs": ["r8-dscaler-q06-v2-plain-s1", "r8-dscaler-q06-v2-plain-s2"]},
+    {"id": "acg+pen", "runs": ["r7-dscaler-q06-v2-ovl-s1", "r7-dscaler-q06-v2-ovl-s2", "r7-dscaler-q06-v2-ovl-s3"]},
+    {"id": "acg+late-pen-2.5", "runs": ["r9-dscaler-q06-v2-ovlafter2.5"]},
+    {"id": "cost-only+pen", "runs": ["r9-dscaler-q06-v2a0-ovl"]},
+    {"id": "cost-blind", "runs": ["r9-dscaler-q06-v2k0-plain"]},
+    {"id": "mopps+pen", "runs": ["r7-dscaler-q06-mopps-ovl", "r9-dscaler-q06-mopps-ovl-s1", "r9-dscaler-q06-mopps-ovl-s2", "r9-dscaler-q06-mopps-ovl-s3"]},
+    {"id": "sec+pen", "runs": ["r7-dscaler-q06-sec-ovl", "r9-dscaler-q06-sec-ovl-s1", "r9-dscaler-q06-sec-ovl-s2"]},
+    {"id": "mopps", "runs": ["r9-dscaler-q06-mopps-plain-s0"]},
+    {"id": "sec", "runs": ["r9-dscaler-q06-sec-plain-s0"]}
+   ],
+   "compare": [
+    ["acg", "uniform"], ["acg+pen", "uniform+pen"], ["acg+pen", "uniform"], ["uniform+pen", "uniform"],
+    ["cost-only+pen", "uniform+pen"], ["acg+pen", "cost-only+pen"], ["cost-blind", "uniform"], ["acg", "cost-blind"],
+    ["acg+late-pen-2.5", "uniform"], ["acg+late-pen-2.5", "acg+pen"],
+    ["mopps+pen", "uniform+pen"], ["acg+pen", "mopps+pen"], ["sec+pen", "uniform+pen"], ["acg+pen", "sec+pen"],
+    ["mopps", "uniform"], ["acg", "mopps"], ["sec", "uniform"], ["acg", "sec"]
+   ]
+  },
+  {
+   "id": "dscaler-0.6b-10m-lr2e-5",
+   "name": "DeepScaleR, Qwen3-0.6B, 10M tokens, lr 2e-5",
+   "dev": "dscaler.dev",
+   "test": "dscaler.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q06",
+   "arms": [
+    {"id": "uniform", "runs": ["r9-dscaler-q06-uniform-plain-lr2e-5"]},
+    {"id": "uniform+pen", "runs": ["r8-dscaler-q06-uniform-ovl-lr2e-5", "r9-dscaler-q06-uniform-ovl-lr2e-5-s1"]},
+    {"id": "acg+pen", "runs": ["r8-dscaler-q06-v2-ovl-lr2e-5"]}
+   ],
+   "compare": [["acg+pen", "uniform+pen"], ["acg+pen", "uniform"], ["uniform+pen", "uniform"]]
+  },
+  {
+   "id": "dscaler-0.6b-15m",
+   "name": "DeepScaleR, Qwen3-0.6B, 15M tokens, lr 1e-5",
+   "dev": "dscaler.dev",
+   "test": "dscaler.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q06",
+   "arms": [
+    {"id": "uniform+pen", "runs": ["r5-dscaler-q06-uniform-ovl"]},
+    {"id": "acg+pen", "runs": ["r5-dscaler-q06-v2-ovl"]}
+   ],
+   "compare": [["acg+pen", "uniform+pen"]]
+  },
+  {
+   "id": "dscaler-1.7b-30m",
+   "name": "DeepScaleR, Qwen3-1.7B, 30M tokens, lr 2e-5",
+   "dev": "dscaler.dev",
+   "test": "dscaler.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q17",
+   "arms": [
+    {"id": "uniform", "runs": ["r1-dscaler-q17-uniform-lr2e-5"]},
+    {"id": "acg", "runs": ["r3-dscaler-q17-v2-lr2e-5"]}
+   ],
+   "compare": [["acg", "uniform"]]
+  },
+  {
+   "id": "dscaler-1.7b-20m",
+   "name": "DeepScaleR, Qwen3-1.7B, 20M tokens, lr 2e-5",
+   "dev": "dscaler.dev",
+   "test": "dscaler.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q17",
+   "arms": [
+    {"id": "uniform+pen", "runs": ["r8-dscaler-q17-uniform-ovl"]},
+    {"id": "acg+pen", "runs": ["r8-dscaler-q17-v2-ovl"]}
+   ],
+   "compare": [["acg+pen", "uniform+pen"]]
+  },
+  {
+   "id": "polaris-0.6b-10m",
+   "name": "Polaris, Qwen3-0.6B, 10M tokens, lr 1e-5",
+   "dev": "polaris.dev",
+   "test": "polaris.test",
+   "extra": ["math.test", "evalsets.aime24", "evalsets.aime25", "evalsets.amc23"],
+   "base": "base-g3-q06",
+   "arms": [
+    {"id": "uniform", "runs": ["r9-polaris-q06-uniform-plain"]},
+    {"id": "acg+pen", "runs": ["r9-polaris-q06-v2-ovl"]}
+   ],
+   "compare": [["acg+pen", "uniform"]]
+  },
+  {
+   "id": "gsm8k-0.6b-6m",
+   "name": "GSM8K, Qwen3-0.6B, 6M tokens, lr 1e-5",
+   "dev": "gsm8k.dev",
+   "test": "gsm8k.test",
+   "extra": [],
+   "base": "base-g3-q06-gsm8k",
+   "arms": [
+    {"id": "uniform+pen", "runs": ["r8-gsm8k-q06-uniform-ovl"]},
+    {"id": "acg+pen", "runs": ["r8-gsm8k-q06-v2-ovl"]}
+   ],
+   "compare": [["acg+pen", "uniform+pen"]]
+  }
+ ],
+ "analyses": [
+  {
+   "id": "per-setting",
+   "title": "One row per setting, each method with its better reward (with or without the penalty) chosen on dev",
+   "note": "Where a method was run both with and without the penalty in a setting, the variant with the higher dev mean is used; the test column is free of that selection. ACG means the top-25% selector; its variants and the baselines are not candidates.",
+   "rows": [
+    {"cell": "math-1.7b-20m-lr2e-5", "a": ["uniform", "uniform+pen"], "b": ["acg", "acg+pen"]},
+    {"cell": "math-1.7b-20m-lr1e-5", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "math-0.6b-10m", "a": ["uniform", "uniform+pen"], "b": ["acg", "acg+pen"]},
+    {"cell": "dscaler-0.6b-10m-lr1e-5", "a": ["uniform", "uniform+pen"], "b": ["acg", "acg+pen"]},
+    {"cell": "dscaler-0.6b-10m-lr2e-5", "a": ["uniform", "uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-0.6b-15m", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-1.7b-30m", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "dscaler-1.7b-20m", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "polaris-0.6b-10m", "a": ["uniform"], "b": ["acg+pen"]},
+    {"cell": "gsm8k-0.6b-6m", "a": ["uniform+pen"], "b": ["acg+pen"]}
+   ]
+  },
+  {
+   "id": "matched",
+   "title": "Every comparison in which both methods were trained with the same reward",
+   "note": "Two rows can come from one setting (with and without the penalty); they use disjoint runs. Polaris has no matched pair.",
+   "rows": [
+    {"cell": "math-1.7b-20m-lr2e-5", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "math-1.7b-20m-lr2e-5", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "math-1.7b-20m-lr1e-5", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "math-0.6b-10m", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "math-0.6b-10m", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-0.6b-10m-lr1e-5", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "dscaler-0.6b-10m-lr1e-5", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-0.6b-10m-lr2e-5", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-0.6b-15m", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "dscaler-1.7b-30m", "a": ["uniform"], "b": ["acg"]},
+    {"cell": "dscaler-1.7b-20m", "a": ["uniform+pen"], "b": ["acg+pen"]},
+    {"cell": "gsm8k-0.6b-6m", "a": ["uniform+pen"], "b": ["acg+pen"]}
+   ]
+  }
+ ]
+}
