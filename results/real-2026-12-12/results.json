@@ -6665,5 +6665,1237 @@
     }
    }
   }
+ },
+ "grader_check": {
+  "pairs_compared": 61000,
+  "same_lengths": 0.0127,
+  "change_mean": -0.0737,
+  "change_min": -1.225,
+  "change_max": 0.725,
+  "analyses": [
+   {
+    "id": "per-setting",
+    "title": "One row per setting, each method with its better reward (with or without the penalty) chosen on dev",
+    "rows": [
+     {
+      "cell": "math-1.7b-20m-lr2e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.9041,
+      "grade3": 2.6846
+     },
+     {
+      "cell": "math-1.7b-20m-lr1e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 1.8992,
+      "grade3": 2.0562
+     },
+     {
+      "cell": "math-0.6b-10m",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.7752,
+      "grade3": 2.062
+     },
+     {
+      "cell": "dscaler-0.6b-10m-lr1e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.8625,
+      "grade3": 2.825
+     },
+     {
+      "cell": "dscaler-0.6b-10m-lr2e-5",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 2.025,
+      "grade3": 2.075
+     },
+     {
+      "cell": "dscaler-0.6b-15m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 4.55,
+      "grade3": 3.4625
+     },
+     {
+      "cell": "dscaler-1.7b-30m",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": -2.6125,
+      "grade3": -1.7
+     },
+     {
+      "cell": "dscaler-1.7b-20m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 3.875,
+      "grade3": 2.375
+     },
+     {
+      "cell": "polaris-0.6b-10m",
+      "a": "uniform",
+      "b": "acg+pen",
+      "grade2": 1.7,
+      "grade3": 1.95
+     },
+     {
+      "cell": "gsm8k-0.6b-6m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": -0.7875,
+      "grade3": -1.25
+     }
+    ]
+   },
+   {
+    "id": "matched",
+    "title": "Every comparison in which both methods were trained with the same reward",
+    "rows": [
+     {
+      "cell": "math-1.7b-20m-lr2e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.9041,
+      "grade3": 2.6846
+     },
+     {
+      "cell": "math-1.7b-20m-lr2e-5",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 2.4797,
+      "grade3": 2.0581
+     },
+     {
+      "cell": "math-1.7b-20m-lr1e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 1.8992,
+      "grade3": 2.0562
+     },
+     {
+      "cell": "math-0.6b-10m",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.7752,
+      "grade3": 2.062
+     },
+     {
+      "cell": "math-0.6b-10m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 5.6105,
+      "grade3": 5.4399
+     },
+     {
+      "cell": "dscaler-0.6b-10m-lr1e-5",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": 2.8625,
+      "grade3": 2.825
+     },
+     {
+      "cell": "dscaler-0.6b-10m-lr1e-5",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 6.0167,
+      "grade3": 5.5625
+     },
+     {
+      "cell": "dscaler-0.6b-10m-lr2e-5",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 2.025,
+      "grade3": 2.075
+     },
+     {
+      "cell": "dscaler-0.6b-15m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 4.55,
+      "grade3": 3.4625
+     },
+     {
+      "cell": "dscaler-1.7b-30m",
+      "a": "uniform",
+      "b": "acg",
+      "grade2": -2.6125,
+      "grade3": -1.7
+     },
+     {
+      "cell": "dscaler-1.7b-20m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": 3.875,
+      "grade3": 2.375
+     },
+     {
+      "cell": "gsm8k-0.6b-6m",
+      "a": "uniform+pen",
+      "b": "acg+pen",
+      "grade2": -0.7875,
+      "grade3": -1.25
+     }
+    ]
+   }
+  ],
+  "acg_uniform": 13,
+  "acg_uniform_flipped": 0,
+  "comparisons": [
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "uniform",
+    "grade2": 2.9041,
+    "grade3": 2.6846
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 2.4797,
+    "grade3": 2.0581
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg+pen",
+    "a": "uniform",
+    "grade2": 1.423,
+    "grade3": 0.9724
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "uniform+pen",
+    "a": "uniform",
+    "grade2": -1.0567,
+    "grade3": -1.0858
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10",
+    "a": "uniform",
+    "grade2": 4.3852,
+    "grade3": 3.9055
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10",
+    "a": "acg",
+    "grade2": 1.4811,
+    "grade3": 1.2209
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10+pen",
+    "a": "uniform+pen",
+    "grade2": 5.2616,
+    "grade3": 5.1483
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10+pen",
+    "a": "uniform",
+    "grade2": 4.2049,
+    "grade3": 4.0625
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "cost-only",
+    "a": "uniform",
+    "grade2": -0.7253,
+    "grade3": -0.7108
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "cost-only",
+    "grade2": 3.6294,
+    "grade3": 3.3953
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "cost-blind",
+    "a": "uniform",
+    "grade2": 1.9201,
+    "grade3": 1.7369
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "cost-blind",
+    "grade2": 0.984,
+    "grade3": 0.9477
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "mopps",
+    "a": "uniform",
+    "grade2": 3.6177,
+    "grade3": 3.1148
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "mopps",
+    "grade2": -0.7137,
+    "grade3": -0.4302
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "tsc",
+    "a": "uniform",
+    "grade2": 2.7573,
+    "grade3": 2.8241
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "tsc",
+    "grade2": 0.1468,
+    "grade3": -0.1395
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "sec",
+    "a": "uniform",
+    "grade2": 1.0305,
+    "grade3": 0.4927
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "sec",
+    "grade2": 1.8735,
+    "grade3": 2.1919
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "gpsacq",
+    "a": "uniform",
+    "grade2": -0.6788,
+    "grade3": -0.7282
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "gpsacq",
+    "grade2": 3.5828,
+    "grade3": 3.4128
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10",
+    "a": "mopps",
+    "grade2": 0.7674,
+    "grade3": 0.7907
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-top10",
+    "a": "tsc",
+    "grade2": 1.6279,
+    "grade3": 1.0814
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-v1",
+    "a": "uniform",
+    "grade2": 1.1991,
+    "grade3": 0.8765
+   },
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg-v1-a2",
+    "a": "uniform",
+    "grade2": 2.2166,
+    "grade3": 1.7951
+   },
+   {
+    "cell": "math-1.7b-20m-lr1e-5",
+    "b": "acg",
+    "a": "uniform",
+    "grade2": 1.8992,
+    "grade3": 2.0562
+   },
+   {
+    "cell": "math-1.7b-20m-lr1e-5",
+    "b": "acg-v1",
+    "a": "uniform",
+    "grade2": 1.4922,
+    "grade3": 1.2791
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "acg",
+    "a": "uniform",
+    "grade2": 2.7752,
+    "grade3": 2.062
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 5.6105,
+    "grade3": 5.4399
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "acg+pen",
+    "a": "uniform",
+    "grade2": 1.9089,
+    "grade3": 1.7403
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "uniform+pen",
+    "a": "uniform",
+    "grade2": -3.7016,
+    "grade3": -3.6996
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "uniform-lr2e-5",
+    "a": "uniform",
+    "grade2": -2.3062,
+    "grade3": -1.9671
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "acg+late-pen",
+    "a": "uniform",
+    "grade2": 3.2112,
+    "grade3": 2.7597
+   },
+   {
+    "cell": "math-0.6b-10m",
+    "b": "acg+late-pen",
+    "a": "acg+pen",
+    "grade2": 1.3023,
+    "grade3": 1.0194
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg",
+    "a": "uniform",
+    "grade2": 2.8625,
+    "grade3": 2.825
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 6.0167,
+    "grade3": 5.5625
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "uniform",
+    "grade2": 2.0312,
+    "grade3": 2.075
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "uniform+pen",
+    "a": "uniform",
+    "grade2": -3.9854,
+    "grade3": -3.4875
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "cost-only+pen",
+    "a": "uniform+pen",
+    "grade2": 5.9917,
+    "grade3": 6.2375
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "cost-only+pen",
+    "grade2": 0.025,
+    "grade3": -0.675
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "cost-blind",
+    "a": "uniform",
+    "grade2": 1.0188,
+    "grade3": 1.7625
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg",
+    "a": "cost-blind",
+    "grade2": 1.8438,
+    "grade3": 1.0625
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+late-pen-2.5",
+    "a": "uniform",
+    "grade2": 0.2063,
+    "grade3": 0.3375
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+late-pen-2.5",
+    "a": "acg+pen",
+    "grade2": -1.825,
+    "grade3": -1.7375
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "mopps+pen",
+    "a": "uniform+pen",
+    "grade2": 1.0948,
+    "grade3": 0.6156
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "mopps+pen",
+    "grade2": 4.9219,
+    "grade3": 4.9469
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "sec+pen",
+    "a": "uniform+pen",
+    "grade2": 0.05,
+    "grade3": -0.225
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "sec+pen",
+    "grade2": 5.9667,
+    "grade3": 5.7875
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "mopps",
+    "a": "uniform",
+    "grade2": -2.4687,
+    "grade3": -2.3
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg",
+    "a": "mopps",
+    "grade2": 5.3312,
+    "grade3": 5.125
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "sec",
+    "a": "uniform",
+    "grade2": 0.1812,
+    "grade3": -0.2
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg",
+    "a": "sec",
+    "grade2": 2.6813,
+    "grade3": 3.025
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 2.025,
+    "grade3": 2.075
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "b": "acg+pen",
+    "a": "uniform",
+    "grade2": 7.625,
+    "grade3": 7.6375
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "b": "uniform+pen",
+    "a": "uniform",
+    "grade2": 5.6,
+    "grade3": 5.5625
+   },
+   {
+    "cell": "dscaler-0.6b-15m",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 4.55,
+    "grade3": 3.4625
+   },
+   {
+    "cell": "dscaler-1.7b-30m",
+    "b": "acg",
+    "a": "uniform",
+    "grade2": -2.6125,
+    "grade3": -1.7
+   },
+   {
+    "cell": "dscaler-1.7b-20m",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": 3.875,
+    "grade3": 2.375
+   },
+   {
+    "cell": "polaris-0.6b-10m",
+    "b": "acg+pen",
+    "a": "uniform",
+    "grade2": 1.7,
+    "grade3": 1.95
+   },
+   {
+    "cell": "gsm8k-0.6b-6m",
+    "b": "acg+pen",
+    "a": "uniform+pen",
+    "grade2": -0.7875,
+    "grade3": -1.25
+   }
+  ],
+  "flipped": [
+   {
+    "cell": "math-1.7b-20m-lr2e-5",
+    "b": "acg",
+    "a": "tsc",
+    "grade2": 0.1468,
+    "grade3": -0.1395
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "acg+pen",
+    "a": "cost-only+pen",
+    "grade2": 0.025,
+    "grade3": -0.675
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "sec+pen",
+    "a": "uniform+pen",
+    "grade2": 0.05,
+    "grade3": -0.225
+   },
+   {
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "b": "sec",
+    "a": "uniform",
+    "grade2": 0.1812,
+    "grade3": -0.2
+   }
+  ],
+  "per_run": [
+   {
+    "run": "r1-math-q17-uniform-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 78.2151,
+    "grade3": 78.4012
+   },
+   {
+    "run": "r4-math-q17-uniform-s1",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 80.0116,
+    "grade3": 80.1919
+   },
+   {
+    "run": "r4-math-q17-uniform-s2",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 77.1453,
+    "grade3": 77.0291
+   },
+   {
+    "run": "r8-math-q17-uniform-s3",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 78.1105,
+    "grade3": 78.4302
+   },
+   {
+    "run": "r5-math-q17-uniform-ovl",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform+pen",
+    "problems": 1075,
+    "grade2": 75.9186,
+    "grade3": 76.1279
+   },
+   {
+    "run": "r7-math-q17-uniform-ovl-s1",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "uniform+pen",
+    "problems": 1075,
+    "grade2": 78.7093,
+    "grade3": 78.7267
+   },
+   {
+    "run": "r3-math-q17-v2-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 81.1802,
+    "grade3": 81.0291
+   },
+   {
+    "run": "r4-math-q17-v2-s1",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 83.7442,
+    "grade3": 83.7965
+   },
+   {
+    "run": "r7-math-q17-v2-s2",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 80.6919,
+    "grade3": 80.6395
+   },
+   {
+    "run": "r8-math-q17-v2-s3",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 79.4826,
+    "grade3": 79.3256
+   },
+   {
+    "run": "r7-math-q17-v2-ovl",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg+pen",
+    "problems": 1075,
+    "grade2": 80.6802,
+    "grade3": 80.2791
+   },
+   {
+    "run": "r7-math-q17-v2-ovl-s1",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg+pen",
+    "problems": 1075,
+    "grade2": 78.907,
+    "grade3": 78.6919
+   },
+   {
+    "run": "r3-math-q17-v2_top10-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg-top10",
+    "problems": 1075,
+    "grade2": 83.0872,
+    "grade3": 83.0756
+   },
+   {
+    "run": "r4-math-q17-v2_top10-s1",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg-top10",
+    "problems": 1075,
+    "grade2": 82.4244,
+    "grade3": 81.7616
+   },
+   {
+    "run": "r5-math-q17-v2_top10-ovl",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg-top10+pen",
+    "problems": 1075,
+    "grade2": 82.5756,
+    "grade3": 82.5756
+   },
+   {
+    "run": "r9-math-q17-v2a0",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "cost-only",
+    "problems": 1075,
+    "grade2": 77.6453,
+    "grade3": 77.8023
+   },
+   {
+    "run": "r3-math-q17-v2_k0-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "cost-blind",
+    "problems": 1075,
+    "grade2": 80.2907,
+    "grade3": 80.25
+   },
+   {
+    "run": "r1-math-q17-mopps-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "mopps",
+    "problems": 1075,
+    "grade2": 81.9884,
+    "grade3": 81.6279
+   },
+   {
+    "run": "r1-math-q17-tsc-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "tsc",
+    "problems": 1075,
+    "grade2": 81.1279,
+    "grade3": 81.3372
+   },
+   {
+    "run": "r1-math-q17-sec-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "sec",
+    "problems": 1075,
+    "grade2": 79.4012,
+    "grade3": 79.0058
+   },
+   {
+    "run": "r2-math-q17-gpsacq-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "gpsacq",
+    "problems": 1075,
+    "grade2": 77.6919,
+    "grade3": 77.7849
+   },
+   {
+    "run": "r1-math-q17-acg-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg-v1",
+    "problems": 1075,
+    "grade2": 79.5698,
+    "grade3": 79.3895
+   },
+   {
+    "run": "r2-math-q17-acg_a2-lr2e-5",
+    "cell": "math-1.7b-20m-lr2e-5",
+    "arm": "acg-v1-a2",
+    "problems": 1075,
+    "grade2": 80.5872,
+    "grade3": 80.3081
+   },
+   {
+    "run": "r1-math-q17-uniform-lr1e-5",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 80.3895,
+    "grade3": 80.3081
+   },
+   {
+    "run": "r9-math-q17-uniform-lr1e-5-s1",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 79.3023,
+    "grade3": 79.6395
+   },
+   {
+    "run": "r9-math-q17-uniform-lr1e-5-s2",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 79.3372,
+    "grade3": 79.2151
+   },
+   {
+    "run": "r3-math-q17-v2-lr1e-5",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 81.2849,
+    "grade3": 81.5407
+   },
+   {
+    "run": "r9-math-q17-v2-lr1e-5-s1",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 80.6977,
+    "grade3": 80.9593
+   },
+   {
+    "run": "r9-math-q17-v2-lr1e-5-s2",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 82.7442,
+    "grade3": 82.8314
+   },
+   {
+    "run": "r1-math-q17-acg-lr1e-5",
+    "cell": "math-1.7b-20m-lr1e-5",
+    "arm": "acg-v1",
+    "problems": 1075,
+    "grade2": 81.1686,
+    "grade3": 81.0
+   },
+   {
+    "run": "r8-math-q06-uniform-plain",
+    "cell": "math-0.6b-10m",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 67.5407,
+    "grade3": 67.5814
+   },
+   {
+    "run": "r9-math-q06-uniform-plain-s1",
+    "cell": "math-0.6b-10m",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 64.6395,
+    "grade3": 64.7326
+   },
+   {
+    "run": "r9-math-q06-uniform-plain-s2",
+    "cell": "math-0.6b-10m",
+    "arm": "uniform",
+    "problems": 1075,
+    "grade2": 65.9884,
+    "grade3": 66.0407
+   },
+   {
+    "run": "r8-math-q06-uniform-ovl",
+    "cell": "math-0.6b-10m",
+    "arm": "uniform+pen",
+    "problems": 1075,
+    "grade2": 62.3547,
+    "grade3": 62.4186
+   },
+   {
+    "run": "r9-math-q06-uniform-plain-lr2e-5",
+    "cell": "math-0.6b-10m",
+    "arm": "uniform-lr2e-5",
+    "problems": 1075,
+    "grade2": 63.75,
+    "grade3": 64.1512
+   },
+   {
+    "run": "r8-math-q06-v2-plain",
+    "cell": "math-0.6b-10m",
+    "arm": "acg",
+    "problems": 1075,
+    "grade2": 68.8314,
+    "grade3": 68.1802
+   },
+   {
+    "run": "r8-math-q06-v2-ovl",
+    "cell": "math-0.6b-10m",
+    "arm": "acg+pen",
+    "problems": 1075,
+    "grade2": 69.2384,
+    "grade3": 68.5581
+   },
+   {
+    "run": "r9-math-q06-v2-ovl-s1",
+    "cell": "math-0.6b-10m",
+    "arm": "acg+pen",
+    "problems": 1075,
+    "grade2": 67.0523,
+    "grade3": 67.3721
+   },
+   {
+    "run": "r9-math-q06-v2-ovl-s2",
+    "cell": "math-0.6b-10m",
+    "arm": "acg+pen",
+    "problems": 1075,
+    "grade2": 67.6047,
+    "grade3": 67.6453
+   },
+   {
+    "run": "r9-math-q06-v2-ovlafter5",
+    "cell": "math-0.6b-10m",
+    "arm": "acg+late-pen",
+    "problems": 1075,
+    "grade2": 69.2674,
+    "grade3": 68.8779
+   },
+   {
+    "run": "r8-dscaler-q06-uniform-plain-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "uniform",
+    "problems": 500,
+    "grade2": 31.2125,
+    "grade3": 31.3125
+   },
+   {
+    "run": "r8-dscaler-q06-uniform-plain-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "uniform",
+    "problems": 500,
+    "grade2": 29.25,
+    "grade3": 28.6625
+   },
+   {
+    "run": "r7-dscaler-q06-uniform-ovl-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 26.575,
+    "grade3": 26.4875
+   },
+   {
+    "run": "r7-dscaler-q06-uniform-ovl-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 25.6625,
+    "grade3": 26.175
+   },
+   {
+    "run": "r7-dscaler-q06-uniform-ovl-s3",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 26.5,
+    "grade3": 26.8375
+   },
+   {
+    "run": "r8-dscaler-q06-v2-plain-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg",
+    "problems": 500,
+    "grade2": 33.0125,
+    "grade3": 32.25
+   },
+   {
+    "run": "r8-dscaler-q06-v2-plain-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg",
+    "problems": 500,
+    "grade2": 33.175,
+    "grade3": 33.375
+   },
+   {
+    "run": "r7-dscaler-q06-v2-ovl-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 32.7125,
+    "grade3": 31.9375
+   },
+   {
+    "run": "r7-dscaler-q06-v2-ovl-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 30.65,
+    "grade3": 31.1875
+   },
+   {
+    "run": "r7-dscaler-q06-v2-ovl-s3",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 33.425,
+    "grade3": 33.0625
+   },
+   {
+    "run": "r9-dscaler-q06-v2-ovlafter2.5",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "acg+late-pen-2.5",
+    "problems": 500,
+    "grade2": 30.4375,
+    "grade3": 30.325
+   },
+   {
+    "run": "r9-dscaler-q06-v2a0-ovl",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "cost-only+pen",
+    "problems": 500,
+    "grade2": 32.2375,
+    "grade3": 32.7375
+   },
+   {
+    "run": "r9-dscaler-q06-v2k0-plain",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "cost-blind",
+    "problems": 500,
+    "grade2": 31.25,
+    "grade3": 31.75
+   },
+   {
+    "run": "r7-dscaler-q06-mopps-ovl",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "mopps+pen",
+    "problems": 500,
+    "grade2": 28.6875,
+    "grade3": 28.625
+   },
+   {
+    "run": "r9-dscaler-q06-mopps-ovl-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "mopps+pen",
+    "problems": 500,
+    "grade2": 26.175,
+    "grade3": 25.65
+   },
+   {
+    "run": "r9-dscaler-q06-mopps-ovl-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "mopps+pen",
+    "problems": 500,
+    "grade2": 27.5125,
+    "grade3": 27.1
+   },
+   {
+    "run": "r9-dscaler-q06-mopps-ovl-s3",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "mopps+pen",
+    "problems": 500,
+    "grade2": 26.9875,
+    "grade3": 27.0875
+   },
+   {
+    "run": "r7-dscaler-q06-sec-ovl",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "sec+pen",
+    "problems": 500,
+    "grade2": 25.8125,
+    "grade3": 25.675
+   },
+   {
+    "run": "r9-dscaler-q06-sec-ovl-s1",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "sec+pen",
+    "problems": 500,
+    "grade2": 26.75,
+    "grade3": 27.025
+   },
+   {
+    "run": "r9-dscaler-q06-sec-ovl-s2",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "sec+pen",
+    "problems": 500,
+    "grade2": 26.325,
+    "grade3": 26.125
+   },
+   {
+    "run": "r9-dscaler-q06-mopps-plain-s0",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "mopps",
+    "problems": 500,
+    "grade2": 27.7625,
+    "grade3": 27.6875
+   },
+   {
+    "run": "r9-dscaler-q06-sec-plain-s0",
+    "cell": "dscaler-0.6b-10m-lr1e-5",
+    "arm": "sec",
+    "problems": 500,
+    "grade2": 30.4125,
+    "grade3": 29.7875
+   },
+   {
+    "run": "r9-dscaler-q06-uniform-plain-lr2e-5",
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "arm": "uniform",
+    "problems": 500,
+    "grade2": 22.8625,
+    "grade3": 22.6375
+   },
+   {
+    "run": "r8-dscaler-q06-uniform-ovl-lr2e-5",
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 27.15,
+    "grade3": 26.8
+   },
+   {
+    "run": "r9-dscaler-q06-uniform-ovl-lr2e-5-s1",
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 29.775,
+    "grade3": 29.6
+   },
+   {
+    "run": "r8-dscaler-q06-v2-ovl-lr2e-5",
+    "cell": "dscaler-0.6b-10m-lr2e-5",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 30.4875,
+    "grade3": 30.275
+   },
+   {
+    "run": "r5-dscaler-q06-uniform-ovl",
+    "cell": "dscaler-0.6b-15m",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 28.7,
+    "grade3": 29.425
+   },
+   {
+    "run": "r5-dscaler-q06-v2-ovl",
+    "cell": "dscaler-0.6b-15m",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 33.25,
+    "grade3": 32.8875
+   },
+   {
+    "run": "r1-dscaler-q17-uniform-lr2e-5",
+    "cell": "dscaler-1.7b-30m",
+    "arm": "uniform",
+    "problems": 500,
+    "grade2": 49.8875,
+    "grade3": 49.6375
+   },
+   {
+    "run": "r3-dscaler-q17-v2-lr2e-5",
+    "cell": "dscaler-1.7b-30m",
+    "arm": "acg",
+    "problems": 500,
+    "grade2": 47.275,
+    "grade3": 47.9375
+   },
+   {
+    "run": "r8-dscaler-q17-uniform-ovl",
+    "cell": "dscaler-1.7b-20m",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 45.4,
+    "grade3": 45.675
+   },
+   {
+    "run": "r8-dscaler-q17-v2-ovl",
+    "cell": "dscaler-1.7b-20m",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 49.275,
+    "grade3": 48.05
+   },
+   {
+    "run": "r9-polaris-q06-uniform-plain",
+    "cell": "polaris-0.6b-10m",
+    "arm": "uniform",
+    "problems": 500,
+    "grade2": 15.9375,
+    "grade3": 15.5
+   },
+   {
+    "run": "r9-polaris-q06-v2-ovl",
+    "cell": "polaris-0.6b-10m",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 17.6375,
+    "grade3": 17.45
+   },
+   {
+    "run": "r8-gsm8k-q06-uniform-ovl",
+    "cell": "gsm8k-0.6b-6m",
+    "arm": "uniform+pen",
+    "problems": 500,
+    "grade2": 78.175,
+    "grade3": 78.1875
+   },
+   {
+    "run": "r8-gsm8k-q06-v2-ovl",
+    "cell": "gsm8k-0.6b-6m",
+    "arm": "acg+pen",
+    "problems": 500,
+    "grade2": 77.3875,
+    "grade3": 76.9375
+   }
+  ]
  }
 }

@@ -1,11 +1,12 @@
 #!/usr/bin/env python
 """Publish and replay the final evaluations of the real-data training runs.
 
-  export  reads every run named in a design file from the run directories (config.json, cmd.txt, train_log.jsonl and
-          the grade-3 finals under eval-g3/), checks that every setting and arm is internally consistent, and writes
-          runs.json and finals.jsonl.gz next to the design file.
-  report  recomputes every table from design.json, runs.json and finals.jsonl.gz alone (CPU and NumPy only) and writes
-          results.md and results.json; with --check it instead verifies that the committed files are reproduced exactly.
+  export  reads every run named in a design file from the run directories (config.json, cmd.txt, train_log.jsonl,
+          the grade-3 finals under eval-g3/ and the grade-2 final dev evaluation under eval/final/), checks that every
+          setting and arm is internally consistent, and writes runs.json, finals.jsonl.gz and grade2_dev.jsonl.gz next
+          to the design file.
+  report  recomputes every table from those files alone (CPU and NumPy only) and writes results.md and results.json;
+          with --check it instead verifies that the committed files are reproduced exactly.
 
 Accuracy is the mean over problems of the fraction of a problem's samples graded correct, in percent. Problems that
 occur in the training pool of any run of a setting are dropped for the whole setting. Intervals are 95% percentile
@@ -144,6 +145,29 @@ def export_run(path: Path, root: Path, samples: int):
     return meta, records
 
 
+def export_grade2(path: Path, root: Path, dev: str, samples: int):
+    """The final dev evaluation made at the end of training (grader 2), kept for the grader comparison."""
+    file = path / "eval" / "final" / "dev.jsonl.gz"
+    raw = file.read_bytes()
+    recs = [json.loads(line) for line in gzip.decompress(raw).decode("utf-8").splitlines() if line.strip()]
+    ids = [r["id"] for r in recs]
+    if len(set(ids)) != len(ids) or any(r["n"] != samples for r in recs):
+        fail(f"{path.name}: the grade-2 dev evaluation repeats problems or has another sample count")
+    meta = dict(set=dev, problems=len(recs), file=str(file.relative_to(root)), sha256=hashlib.sha256(raw).hexdigest())
+    lines = [dict(run=path.name, set=dev, id=r["id"], k=r["k"], n=r["n"], tokens=r["tokens"])
+             for r in sorted(recs, key=lambda r: r["id"])]
+    return meta, lines
+
+
+def write_gz(path: Path, records):
+    """Deterministic gzip of JSON lines sorted by run, set and problem."""
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0, compresslevel=9) as f:
+        for r in sorted(records, key=lambda r: (r["run"], r["set"], r["id"])):
+            f.write((json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
+    path.write_bytes(buf.getvalue())
+
+
 def check_design(design, runs):
     seen = {}
     for run, cell, arm in design_members(design):
@@ -211,14 +235,18 @@ def export(args):
         if arm is not None:
             runs[run]["arm"] = arm
     check_design(design, runs)
+    cells = {c["id"]: c for c in design["cells"]}
+    old = []
+    for run, cell, arm in design_members(design):
+        if arm is not None:
+            meta, lines = export_grade2(Path(args.runs).absolute() / run, root, cells[cell]["dev"], design["samples"])
+            runs[run]["grade2_dev"] = dict(meta, grade=runs[run]["config"]["grade"])
+            old.extend(lines)
     out = design_path.parent
     (out / "runs.json").write_text(dump_json({"grade": GRADE, "runs": dict(sorted(runs.items()))}))
-    buf = io.BytesIO()
-    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0, compresslevel=9) as f:
-        for r in sorted(records, key=lambda r: (r["run"], r["set"], r["id"])):
-            f.write((json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
-    (out / "finals.jsonl.gz").write_bytes(buf.getvalue())
-    print(f"exported {len(runs)} runs and {len(records)} problem records to {out}")
+    write_gz(out / "finals.jsonl.gz", records)
+    write_gz(out / "grade2_dev.jsonl.gz", old)
+    print(f"exported {len(runs)} runs, {len(records)} grade-3 problem records and {len(old)} grade-2 dev records to {out}")
 
 
 # --------------------------------------------------------------------------------------------------------- report
@@ -245,11 +273,20 @@ class Data:
         self.runs = read_json(folder / "runs.json")["runs"]
         self.cells = {c["id"]: c for c in self.design["cells"]}
         self.labels = self.design["labels"]
-        self.finals = {}
+        self.finals, self.len3, self.grade2, self.len2 = {}, {}, {}, {}
+        dev_sets = {c["dev"] for c in self.design["cells"]}
         with gzip.open(folder / "finals.jsonl.gz", "rt", encoding="utf-8") as f:
             for line in f:
                 r = json.loads(line)
                 self.finals.setdefault((r["run"], r["set"]), {})[r["id"]] = r["k"] / r["n"]
+                if r["set"] in dev_sets:
+                    self.len3.setdefault((r["run"], r["set"]), {})[r["id"]] = r["tokens"]
+        if (folder / "grade2_dev.jsonl.gz").exists():
+            with gzip.open(folder / "grade2_dev.jsonl.gz", "rt", encoding="utf-8") as f:
+                for line in f:
+                    r = json.loads(line)
+                    self.grade2.setdefault((r["run"], r["set"]), {})[r["id"]] = r["k"] / r["n"]
+                    self.len2.setdefault((r["run"], r["set"]), {})[r["id"]] = r["tokens"]
         self._problems = {}
 
     def problems(self, cell, s):
@@ -332,6 +369,85 @@ def analysis(data, an):
     return result
 
 
+def grader_check(data, analyses):
+    """Dev accuracy under grader 2 (the evaluation at the end of training) against grader 3, on shared problems."""
+    acc, per_run, comparisons = {}, [], []
+    same = total = 0
+    for cell in data.design["cells"]:
+        dev = cell["dev"]
+        trained = [run for arm in cell["arms"] for run in arm["runs"]]
+        ids = [i for i in data.problems(cell, dev) if all(i in data.grade2[(run, dev)] for run in trained)]
+        for arm in cell["arms"]:
+            for run in arm["runs"]:
+                for grade, table in ((2, data.grade2), (3, data.finals)):
+                    acc[(cell["id"], run, grade)] = 100 * float(np.mean([table[(run, dev)][i] for i in ids]))
+                per_run.append(dict(run=run, cell=cell["id"], arm=arm["id"], problems=len(ids),
+                                    grade2=round(acc[(cell["id"], run, 2)], 4), grade3=round(acc[(cell["id"], run, 3)], 4)))
+                same += sum(data.len2[(run, dev)][i] == data.len3[(run, dev)][i] for i in ids)
+                total += len(ids)
+
+    def diff(cell_id, b, a, grade):
+        cell = data.cells[cell_id]
+        return (np.mean([acc[(cell_id, r, grade)] for r in data.arm_runs(cell, b)])
+                - np.mean([acc[(cell_id, r, grade)] for r in data.arm_runs(cell, a)]))
+
+    for cell in data.design["cells"]:
+        for b, a in cell["compare"]:
+            comparisons.append(dict(cell=cell["id"], b=b, a=a, grade2=round(float(diff(cell["id"], b, a, 2)), 4),
+                                    grade3=round(float(diff(cell["id"], b, a, 3)), 4)))
+    rows_by_analysis, pairs = [], {}
+    for an in analyses:
+        rows = []
+        for r in an["rows"]:
+            row = dict(cell=r["cell"], a=r["a"], b=r["b"], grade2=round(float(diff(r["cell"], r["b"], r["a"], 2)), 4),
+                       grade3=round(float(diff(r["cell"], r["b"], r["a"], 3)), 4))
+            rows.append(row)
+            pairs[(r["cell"], r["b"], r["a"])] = row
+        rows_by_analysis.append(dict(id=an["id"], title=an["title"], rows=rows))
+    changes = np.array([r["grade3"] - r["grade2"] for r in per_run])
+    flipped = [c for c in comparisons if np.sign(c["grade2"]) != np.sign(c["grade3"])]
+    return dict(pairs_compared=total, same_lengths=round(same / total, 4), change_mean=round(float(changes.mean()), 4),
+                change_min=round(float(changes.min()), 4), change_max=round(float(changes.max()), 4),
+                analyses=rows_by_analysis, acg_uniform=len(pairs),
+                acg_uniform_flipped=int(sum(np.sign(r["grade2"]) != np.sign(r["grade3"]) for r in pairs.values())),
+                comparisons=comparisons, flipped=flipped, per_run=per_run)
+
+
+def grader_markdown(data, g):
+    L = data.labels
+    md = ["## Grader 2 against grader 3 (dev sets)", "",
+          "The dev evaluations made at the end of training used grader 2 (`acg-real-grade-2`) with the same sampling "
+          "protocol and the same per-problem seeds (`grade2_dev.jsonl.gz`). They are compared here with the grade-3 "
+          "evaluations on the problems both contain (MATH dev lost 4 problems to the training-overlap fix). The grade-3 "
+          f"answers were regenerated, not re-graded: {100 * g['same_lengths']:.1f}% of the {g['pairs_compared']:,} "
+          "run-problem pairs received identical response lengths. Per-run dev accuracy changed by "
+          f"{g['change_mean']:+.2f} points on average (from {g['change_min']:+.2f} to {g['change_max']:+.2f}).", ""]
+    for an in g["analyses"]:
+        rows = an["rows"]
+        md += [f"### {an['title']}", "",
+               "| Setting | Uniform arm | ACG arm | Dev difference, grader 2 | Dev difference, grader 3 |",
+               "|---|---|---|---:|---:|"]
+        md += [f"| {data.cells[r['cell']]['name']} | {L[r['a']]} | {L[r['b']]} | {r['grade2']:+.2f} | {r['grade3']:+.2f} |"
+               for r in rows]
+        md += ["", f"Mean difference {np.mean([r['grade2'] for r in rows]):+.2f} under grader 2 and "
+               f"{np.mean([r['grade3'] for r in rows]):+.2f} under grader 3; ACG ahead in "
+               f"{sum(r['grade2'] > 0 for r in rows)} and {sum(r['grade3'] > 0 for r in rows)} of {len(rows)} rows.", ""]
+    flips = g["acg_uniform_flipped"]
+    md += [("None" if flips == 0 else str(flips)) + f" of the {g['acg_uniform']} distinct ACG − uniform comparisons above "
+           + ("changes" if flips == 0 else "change") + " sign between the graders. Across all "
+           f"{len(g['comparisons'])} comparisons in the settings tables, "
+           f"{len(g['flipped'])} change sign"
+           + (", each within "
+              f"{max(max(abs(c['grade2']), abs(c['grade3'])) for c in g['flipped']):.2f} points of zero under both graders:"
+              if g["flipped"] else "."), ""]
+    md += [f"- {data.cells[c['cell']]['name']}: {L[c['b']]} − {L[c['a']]}, {c['grade2']:+.2f} under grader 2 and "
+           f"{c['grade3']:+.2f} under grader 3" for c in g["flipped"]]
+    md += ["", "| Run | Setting | Arm | Problems | Grader 2 | Grader 3 | Change |", "|---|---|---|---:|---:|---:|---:|"]
+    md += [f"| {r['run']} | {data.cells[r['cell']]['name']} | {L[r['arm']]} | {r['problems']} | {r['grade2']:.2f} | "
+           f"{r['grade3']:.2f} | {r['grade3'] - r['grade2']:+.2f} |" for r in g["per_run"]]
+    return md + [""]
+
+
 def lengths(data, runs, s):
     """Mean response tokens and capped share (percent) on a set, averaged over runs."""
     tokens = np.mean([data.runs[run]["sets"][s]["mean_tokens"] for run in runs])
@@ -356,8 +472,8 @@ def build(folder: Path):
     md = [
         "# Real-data final evaluations",
         "",
-        "Generated by `scripts/real_results.py report` from `design.json`, `runs.json` and `finals.jsonl.gz`; do not edit "
-        "by hand. Grader `acg-real-grade-3`; 16 samples per problem at temperature 0.6, top-p 0.95, non-thinking, "
+        "Generated by `scripts/real_results.py report` from `design.json`, `runs.json`, `finals.jsonl.gz` and "
+        "`grade2_dev.jsonl.gz`; do not edit by hand. Grader `acg-real-grade-3`; 16 samples per problem at temperature 0.6, top-p 0.95, non-thinking, "
         "answer cap 4096 tokens (GSM8K 1024). Accuracy is in percent. Dev tokens and dev capped are the mean response "
         "length and the share of responses that hit the cap on the dev set.",
         "",
@@ -387,6 +503,9 @@ def build(folder: Path):
                       f"{t['mean_diff']:+.2f} points; stratified permutation p = {fmt_p(t['p_two_sided'])} two-sided, "
                       f"{fmt_p(t['p_one_sided'])} one-sided ({DRAWS:,} Monte Carlo draws).")
             md.append("")
+    if data.grade2:
+        results["grader_check"] = grader_check(data, results["analyses"])
+        md += grader_markdown(data, results["grader_check"])
     md += ["## Settings", ""]
     for cell in data.design["cells"]:
         sets = [cell["dev"], cell["test"], *cell["extra"]]

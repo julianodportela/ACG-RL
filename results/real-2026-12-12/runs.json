@@ -422,7 +422,14 @@
    "settings": [
     "dscaler-1.7b-30m"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r1-dscaler-q17-uniform-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "8011919b0aa8c7e2a9ad639c85899aa422374dd307aa1e7d327c215f71b22af5",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-acg-lr1e-5": {
    "eval": {
@@ -732,7 +739,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "acg-v1"
+   "arm": "acg-v1",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-acg-lr1e-5/eval/final/dev.jsonl.gz",
+    "sha256": "268ea1d7c5c37ad237c1dcd8dd8aede5707c8b146a1d10ffc3709475aac752e0",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-acg-lr2e-5": {
    "eval": {
@@ -1042,7 +1056,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg-v1"
+   "arm": "acg-v1",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-acg-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "630e49c1968ca96d07c43c21282bd3b8386edb587e03264bc6cc0d9f2f90541b",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-mopps-lr2e-5": {
    "eval": {
@@ -1189,7 +1210,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "mopps"
+   "arm": "mopps",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-mopps-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "3666a0bcb0ec624a3a02a6dd667395679c779f399ce90f901a2437ca1585ece9",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-sec-lr2e-5": {
    "eval": {
@@ -1374,7 +1402,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "sec"
+   "arm": "sec",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-sec-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "c071402d0afe214988d4209ab223e7e8477e262c2e00948f31fc6c9da9ae5e92",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-tsc-lr2e-5": {
    "eval": {
@@ -1533,7 +1568,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "tsc"
+   "arm": "tsc",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-tsc-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "187abfd0d3e962ae7c51591b430ad46af96a0b2bc59f6a21357929bb34540946",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-uniform-lr1e-5": {
    "eval": {
@@ -1680,7 +1722,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-uniform-lr1e-5/eval/final/dev.jsonl.gz",
+    "sha256": "5d62f3b186f4a04d57b41a6dc0cbb0376fa235e73b8f2e020696cbee7a2df592",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r1-math-q17-uniform-lr2e-5": {
    "eval": {
@@ -1827,7 +1876,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r1-math-q17-uniform-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "51827a88d10f566573ba19a593b73346f355e371152e40e2283e2fb24505c5d5",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r2-math-q17-acg_a2-lr2e-5": {
    "eval": {
@@ -2139,7 +2195,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg-v1-a2"
+   "arm": "acg-v1-a2",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r2-math-q17-acg_a2-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "89e84d4c9fe3460c19c7fccf6023ecdc9bbb688bfdffdf397f186fb2e2eb1064",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r2-math-q17-gpsacq-lr2e-5": {
    "eval": {
@@ -2290,7 +2353,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "gpsacq"
+   "arm": "gpsacq",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r2-math-q17-gpsacq-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "ada050eea3b54db6f822dc8c9561bc7263cc0031ca1646797b36c6233e5c2642",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r3-dscaler-q17-v2-lr2e-5": {
    "eval": {
@@ -2546,7 +2616,14 @@
    "settings": [
     "dscaler-1.7b-30m"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r3-dscaler-q17-v2-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "eab69a7ab8c64c094abfcbb5a57504e9314aca82d50a554bca7795354c4ba6eb",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r3-math-q17-v2-lr1e-5": {
    "eval": {
@@ -2862,7 +2939,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r3-math-q17-v2-lr1e-5/eval/final/dev.jsonl.gz",
+    "sha256": "ffd5736f70a7afa57fab7a68baf4f371184835f05999360a8bd27ad6f9f36902",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r3-math-q17-v2-lr2e-5": {
    "eval": {
@@ -3178,7 +3262,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r3-math-q17-v2-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "948135482b8fb0174e1fb57434d67f78f9ff66922cbcb0f9fa93aab3741d5def",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r3-math-q17-v2_k0-lr2e-5": {
    "eval": {
@@ -3494,7 +3585,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "cost-blind"
+   "arm": "cost-blind",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r3-math-q17-v2_k0-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "18b0a92e47e015dbc9af993aa5d7a834ddf66e1c428c0f3f70c052fb6938e207",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r3-math-q17-v2_top10-lr2e-5": {
    "eval": {
@@ -3810,7 +3908,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg-top10"
+   "arm": "acg-top10",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r3-math-q17-v2_top10-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "8f6344c18801d3dc3d5fdefacd30208202d9d78ff363d7e4d114342d4b48bfdd",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r4-math-q17-uniform-s1": {
    "eval": {
@@ -3964,7 +4069,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r4-math-q17-uniform-s1/eval/final/dev.jsonl.gz",
+    "sha256": "5de54515c5ab67364a8437146286f51ebbeaf56ce07d201222bb496d033fd28b",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r4-math-q17-uniform-s2": {
    "eval": {
@@ -4118,7 +4230,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r4-math-q17-uniform-s2/eval/final/dev.jsonl.gz",
+    "sha256": "9051700ac831495e19243f72793c37a1d78ef3645e32c4291626c8350ffe7b85",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r4-math-q17-v2-s1": {
    "eval": {
@@ -4435,7 +4554,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r4-math-q17-v2-s1/eval/final/dev.jsonl.gz",
+    "sha256": "8afcba00ca7d47fb6b575e4a2a267b14fd0f4f391bf27dfc17995a65c784a17c",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r4-math-q17-v2_top10-s1": {
    "eval": {
@@ -4752,7 +4878,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg-top10"
+   "arm": "acg-top10",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r4-math-q17-v2_top10-s1/eval/final/dev.jsonl.gz",
+    "sha256": "9cf8807c07d9c30b35b51eaac91c66c67d940d73f5a8581a448ec333436adef9",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r5-dscaler-q06-uniform-ovl": {
    "eval": {
@@ -4914,7 +5047,14 @@
    "settings": [
     "dscaler-0.6b-15m"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r5-dscaler-q06-uniform-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "7b7784e5a9e1cadcb6471ff2c20ddcd8199edde264d611b879516a2d01755c11",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r5-dscaler-q06-v2-ovl": {
    "eval": {
@@ -5168,7 +5308,14 @@
    "settings": [
     "dscaler-0.6b-15m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r5-dscaler-q06-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "1d53a6c8201756081c90f0b03048c7be2e8309b78fb55ece98863902e6300a40",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r5-math-q17-uniform-ovl": {
    "eval": {
@@ -5325,7 +5472,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r5-math-q17-uniform-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "b99de0137356e1cec564b92af6042dc8487a9b001e6e950a74d0e1c3fde44d10",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r5-math-q17-v2_top10-ovl": {
    "eval": {
@@ -5645,7 +5799,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg-top10+pen"
+   "arm": "acg-top10+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r5-math-q17-v2_top10-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "8ca62ee0f24f50a4e09987f7fd56b23bd0877c8546a30dd6b08a29aaab778638",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-mopps-ovl": {
    "eval": {
@@ -5808,7 +5969,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "mopps+pen"
+   "arm": "mopps+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-mopps-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "4b51083209ecba2f6597942e2b70e427017a0d650372a1ba735e16a2bbe337fc",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-sec-ovl": {
    "eval": {
@@ -5989,7 +6157,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "sec+pen"
+   "arm": "sec+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-sec-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "b0bbd18227703f16f97e429142e7a828d221e43ea933680755c5a6118507f522",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-uniform-ovl-s1": {
    "eval": {
@@ -6152,7 +6327,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-uniform-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "653c9c029ef8cc702403363ad9ac17d6355db107060c8c171af9dc896cd68349",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-uniform-ovl-s2": {
    "eval": {
@@ -6315,7 +6497,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-uniform-ovl-s2/eval/final/dev.jsonl.gz",
+    "sha256": "323ee6e61f219dd89ad80ae3df680e2e7ca24f7b629de1db2270572279b8f39d",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-uniform-ovl-s3": {
    "eval": {
@@ -6478,7 +6667,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-uniform-ovl-s3/eval/final/dev.jsonl.gz",
+    "sha256": "9b92d5e79803e6d14f91b51af08e9e9d71e0b788667de1c753d7e42ef11baa44",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-v2-ovl-s1": {
    "eval": {
@@ -6733,7 +6929,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-v2-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "95beafc04c3a4e2fb6a0a0a4aea4932526767a9f41edeb0fa44b66c97640105c",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-v2-ovl-s2": {
    "eval": {
@@ -6988,7 +7191,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-v2-ovl-s2/eval/final/dev.jsonl.gz",
+    "sha256": "60dad5d361690531b08079d3a6209aa7d50d0d85448a297c256cfa67e2a3bec8",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-dscaler-q06-v2-ovl-s3": {
    "eval": {
@@ -7243,7 +7453,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r7-dscaler-q06-v2-ovl-s3/eval/final/dev.jsonl.gz",
+    "sha256": "e912b7b0ad0d627b29a4e3f1592caebf9a6c99f3cee56d132d78695768c1dc28",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-math-q17-uniform-ovl-s1": {
    "eval": {
@@ -7401,7 +7618,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r7-math-q17-uniform-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "78c486ad0f6b0f3b846607d5b424171e098243b4fb73de50de2c44d21d7cc4e6",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-math-q17-v2-ovl": {
    "eval": {
@@ -7722,7 +7946,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r7-math-q17-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "2d66fd0236f9b29aa4e45a55fda301cdffb89ab22af08453ff4946c49c977759",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-math-q17-v2-ovl-s1": {
    "eval": {
@@ -8043,7 +8274,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r7-math-q17-v2-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "f566adb9f534dd75a502b387247df11d2866301588bbbd5eed32282323819e5c",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r7-math-q17-v2-s2": {
    "eval": {
@@ -8366,7 +8604,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r7-math-q17-v2-s2/eval/final/dev.jsonl.gz",
+    "sha256": "582a1a9b89689b06b34f126a09488f98e82a739fb731a6cd9c7a65446b33b270",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-uniform-ovl-lr2e-5": {
    "eval": {
@@ -8529,7 +8774,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr2e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-uniform-ovl-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "73a2bf1345883547bb60c28b3cf53435530319e02ee86cdba5c29f72e62e5964",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-uniform-plain-s1": {
    "eval": {
@@ -8692,7 +8944,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-uniform-plain-s1/eval/final/dev.jsonl.gz",
+    "sha256": "778f5d103bdd5b4a78a8fe038bd427726ba913bd305d69e44eba0de198fd678c",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-uniform-plain-s2": {
    "eval": {
@@ -8855,7 +9114,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-uniform-plain-s2/eval/final/dev.jsonl.gz",
+    "sha256": "f80617e3b7107b5a61248322e662cf2861140b7b6ae7c97274e68d3e1debb527",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-v2-ovl-lr2e-5": {
    "eval": {
@@ -9110,7 +9376,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr2e-5"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-v2-ovl-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "6db913fb66f8eca4afabb307e34996f999ba2d15e9277e316e3b46286a72d3a1",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-v2-plain-s1": {
    "eval": {
@@ -9365,7 +9638,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-v2-plain-s1/eval/final/dev.jsonl.gz",
+    "sha256": "c91047209d5c1c9ce55194df4ed4e191a44f94f6bc91704df445fd0670bdd3f2",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q06-v2-plain-s2": {
    "eval": {
@@ -9620,7 +9900,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q06-v2-plain-s2/eval/final/dev.jsonl.gz",
+    "sha256": "e6373f8f37c465f9ee5e227bdece8ea9a58560f4edf8bac68dbb1926efde2489",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q17-uniform-ovl": {
    "eval": {
@@ -9789,7 +10076,14 @@
    "settings": [
     "dscaler-1.7b-20m"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q17-uniform-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "e3e3560bfeefe0776de6251ce977cc43c366861ebcea0f0188b3577f73a372dc",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-dscaler-q17-v2-ovl": {
    "eval": {
@@ -10050,7 +10344,14 @@
    "settings": [
     "dscaler-1.7b-20m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r8-dscaler-q17-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "66bd57e2f81ec7ef3f09a7521d711397bd28de0b1c688f3e8d9274b34ed7aa60",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-gsm8k-q06-uniform-ovl": {
    "eval": {
@@ -10175,7 +10476,14 @@
    "settings": [
     "gsm8k-0.6b-6m"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "gsm8k.dev",
+    "problems": 500,
+    "file": "runs/r8-gsm8k-q06-uniform-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "f2c3b86af1d19dcdb101ee378171389ee135c2eee3398411c233634680025ead",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-gsm8k-q06-v2-ovl": {
    "eval": {
@@ -10372,7 +10680,14 @@
    "settings": [
     "gsm8k-0.6b-6m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "gsm8k.dev",
+    "problems": 500,
+    "file": "runs/r8-gsm8k-q06-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "9d11357534ac009d676f36d97a5a77b98df6bfe796612389130c76e0ad5e1564",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q06-uniform-ovl": {
    "eval": {
@@ -10527,7 +10842,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q06-uniform-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "39dbf6457a1dc27bea71e54521bf06b38d7bc3bcd4a3173d4b1084f98e40e9e8",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q06-uniform-plain": {
    "eval": {
@@ -10682,7 +11004,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q06-uniform-plain/eval/final/dev.jsonl.gz",
+    "sha256": "7a0858ca5e96717907ce02a9a951d53d42c186afa7ff087d62db9c86524a22a2",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q06-v2-ovl": {
    "eval": {
@@ -11000,7 +11329,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q06-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "7a3704b87a9e3d7d876dcf421f31cb98b61c9ce94e8667129073ab8b9aa69304",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q06-v2-plain": {
    "eval": {
@@ -11318,7 +11654,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q06-v2-plain/eval/final/dev.jsonl.gz",
+    "sha256": "59fb743e113cbbd869b3f1df3853084cfbeb20bbafba3411036775e659f5d6ef",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q17-uniform-s3": {
    "eval": {
@@ -11476,7 +11819,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q17-uniform-s3/eval/final/dev.jsonl.gz",
+    "sha256": "41d5cd1b32e4ffa6dbaa2b7607f9d6239a4893f5191e83741bb56deea773d713",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r8-math-q17-v2-s3": {
    "eval": {
@@ -11797,7 +12147,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r8-math-q17-v2-s3/eval/final/dev.jsonl.gz",
+    "sha256": "dc9708785d15e40ab0e6be1c51c8af4d5cc7405aa078e32a84009d191999730a",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-mopps-ovl-s1": {
    "eval": {
@@ -11960,7 +12317,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "mopps+pen"
+   "arm": "mopps+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-mopps-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "7839c9ced1d6df31a95dce4b1e0ba36d5b6c2fe994e617de106285d0329cfeff",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-mopps-ovl-s2": {
    "eval": {
@@ -12123,7 +12487,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "mopps+pen"
+   "arm": "mopps+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-mopps-ovl-s2/eval/final/dev.jsonl.gz",
+    "sha256": "5931a34430775ab257893c32fcbd8900e1e289622f3360b125c03de66be4dadb",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-mopps-ovl-s3": {
    "eval": {
@@ -12286,7 +12657,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "mopps+pen"
+   "arm": "mopps+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-mopps-ovl-s3/eval/final/dev.jsonl.gz",
+    "sha256": "7047c5a651e3b9aa6ce0628aa2790b582a70a01d390bf12dbc9726697616af3f",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-mopps-plain-s0": {
    "eval": {
@@ -12449,7 +12827,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "mopps"
+   "arm": "mopps",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-mopps-plain-s0/eval/final/dev.jsonl.gz",
+    "sha256": "e724e168c0778d73888d71dab0ad57db8f82cbec3f9e4d07fa999f389a2b3411",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-sec-ovl-s1": {
    "eval": {
@@ -12630,7 +13015,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "sec+pen"
+   "arm": "sec+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-sec-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "5884d63f156091b91fdd28c33c29f602ab5b3f4d6d7d1e4917145afe16ad8cc3",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-sec-ovl-s2": {
    "eval": {
@@ -12811,7 +13203,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "sec+pen"
+   "arm": "sec+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-sec-ovl-s2/eval/final/dev.jsonl.gz",
+    "sha256": "9c8cdad5851e18f2a128682cf40b26f16e6d3874c253919de887c435383d9f05",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-sec-plain-s0": {
    "eval": {
@@ -12992,7 +13391,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "sec"
+   "arm": "sec",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-sec-plain-s0/eval/final/dev.jsonl.gz",
+    "sha256": "2cb2eab03a232d44196c2e3b978b0bbce09f1fadac43a360b9368c10f903e939",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-uniform-ovl-lr2e-5-s1": {
    "eval": {
@@ -13155,7 +13561,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr2e-5"
    ],
-   "arm": "uniform+pen"
+   "arm": "uniform+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-uniform-ovl-lr2e-5-s1/eval/final/dev.jsonl.gz",
+    "sha256": "48548c9caabb9c75a498b46108af5e18a904792e08671c50dfe116cb2f2cfdcd",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-uniform-plain-lr2e-5": {
    "eval": {
@@ -13318,7 +13731,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr2e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-uniform-plain-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "f41c725abf8a7e3e0bc57c621a411b4d1a241a6e5e8fcb612988ba00f402b03f",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-v2-ovlafter2.5": {
    "eval": {
@@ -13574,7 +13994,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "acg+late-pen-2.5"
+   "arm": "acg+late-pen-2.5",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-v2-ovlafter2.5/eval/final/dev.jsonl.gz",
+    "sha256": "fc778f2074b179da7464eb185131786aabad4c2cd5460efbd404cd7ad5507937",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-v2a0-ovl": {
    "eval": {
@@ -13830,7 +14257,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "cost-only+pen"
+   "arm": "cost-only+pen",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-v2a0-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "dc854ca21298a49ebe86273f8c5181f83e4db02b166d289c970e2a829315d1d4",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-dscaler-q06-v2k0-plain": {
    "eval": {
@@ -14085,7 +14519,14 @@
    "settings": [
     "dscaler-0.6b-10m-lr1e-5"
    ],
-   "arm": "cost-blind"
+   "arm": "cost-blind",
+   "grade2_dev": {
+    "set": "dscaler.dev",
+    "problems": 500,
+    "file": "runs/r9-dscaler-q06-v2k0-plain/eval/final/dev.jsonl.gz",
+    "sha256": "6e43bfc0ed5fda63dd4992ee4c53fcb7e4780963121bcc87da33746b31d4c9ba",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-uniform-plain-lr2e-5": {
    "eval": {
@@ -14240,7 +14681,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "uniform-lr2e-5"
+   "arm": "uniform-lr2e-5",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-uniform-plain-lr2e-5/eval/final/dev.jsonl.gz",
+    "sha256": "9ab9f547d2da456639466fe0609b47bf378cc5419666868f974701708d6ff366",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-uniform-plain-s1": {
    "eval": {
@@ -14395,7 +14843,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-uniform-plain-s1/eval/final/dev.jsonl.gz",
+    "sha256": "472fa032a132db985b8d214353800264cf6e7520ca18408936ae5121878cfb64",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-uniform-plain-s2": {
    "eval": {
@@ -14550,7 +15005,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-uniform-plain-s2/eval/final/dev.jsonl.gz",
+    "sha256": "9123a7648a38d602ab5c657155c1764bddd136867f293ac535929a06e794ad43",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-v2-ovl-s1": {
    "eval": {
@@ -14868,7 +15330,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-v2-ovl-s1/eval/final/dev.jsonl.gz",
+    "sha256": "9e32ac0a62a282852d3525a5309962e3be283a53544cbe1e53cd178ca9a1a7ad",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-v2-ovl-s2": {
    "eval": {
@@ -15186,7 +15655,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-v2-ovl-s2/eval/final/dev.jsonl.gz",
+    "sha256": "8cd38c0de3ef998e5d7e65c28f694ea4eb1eb1f9efbf41b93e38af5641244abe",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q06-v2-ovlafter5": {
    "eval": {
@@ -15505,7 +15981,14 @@
    "settings": [
     "math-0.6b-10m"
    ],
-   "arm": "acg+late-pen"
+   "arm": "acg+late-pen",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q06-v2-ovlafter5/eval/final/dev.jsonl.gz",
+    "sha256": "11ac883c2bccd716492d6a6ce21d168937ce0f4b2b6e276870c11be114aeba22",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q17-uniform-lr1e-5-s1": {
    "eval": {
@@ -15663,7 +16146,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q17-uniform-lr1e-5-s1/eval/final/dev.jsonl.gz",
+    "sha256": "7271763f09b862719c7db8004d37891830f845e7699347120e6534d93d295e0e",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q17-uniform-lr1e-5-s2": {
    "eval": {
@@ -15821,7 +16311,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q17-uniform-lr1e-5-s2/eval/final/dev.jsonl.gz",
+    "sha256": "881e92a24ea26c8f3621adbbf471e169634c7ecb0c36ff126c208a1a082c189b",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q17-v2-lr1e-5-s1": {
    "eval": {
@@ -16142,7 +16639,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q17-v2-lr1e-5-s1/eval/final/dev.jsonl.gz",
+    "sha256": "5b78968d4f704384eeade90cd8ff6859f453d0576551cc5a9cb1f00c2f24d5ef",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q17-v2-lr1e-5-s2": {
    "eval": {
@@ -16463,7 +16967,14 @@
    "settings": [
     "math-1.7b-20m-lr1e-5"
    ],
-   "arm": "acg"
+   "arm": "acg",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q17-v2-lr1e-5-s2/eval/final/dev.jsonl.gz",
+    "sha256": "05740183482229fa3d490b4abef9c083670afd1f713a935fc7d74f70e960d44e",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-math-q17-v2a0": {
    "eval": {
@@ -16785,7 +17296,14 @@
    "settings": [
     "math-1.7b-20m-lr2e-5"
    ],
-   "arm": "cost-only"
+   "arm": "cost-only",
+   "grade2_dev": {
+    "set": "math.dev",
+    "problems": 1079,
+    "file": "runs/r9-math-q17-v2a0/eval/final/dev.jsonl.gz",
+    "sha256": "7c4197415a0660e6066c343b75bbcc77e84a7c948442f24de117eff691d0f0b7",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-polaris-q06-uniform-plain": {
    "eval": {
@@ -16950,7 +17468,14 @@
    "settings": [
     "polaris-0.6b-10m"
    ],
-   "arm": "uniform"
+   "arm": "uniform",
+   "grade2_dev": {
+    "set": "polaris.dev",
+    "problems": 500,
+    "file": "runs/r9-polaris-q06-uniform-plain/eval/final/dev.jsonl.gz",
+    "sha256": "0c910fdd1d958d5185ebfa76fb5c70e8e2b852ce18c2fb3ae6b73595e603bf2b",
+    "grade": "acg-real-grade-2"
+   }
   },
   "r9-polaris-q06-v2-ovl": {
    "eval": {
@@ -17279,7 +17804,14 @@
    "settings": [
     "polaris-0.6b-10m"
    ],
-   "arm": "acg+pen"
+   "arm": "acg+pen",
+   "grade2_dev": {
+    "set": "polaris.dev",
+    "problems": 500,
+    "file": "runs/r9-polaris-q06-v2-ovl/eval/final/dev.jsonl.gz",
+    "sha256": "034a5288f664ecb585bc8bfad87fb381d3cf795b6459ee3ef3a3a0727bec70f5",
+    "grade": "acg-real-grade-2"
+   }
   }
  }
 }

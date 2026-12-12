@@ -1,7 +1,7 @@
 # Real-data results: ACG against uniform prompt sampling
 
-This folder holds the final evaluations of the 76 completed training runs on real data, all re-scored with grader
-`acg-real-grade-3` (commit `f50a3ab`) on fresh samples. Qwen3-0.6B and Qwen3-1.7B were trained with LoRA (rank 64) and
+This folder holds the final evaluations of the 76 completed training runs on real data, all re-evaluated with grader
+`acg-real-grade-3` (commit `f50a3ab`) on regenerated samples. Qwen3-0.6B and Qwen3-1.7B were trained with LoRA (rank 64) and
 group-relative policy updates on four public datasets at fixed training-token budgets. Prompts were chosen by ACG, by
 uniform sampling or by one of four curricula from the literature. Training rewards used grader version 2 in every run.
 
@@ -41,8 +41,32 @@ parentheses.
 
 ACG is ahead in 8 of 10 settings on dev and 9 of 10 on test. The mean difference is +1.65 points on dev and +1.84 on
 test. A permutation test that relabels the runs within every setting gives p = 0.0065 on dev and p = 0.015 on test
-(two-sided). Restricting to the 12 comparisons in which both methods were trained with the same reward, ACG is ahead in
-10 of 12 on dev and 11 of 12 on test, with a mean difference of +2.30 and +2.33 points (p = 5.6e-05 and 3.8e-04).
+(two-sided).
+
+For MATH with Qwen3-0.6B, the pair with the most runs is uniform without the penalty (3 runs) against ACG with the
+penalty (3 runs). It gives +1.74 dev and +1.92 test, with ACG ahead in 8 of 9 run pairs on dev and 7 of 9 on test.
+
+### Same-reward comparisons
+
+Every comparison in which both methods were trained with the same reward, with or without the penalty:
+
+| Setting | Reward | Runs (uniform, ACG) | Dev: uniform → ACG | Test: uniform → ACG |
+|---|---|---|---|---|
+| MATH, Qwen3-1.7B, 20M tokens, lr 2e-5 | no penalty | 4, 4 | 78.51 → 81.20 (+2.68) | 77.45 → 78.93 (+1.48) |
+| MATH, Qwen3-1.7B, 20M tokens, lr 2e-5 | penalty | 2, 2 | 77.43 → 79.49 (+2.06) | 76.79 → 78.54 (+1.75) |
+| MATH, Qwen3-1.7B, 20M tokens, lr 1e-5 | no penalty | 3, 3 | 79.72 → 81.78 (+2.06) | 78.21 → 79.47 (+1.27) |
+| MATH, Qwen3-0.6B, 10M tokens, lr 1e-5 | no penalty | 3, 1 | 66.12 → 68.18 (+2.06) | 62.60 → 65.06 (+2.47) |
+| MATH, Qwen3-0.6B, 10M tokens, lr 1e-5 | penalty | 1, 3 | 62.42 → 67.86 (+5.44) | 59.26 → 64.52 (+5.25) |
+| DeepScaleR, Qwen3-0.6B, 10M tokens, lr 1e-5 | no penalty | 2, 2 | 29.99 → 32.81 (+2.83) | 27.10 → 30.98 (+3.88) |
+| DeepScaleR, Qwen3-0.6B, 10M tokens, lr 1e-5 | penalty | 3, 3 | 26.50 → 32.06 (+5.56) | 23.45 → 28.80 (+5.35) |
+| DeepScaleR, Qwen3-0.6B, 10M tokens, lr 2e-5 | penalty | 2, 1 | 28.20 → 30.27 (+2.08) | 24.62 → 27.84 (+3.22) |
+| DeepScaleR, Qwen3-0.6B, 15M tokens, lr 1e-5 | penalty | 1, 1 | 29.43 → 32.89 (+3.46) | 26.26 → 29.34 (+3.08) |
+| DeepScaleR, Qwen3-1.7B, 30M tokens, lr 2e-5 | no penalty | 1, 1 | 49.64 → 47.94 (−1.70) | 47.01 → 43.60 (−3.41) |
+| DeepScaleR, Qwen3-1.7B, 20M tokens, lr 2e-5 | penalty | 1, 1 | 45.67 → 48.05 (+2.38) | 41.67 → 45.27 (+3.60) |
+| GSM8K, Qwen3-0.6B, 6M tokens, lr 1e-5 | penalty | 1, 1 | 78.19 → 76.94 (−1.25) | 74.35 → 74.40 (+0.05) |
+
+ACG is ahead in 10 of 12 comparisons on dev and 11 of 12 on test, with a mean difference of +2.30 and +2.33 points
+(permutation p = 5.6e-05 and 3.8e-04, two-sided). Polaris has no same-reward pair.
 
 The gains carry over to the other evaluation sets. Across the 33 differences on MATH-500 (for models trained on other
 data), AIME 2024, AIME 2025 and AMC 2023 for the rows above, 26 favour ACG. The DeepScaleR 1.7B setting without the
@@ -65,6 +89,17 @@ penalty accounts for four of the seven that do not.
 - On MATH with Qwen3-1.7B, ACG (4 seeds) is level with MoPPS (81.63 dev, 78.59 test) and TSC (81.34, 78.78), which
   were run with one seed each, and ahead of SEC (79.01, 77.01) and the GPS acquisition rule (77.78, 76.53). The top-10%
   variant is ahead of MoPPS by 0.79 and 1.91 points and of TSC by 1.08 and 1.73.
+
+## Robustness to the grader fix
+
+These numbers supersede the earlier grade-2 evaluations. The dev evaluations made at the end of training used grader
+2. On the same dev problems, every ACG − uniform difference in the two tables above keeps its sign under grader 3
+(13 of 13 distinct comparisons). Over the main table the mean difference is +1.92 points under grader 2 and +1.65 under
+grader 3, with ACG ahead in the same 8 of 10 settings. Over the same-reward table it is +2.63 and +2.30, with ACG ahead
+in the same 10 of 12 comparisons. The grade-3 answers were regenerated rather than re-graded: only 1.3% of the
+run-problem pairs received identical response lengths. Per-run dev accuracy changed by −0.07 points on average (from
+−1.23 to +0.72). Re-grading the untrained models' stored answers with grade 3 changed no evaluation set by more than
+0.25 points. [results.md](results.md) lists every run and every comparison under both graders.
 
 ## Where ACG does not win
 
@@ -94,9 +129,6 @@ penalty accounts for four of the seven that do not.
 - `r7-math-q17-v2-s2` was launched with a 10M budget and extended to 20M from its checkpoint. Its `config.json` still
   records 10M. The learning rate is constant, so the budget only sets where training stops. It trained 20,081,180
   tokens, like the other runs of its setting.
-- These numbers supersede earlier grade-2 evaluations of the same runs. The final adapters were re-evaluated with new
-  samples. Re-grading the untrained models' stored answers with grade 3 changed no evaluation set by more than 0.25
-  points.
 
 ## Files
 
@@ -106,9 +138,11 @@ penalty accounts for four of the seven that do not.
 - `finals.jsonl.gz`: one line per run, evaluation set and problem (133,207 lines). Each line holds the number of
   correct samples out of 16, the response length of each sample, the grader's verdict per sample and the extracted
   answers.
+- `grade2_dev.jsonl.gz`: the grade-2 dev evaluation made at the end of training for every run (61,160 lines), with
+  the number of correct samples out of 16 and the response length of each sample. It feeds the grader comparison.
 - `results.md` and `results.json`: every table, generated by `scripts/real_results.py report`.
 
-To regenerate `results.md` and `results.json` from the three data files and confirm that they match byte for byte, run
+To regenerate `results.md` and `results.json` from the four data files and confirm that they match byte for byte, run
 the following from the repository root. It takes a few seconds on a CPU.
 
 ```bash
@@ -117,4 +151,4 @@ uv run --no-sync python scripts/real_results.py report results/real-2026-12-12 -
 ```
 
 `scripts/real_results.py export --runs <workspace>/runs --design results/real-2026-12-12/design.json` rebuilds
-`runs.json` and `finals.jsonl.gz` from the run directories on the cluster.
+`runs.json`, `finals.jsonl.gz` and `grade2_dev.jsonl.gz` from the run directories on the cluster.
