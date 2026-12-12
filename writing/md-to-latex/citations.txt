@@ -1,0 +1,58 @@
+% Citation memory for conv.py. Every entry here is plain BibTeX.
+% conv.py matches the [url, url] citations in report.md against each entry's
+% "url" field (and the optional space-separated "aliases" field), then copies the
+% matched entries into latex/references.bib.
+% arXiv links are matched by paper id, so abs, pdf and versioned links all match.
+% Lines outside entries are ignored. Never write the at-sign in these comments.
+
+@article{shao2024deepseekmath,
+  title   = {{DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models}},
+  author  = {Shao, Zhihong and Wang, Peiyi and Zhu, Qihao and Xu, Runxin and Song, Junxiao and Bi, Xiao and Zhang, Haowei and Zhang, Mingchuan and Li, Y. K. and Wu, Y. and others},
+  journal = {arXiv preprint arXiv:2402.03300},
+  year    = {2024},
+  url     = {https://arxiv.org/abs/2402.03300}
+}
+
+@article{openai2023gpt4,
+  title   = {{GPT-4 Technical Report}},
+  author  = {{OpenAI} and Achiam, Josh and Adler, Steven and Agarwal, Sandhini and Ahmad, Lama and Akkaya, Ilge and Aleman, Florencia Leoni and Almeida, Diogo and Altenschmidt, Janko and Altman, Sam and others},
+  journal = {arXiv preprint arXiv:2303.08774},
+  year    = {2023},
+  url     = {https://arxiv.org/abs/2303.08774}
+}
+
+@article{guo2025deepseekr1,
+  title   = {{DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning}},
+  author  = {Guo, Daya and Yang, Dejian and Zhang, Haowei and Song, Junxiao and Wang, Peiyi and Zhu, Qihao and Xu, Runxin and Zhang, Ruoyu and Ma, Shirong and Bi, Xiao and others},
+  journal = {Nature},
+  volume  = {645},
+  number  = {8081},
+  pages   = {633--638},
+  year    = {2025},
+  doi     = {10.1038/s41586-025-09422-z},
+  url     = {https://arxiv.org/abs/2501.12948}
+}
+
+@article{zheng2025group,
+  title   = {{Group Sequence Policy Optimization}},
+  author  = {Zheng, Chujie and Liu, Shixuan and Li, Mingze and Chen, Xiong-Hui and Yu, Bowen and Gao, Chang and Dang, Kai and Liu, Yuqiong and Men, Rui and Yang, An and others},
+  journal = {arXiv preprint arXiv:2507.18071},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2507.18071}
+}
+
+@inproceedings{liu2025understanding,
+  title     = {{Understanding R1-Zero-Like Training: A Critical Perspective}},
+  author    = {Liu, Zichen and Chen, Changyu and Li, Wenjun and Qi, Penghui and Pang, Tianyu and Du, Chao and Lee, Wee Sun and Lin, Min},
+  booktitle = {Conference on Language Modeling (COLM)},
+  year      = {2025},
+  url       = {https://arxiv.org/abs/2503.20783}
+}
+
+@article{yang2025qwen3,
+  title   = {{Qwen3 Technical Report}},
+  author  = {Yang, An and Li, Anfeng and Yang, Baosong and Zhang, Beichen and Hui, Binyuan and Zheng, Bo and Yu, Bowen and Gao, Chang and Huang, Chengen and Lv, Chenxu and others},
+  journal = {arXiv preprint arXiv:2505.09388},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2505.09388}
+}

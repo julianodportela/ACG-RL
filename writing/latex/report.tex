@@ -1,0 +1,54 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers, sort&compress}{natbib}
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\newcommand{\missingcite}[1]{\textcolor{red}{[missing citation: \url{#1}]}}
+
+\title{Learning What to Learn: Adaptive Curriculum Generation for LLM Reinforcement Learning}
+
+\author{%
+  Can Erol\textsuperscript{*} \\
+  \texttt{can.erol@yale.edu}
+  \And
+  Yagiz Devre\textsuperscript{*} \\
+  \texttt{yagiz.devre@yale.edu}
+  \And
+  Juliano Dantas Portela\textsuperscript{*} \\
+  \texttt{juliano.portela@yale.edu}
+  \And
+  Eric Yoon\textsuperscript{*} \\
+  \texttt{eric.yoon@yale.edu}
+}
+
+\begin{document}
+
+\maketitle
+{\renewcommand{\thefootnote}{}\footnotetext{\textsuperscript{*}Equal contribution}}
+
+\begin{abstract}
+Prior reinforcement learning results such as GRPO \citep{shao2024deepseekmath} have been shown to speed up convergence of language model (LM) \citep{openai2023gpt4,guo2025deepseekr1} posttraining. While GRPO and related techniques \citep{zheng2025group,liu2025understanding} focus on \emph{weighting} problems in a fixed dataset, a less-explored area of research concerns data \emph{selection} at training time. We present Adaptive Curriculum Generation (ACG), a mechanism to dynamically select training problems, capturing the non-linear and multi-dimensional properties of problem difficulty. When using ACG on a toy ``Mastermind'' example, we observed a 5\% increase in solve rate on hard problems with a Qwen3-14B \citep{yang2025qwen3}; this result held when ACG was applied to real-world dataset selection, maintaining a 5\% improvement.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Background}
+\label{sec:background}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

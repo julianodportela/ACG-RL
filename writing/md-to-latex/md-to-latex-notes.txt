@@ -1,0 +1,19 @@
+# md-to-latex notes
+#
+# Manual fixes Claude made to latex/report.tex after conv.py ran.
+# conv.py rewrites report.tex from scratch each run, so every "active" entry
+# must be applied again on every run.
+#
+# Entry format:
+#
+# [N] added YYYY-MM-DD | last applied YYYY-MM-DD | status: active
+# trigger: what in report.md or conv.py's output causes the problem
+# fix: the exact change to make in report.tex (formatting only, never wording)
+#
+# status is "active" or "retired (reason)". Retire an entry when its trigger
+# no longer appears or when conv.py now handles it.
+
+[1] added 2026-12-12 | last applied 2026-12-12 | status: active
+trigger: preamble line \PassOptionsToPackage{numbers, compress}{natbib} (always emitted by conv.py)
+fix: change "compress" to "sort&compress" so multi-citation brackets print in numeric order ([1, 3], not [3, 1])
+
